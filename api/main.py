@@ -1,0 +1,297 @@
+"""ShotSpot model API.
+
+    POST /recognise   photo (+ optional lat/lon) -> spot, productions, or "not a known spot"
+    POST /feedback    thumbs up / down on a result
+    GET  /health      model and index versions, places indexed
+
+Run locally:  uv run --group api uvicorn api.main:app --reload --port 7860
+"""
+
+from __future__ import annotations
+
+import logging
+import time
+import uuid
+from contextlib import asynccontextmanager
+from typing import Annotated, Literal
+
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
+from starlette.concurrency import run_in_threadpool
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from api.ratelimit import RateLimiter
+from api.recognise import Recogniser
+from api.settings import Settings, get_settings
+from api.upload_log import UploadLog
+from ml.preprocess import BadImageError, open_image
+
+log = logging.getLogger("shotspot.api")
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    "Cross-Origin-Resource-Policy": "same-site",
+    "Cache-Control": "no-store",
+}
+
+
+# ---- Response shapes ---------------------------------------------------------
+
+
+class Credit(BaseModel):
+    url: str
+    author: str
+    licence: str
+    licence_url: str | None = None
+    source_url: str
+
+
+class ProductionOut(BaseModel):
+    title: str
+    type: str
+    year: int | None = None
+    wikidata_qid: str | None = None
+    imdb_id: str | None = None
+
+
+class PlaceOut(BaseModel):
+    key: str
+    name: str
+    city: str
+    country: str
+    lat: float
+    lon: float
+    precision: str
+    wikidata_qid: str | None = None
+    photo: Credit | None = None
+
+
+class Alternative(BaseModel):
+    place: PlaceOut
+    confidence: float
+
+
+class RecogniseOut(BaseModel):
+    status: Literal["match", "not_known"]
+    upload_id: str
+    model_version: str
+    place: PlaceOut | None = None
+    confidence: float = Field(description="Similarity of the best match, 0 to 1")
+    alternatives: list[Alternative] = []
+    productions: list[ProductionOut] = []
+    productions_total: int = 0
+    used_gps: bool = False
+    latency_ms: int
+
+
+class FeedbackIn(BaseModel):
+    upload_id: uuid.UUID
+    correct: bool
+
+
+class HealthOut(BaseModel):
+    status: str
+    model_version: str
+    index_version: str
+    places_indexed: int
+    photos_indexed: int
+    places_in_catalog: int
+
+
+# ---- App ------------------------------------------------------------------------
+
+
+def create_app(
+    settings: Settings | None = None,
+    recogniser: Recogniser | None = None,
+    upload_log: UploadLog | None = None,
+) -> FastAPI:
+    settings = settings or get_settings()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        app.state.recogniser = recogniser or Recogniser.from_bundle(
+            settings.bundle_dir, settings.gps_radius_m, threads=settings.model_threads
+        )
+        app.state.upload_log = upload_log or UploadLog(
+            settings.supabase_url, settings.supabase_service_role_key
+        )
+        app.state.limiter = RateLimiter(settings.rate_limit_per_minute)
+        log.info(
+            "Ready: model %s, %d places indexed, upload log %s",
+            app.state.recogniser.version,
+            app.state.recogniser.index.n_places,
+            "on" if app.state.upload_log.enabled else "off",
+        )
+        yield
+        await app.state.upload_log.close()
+
+    app = FastAPI(
+        title="ShotSpot API",
+        version="0.3.0",
+        summary="Find the real-world filming spot in a photo or film frame.",
+        lifespan=lifespan,
+    )
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.origins,
+        allow_methods=["GET", "POST"],
+        allow_headers=["Content-Type"],
+        max_age=600,
+    )
+
+    @app.middleware("http")
+    async def headers_and_request_id(request: Request, call_next):
+        request_id = uuid.uuid4().hex[:12]
+        start = time.perf_counter()
+        response = await call_next(request)
+        for k, v in SECURITY_HEADERS.items():
+            response.headers.setdefault(k, v)
+        response.headers["X-Request-ID"] = request_id
+        log.info(
+            "%s %s %s %.0fms id=%s",
+            request.method,
+            request.url.path,
+            response.status_code,
+            1000 * (time.perf_counter() - start),
+            request_id,
+        )
+        return response
+
+    @app.exception_handler(StarletteHTTPException)
+    async def http_error(_: Request, exc: StarletteHTTPException):
+        # One error shape everywhere: {"error": "<code>"}
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={"error": exc.detail},
+            headers=getattr(exc, "headers", None),
+        )
+
+    @app.exception_handler(RequestValidationError)
+    async def bad_request(_: Request, exc: RequestValidationError):
+        fields = sorted({".".join(str(x) for x in e["loc"][1:]) for e in exc.errors()})
+        return JSONResponse(status_code=422, content={"error": "invalid_request", "fields": fields})
+
+    @app.exception_handler(Exception)
+    async def unexpected(_: Request, exc: Exception):
+        log.exception("Unhandled error: %s", type(exc).__name__)
+        return JSONResponse(status_code=500, content={"error": "internal_error"})
+
+    def client_id(request: Request) -> str:
+        if settings.trust_proxy and (fwd := request.headers.get("x-forwarded-for")):
+            return fwd.split(",")[0].strip()
+        return request.client.host if request.client else "unknown"
+
+    def enforce_rate_limit(request: Request) -> None:
+        ok, retry = request.app.state.limiter.check(client_id(request))
+        if not ok:
+            raise HTTPException(
+                status_code=429, detail="too_many_requests", headers={"Retry-After": str(retry)}
+            )
+
+    def place_out(r: Recogniser, key: str) -> PlaceOut:
+        p = r.catalog[key]
+        return PlaceOut(
+            key=key,
+            name=p["name"],
+            city=p["city"],
+            country=p["country"],
+            lat=p["lat"],
+            lon=p["lon"],
+            precision=p["precision"],
+            wikidata_qid=p.get("wikidata_qid"),
+            photo=Credit(**p["photo"]) if p.get("photo") else None,
+        )
+
+    @app.get("/health", response_model=HealthOut)
+    async def health(request: Request) -> HealthOut:
+        r: Recogniser = request.app.state.recogniser
+        return HealthOut(
+            status="ok",
+            model_version=r.version,
+            index_version=r.index.manifest.get("version", r.version),
+            places_indexed=r.index.n_places,
+            photos_indexed=r.index.size,
+            places_in_catalog=len(r.catalog),
+        )
+
+    @app.post("/recognise", response_model=RecogniseOut)
+    async def recognise(
+        request: Request,
+        image: Annotated[UploadFile, File(description="JPEG, PNG or WebP, up to 8 MB")],
+        lat: Annotated[float | None, Form(ge=-90, le=90)] = None,
+        lon: Annotated[float | None, Form(ge=-180, le=180)] = None,
+    ) -> RecogniseOut:
+        enforce_rate_limit(request)
+        started = time.perf_counter()
+
+        declared = request.headers.get("content-length")
+        if declared and declared.isdigit() and int(declared) > settings.max_upload_bytes + 65536:
+            raise HTTPException(status_code=413, detail="image_too_large")
+        data = await image.read(settings.max_upload_bytes + 1)
+        await image.close()
+        if len(data) > settings.max_upload_bytes:
+            raise HTTPException(status_code=413, detail="image_too_large")
+        if not data:
+            raise HTTPException(status_code=400, detail="empty_upload")
+
+        try:
+            img = await run_in_threadpool(open_image, data)
+        except BadImageError as err:
+            raise HTTPException(status_code=400, detail="not_an_image") from err
+        finally:
+            del data  # the photo is never written anywhere (ADR-010)
+
+        r: Recogniser = request.app.state.recogniser
+        result = await run_in_threadpool(r.recognise, img, lat, lon)
+        img.close()
+
+        upload_id = str(uuid.uuid4())
+        latency_ms = int(1000 * (time.perf_counter() - started))
+        await request.app.state.upload_log.record(
+            upload_id,
+            r.version,
+            result.place_key,
+            result.score,
+            abstained=result.status == "not_known",
+            latency_ms=latency_ms,
+        )
+
+        out = RecogniseOut(
+            status=result.status,
+            upload_id=upload_id,
+            model_version=r.version,
+            confidence=round(result.score, 4),
+            used_gps=result.used_gps,
+            latency_ms=latency_ms,
+        )
+        if result.place_key:
+            entry = r.catalog[result.place_key]
+            out.place = place_out(r, result.place_key)
+            out.productions = [ProductionOut(**p) for p in entry.get("productions", [])]
+            out.productions_total = entry.get("productions_total", 0)
+            out.alternatives = [
+                Alternative(place=place_out(r, h.place_key), confidence=round(h.score, 4))
+                for h in result.alternatives
+                if h.place_key in r.catalog
+            ]
+        return out
+
+    @app.post("/feedback", status_code=204)
+    async def feedback(request: Request, body: FeedbackIn) -> None:
+        enforce_rate_limit(request)
+        ok = await request.app.state.upload_log.feedback(str(body.upload_id), body.correct)
+        if not ok and request.app.state.upload_log.enabled:
+            raise HTTPException(status_code=404, detail="unknown_upload")
+
+    return app
+
+
+app = create_app()
