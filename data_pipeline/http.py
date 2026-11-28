@@ -20,6 +20,7 @@ import httpx
 from data_pipeline.config import CACHE_DIR, get_settings
 
 log = logging.getLogger(__name__)
+logging.getLogger("httpx").setLevel(logging.WARNING)  # one line per request is too noisy
 
 RETRY_STATUSES = {429, 500, 502, 503, 504}
 MAX_WAIT_S = 120
@@ -34,14 +35,17 @@ class PoliteClient:
         self,
         min_interval_s: float = 1.0,
         max_retries: int = 4,
+        backoff_base_s: float = 1.0,
         cache_dir: Path | None = CACHE_DIR / "http",
         transport: httpx.BaseTransport | None = None,
         timeout_s: float = 60.0,
     ) -> None:
         self.min_interval_s = min_interval_s
         self.max_retries = max_retries
+        self.backoff_base_s = backoff_base_s
         self.cache_dir = cache_dir
         self._last_call = 0.0
+        self.blocked_until: dict[str, float] = {}  # host -> time we may ask again
         self._client = httpx.Client(
             headers={"User-Agent": get_settings().shotspot_user_agent},
             timeout=timeout_s,
@@ -70,7 +74,15 @@ class PoliteClient:
         assert self.cache_dir is not None
         return self.cache_dir / digest[:2] / f"{digest}.json"
 
+    def wait_needed(self, host: str) -> float:
+        """Seconds until `host` said we may ask again (0 if not blocked)."""
+        return max(0.0, self.blocked_until.get(host, 0.0) - time.monotonic())
+
     def request(self, method: str, url: str, **kwargs: Any) -> httpx.Response:
+        host = httpx.URL(url).host
+        if (left := self.wait_needed(host)) > 0:
+            # Don't even ask: the server told us to wait.
+            raise RateLimitedError(f"{host} asked us to wait {left / 60:.0f} more minutes.")
         for attempt in range(self.max_retries + 1):
             self._wait_turn()
             try:
@@ -79,11 +91,12 @@ class PoliteClient:
                 if attempt == self.max_retries:
                     raise
                 log.warning("Network error (%s), retrying", err)
-                time.sleep(2**attempt)
+                time.sleep(self.backoff_base_s * 3**attempt)
                 continue
             if resp.status_code in RETRY_STATUSES and attempt < self.max_retries:
-                wait = _retry_after(resp, default=2**attempt)
+                wait = _retry_after(resp, default=self.backoff_base_s * 3**attempt)
                 if wait > MAX_WAIT_S:
+                    self.blocked_until[host] = time.monotonic() + wait
                     raise RateLimitedError(
                         f"{resp.url.host} asked us to wait {wait / 60:.0f} minutes. "
                         "Please try again later."
@@ -109,7 +122,8 @@ class PoliteClient:
             if path.exists():
                 return json.loads(path.read_text())
         resp = self.request(method, url, params=params, data=data)
-        payload = resp.json()
+        # strict=False: some Wikidata labels contain raw control characters
+        payload = json.loads(resp.text, strict=False)
         if path is not None:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(json.dumps(payload))
