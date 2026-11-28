@@ -16,7 +16,7 @@ set -euo pipefail
 : "${GCP_PROJECT:?Set GCP_PROJECT}"
 REGION="${GCP_REGION:-asia-south1}"
 REPO="${GITHUB_REPO:-Anushkajoshii/shotspot}"
-BUDGET="${BUDGET:-1000 INR}"
+BUDGET="${BUDGET:-}"
 BUCKET="${GCP_BUNDLES_BUCKET:-${GCP_PROJECT}-shotspot-bundles}"
 RUNTIME_SA="shotspot-api@${GCP_PROJECT}.iam.gserviceaccount.com"
 DEPLOY_SA="shotspot-deployer@${GCP_PROJECT}.iam.gserviceaccount.com"
@@ -84,6 +84,15 @@ gcloud iam service-accounts add-iam-policy-binding "$DEPLOY_SA" \
   --role roles/iam.workloadIdentityUser --quiet \
   --member "principalSet://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/${POOL}/attribute.repository/${REPO}" >/dev/null
 
+echo "   Public Cloud Run service (placeholder until the first deploy replaces it)"
+if ! gcloud run services describe shotspot-api --region "$REGION" >/dev/null 2>&1; then
+  gcloud run deploy shotspot-api --region "$REGION" --image us-docker.pkg.dev/cloudrun/container/hello \
+    --service-account "$RUNTIME_SA" --allow-unauthenticated --min-instances 0 --max-instances 1 --quiet >/dev/null
+fi
+# Anyone may call the API (it's a public website's backend); deploys can't change this.
+gcloud run services add-iam-policy-binding shotspot-api --region "$REGION" \
+  --member allUsers --role roles/run.invoker --quiet >/dev/null
+
 echo "6/6 Budget alert (${BUDGET} a month)"
 BILLING=$(gcloud billing projects describe "$GCP_PROJECT" --format='value(billingAccountName)' | sed 's#billingAccounts/##')
 if [ -z "$BILLING" ]; then
@@ -91,6 +100,10 @@ if [ -z "$BILLING" ]; then
 elif gcloud billing budgets list --billing-account "$BILLING" --format='value(displayName)' 2>/dev/null | grep -qx "ShotSpot monthly"; then
   echo "  Budget already exists."
 else
+  if [ -z "$BUDGET" ]; then  # match the billing account's currency
+    CUR=$(gcloud billing accounts describe "$BILLING" --format='value(currencyCode)')
+    case "$CUR" in INR) BUDGET="1000INR" ;; USD) BUDGET="12USD" ;; EUR) BUDGET="11EUR" ;; *) BUDGET="12$CUR" ;; esac
+  fi
   gcloud billing budgets create --billing-account "$BILLING" --display-name "ShotSpot monthly" \
     --budget-amount "${BUDGET// /}" --filter-projects "projects/${GCP_PROJECT}" \
     --threshold-rule percent=0.5 --threshold-rule percent=0.9 --threshold-rule percent=1.0 >/dev/null

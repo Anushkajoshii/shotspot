@@ -19,6 +19,15 @@ If you find a security issue, please don't open a public issue. Use GitHub's
 - **The Supabase service-role key never reaches the browser.** The web app uses
   the anon key, and row-level security decides what it can see.
 
+## Dependencies
+- **CI audits every dependency** on every pull request: `pip-audit` for Python and `npm audit` for the web app. What the API ships must have **no** known vulnerabilities, or the build fails.
+- **Dependabot** checks weekly and opens small PRs with updates.
+
+### No accepted risks
+The audit runs with **no exceptions**. If a package has a known vulnerability, the build fails until it's updated or replaced.
+
+**DVC runs as its own tool.** DVC (the data-versioning command) is used from the command line, not imported by our code, so it isn't a project dependency. It runs through `uvx --from "dvc[s3]==3.67.1" dvc` (see `make data-push`). This keeps its packages, such as `diskcache`, which has an unpatched advisory GHSA-w8v5-vhqr-4h9v, out of the project's dependency tree, out of the API image and out of CI.
+
 ## If a secret does leak
 1. Revoke or rotate it with the provider **first**. Removing it from git isn't enough.
 2. Remove it from the code and rewrite the history of any branch that has it.

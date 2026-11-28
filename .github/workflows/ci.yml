@@ -114,3 +114,18 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  dependency-audit:
+    # Known-vulnerability check for Python packages (the web app's npm audit runs in the web job).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: What the API ships must have no known vulnerabilities
+        run: |
+          uv export --frozen --no-dev --group api --no-emit-project --format requirements-txt --no-header -o api-reqs.txt
+          uvx pip-audit -r api-reqs.txt --require-hashes --disable-pip --strict
+      - name: Every other package (dev and ML tools), no exceptions
+        run: |
+          uv export --frozen --all-groups --no-emit-project --format requirements-txt --no-header -o all-reqs.txt
+          uvx pip-audit -r all-reqs.txt --require-hashes --disable-pip --vulnerability-service osv --strict
