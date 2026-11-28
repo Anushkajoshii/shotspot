@@ -106,15 +106,21 @@ Results are measured on a **place-held-out** test set: no place in the test set 
 - **Metrics:** Recall@1, Recall@5, mAP@5, median distance error (km), abstain precision, wrong-but-confident rate, and p50 / p95 latency on a free CPU.
 - **CI gate:** a 60-image smoke eval runs on every pull request and fails the build if Recall@5 drops by more than 3 points.
 
-### Ablation (results coming soon)
+### Ablation
 
-| Step | Recall@1 · film frames | Recall@1 · site photos | p95 latency (CPU) |
-|---|---|---|---|
-| Off-the-shelf model | – | – | – |
-| + fine-tuned | – | – | – |
-| + film-look augmentations | – | – | – |
-| + keypoint re-ranking | – | – | – |
-| + int8 quantised | – | – | – |
+Preliminary: 322 places indexed, 42 held-out test places so far (the test set grows to about 100 as the photo download completes). Full report: [evals/results/dinov2-small.md](evals/results/dinov2-small.md).
+
+| Step | Recall@1 · site photos | Recall@1 · simulated film look | Recall@1 · real film frames | p95 latency (CPU) |
+|---|---|---|---|---|
+| Off-the-shelf DINOv2-small | 50.0% | 50.0% | not yet collected | 47 ms (M3 CPU) |
+| + fine-tuned | coming in Part 5 | | | |
+| + film-look augmentations | coming in Part 5 | | | |
+| + keypoint re-ranking | coming in Part 5 | | | |
+| + int8 quantised | coming in Part 5 | | | |
+
+**First finding:** the simulated film look (colour grade, letterbox, grain) didn't lower the baseline at all, because DINOv2 is already robust to colour changes. So the real gap with film frames must come from what a filter can't fake: framing, actors in front of the place and set lighting. That's why real film frames are the final test.
+
+**Where the baseline is weak:** telling known places from unknown ones (AUROC 0.66, and 42% of the answers it gives are wrong). Fine-tuning and keypoint verification in Part 5 target exactly this.
 
 Film frames and site photos are reported separately, because the gap between them is the problem this project sets out to close.
 
@@ -170,8 +176,8 @@ shotspot/
 | Part | Scope | Status |
 |---|---|---|
 | 1 | Foundation: repo, ADRs, database, data loaders | ✅ Done |
-| 2 | Baseline model, FAISS index, test set v1, MLflow | 🚧 Next |
-| 3 | Model API and deployment | 📋 |
+| 2 | Baseline model, FAISS index, test set v1, MLflow | ✅ Done |
+| 3 | Model API and deployment | 🚧 Next |
 | 4 | Web app: upload, result card, map | 📋 |
 | 5 | Fine-tuning, film-look augmentations, re-ranking, int8, eval gate | 📋 |
 | 6 | Explore, home feed, weekly pipeline, Ask | 📋 |
