@@ -1,0 +1,140 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import { confidenceLabel, type RecogniseResult } from "@/lib/api";
+import type { Dictionary } from "@/i18n/dictionaries";
+
+// The map library is large; load it only when there's a result to show.
+const SpotMap = dynamic(() => import("./SpotMap").then((m) => m.SpotMap), {
+  ssr: false,
+  loading: () => <div className="h-72 animate-pulse rounded-2xl bg-surface-2 sm:h-96" />,
+});
+
+const fill = (text: string, vars: Record<string, string | number>) =>
+  text.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ""));
+
+export function ResultView({ dict, result, preview, onReset }: {
+  dict: Dictionary;
+  result: RecogniseResult;
+  preview: string;
+  onReset: () => void;
+}) {
+  const place = result.place!;
+  const label = confidenceLabel(result.confidence);
+  const pct = Math.round(result.confidence * 100);
+  const mapsUrl = `https://www.openstreetmap.org/?mlat=${place.lat}&mlon=${place.lon}#map=17/${place.lat}/${place.lon}`;
+  const more = result.productions_total - result.productions.length;
+
+  return (
+    <article className="flex flex-col gap-6">
+      <div className="rounded-3xl border border-line bg-surface p-5 shadow-card sm:p-8">
+        <p className="text-sm font-medium text-muted">{dict.result.found}</p>
+        <h2 className="mt-1 font-display text-3xl font-semibold leading-tight sm:text-4xl">{place.name}</h2>
+        <p className="mt-1 text-muted">{place.city}, {place.country}</p>
+
+        <div className="mt-5 max-w-sm">
+          <div className="flex items-center justify-between text-sm">
+            <span className="font-medium">{dict.result[label]}</span>
+            <span className="tabular-nums text-muted">{dict.result.confidence} {pct}%</span>
+          </div>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-2" role="meter"
+               aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={dict.result.confidence}>
+            <div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
+          </div>
+          {result.used_gps && <p className="mt-2 text-xs text-teal">{dict.result.usedGps}</p>}
+        </div>
+
+        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+          <Figure src={preview} caption={dict.result.yourPhoto} />
+          {place.photo && (
+            <Figure
+              src={place.photo.url}
+              caption={dict.result.reference}
+              credit={
+                <>
+                  <a href={place.photo.source_url} rel="noopener noreferrer" className="underline decoration-line underline-offset-2 hover:text-text">
+                    {fill(dict.result.photoBy, { author: place.photo.author })}
+                  </a>
+                  {" · "}
+                  {place.photo.licence_url ? (
+                    <a href={place.photo.licence_url} rel="noopener noreferrer license" className="underline decoration-line underline-offset-2 hover:text-text">
+                      {place.photo.licence}
+                    </a>
+                  ) : place.photo.licence}
+                </>
+              }
+            />
+          )}
+        </div>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-5">
+        <section className="rounded-3xl border border-line bg-surface p-5 shadow-card sm:p-6 lg:col-span-2">
+          <h3 className="font-semibold">{dict.result.productionsTitle}</h3>
+          {result.productions.length > 0 ? (
+            <ul className="mt-3 divide-y divide-line">
+              {result.productions.map((p) => (
+                <li key={`${p.wikidata_qid ?? p.title}-${p.year}`} className="flex items-center justify-between gap-3 py-2.5">
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium">{p.title}</span>
+                    <span className="text-xs text-muted">{dict.types[p.type]}{p.year ? ` · ${p.year}` : ""}</span>
+                  </span>
+                  {p.wikidata_qid && (
+                    <a href={`https://www.wikidata.org/wiki/${p.wikidata_qid}`} rel="noopener noreferrer"
+                       className="shrink-0 text-xs text-muted hover:text-text" aria-label={`${p.title} on Wikidata`}>↗</a>
+                  )}
+                </li>
+              ))}
+              {more > 0 && <li className="py-2.5 text-sm text-muted">{fill(dict.result.productionsMore, { n: more })}</li>}
+            </ul>
+          ) : (
+            <div className="mt-3 text-sm text-muted">
+              <p>{dict.result.noProductions}</p>
+              <p className="mt-1">{dict.result.addHint}</p>
+            </div>
+          )}
+
+          {result.alternatives.length > 0 && (
+            <div className="mt-6">
+              <h4 className="text-sm font-medium text-muted">{dict.result.alternatives}</h4>
+              <ul className="mt-2 flex flex-wrap gap-2">
+                {result.alternatives.map((a) => (
+                  <li key={a.place.key} className="rounded-full border border-line px-3 py-1 text-sm">
+                    {a.place.name} <span className="text-muted tabular-nums">{Math.round(a.confidence * 100)}%</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+
+        <section className="flex flex-col gap-3 lg:col-span-3">
+          <SpotMap lat={place.lat} lon={place.lon} name={place.name} />
+          <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+            <a href={mapsUrl} rel="noopener noreferrer" className="font-medium text-accent hover:text-accent-strong">
+              {dict.result.openMap} ↗
+            </a>
+            <span className="text-xs text-muted">{fill(dict.result.modelVersion, { version: result.model_version })}</span>
+          </div>
+        </section>
+      </div>
+
+      <button onClick={onReset} className="self-start rounded-xl border border-line px-5 py-3 font-medium hover:bg-surface-2">
+        {dict.result.tryAnother}
+      </button>
+    </article>
+  );
+}
+
+function Figure({ src, caption, credit }: { src: string; caption: string; credit?: React.ReactNode }) {
+  return (
+    <figure className="overflow-hidden rounded-2xl border border-line bg-surface-2">
+      {/* eslint-disable-next-line @next/next/no-img-element -- local blob or credited Commons thumbnail */}
+      <img src={src} alt={caption} className="aspect-[4/3] w-full object-cover" loading="lazy" referrerPolicy="no-referrer" />
+      <figcaption className="px-3 py-2 text-xs text-muted">
+        <span className="font-medium text-text">{caption}</span>
+        {credit && <span className="block truncate">{credit}</span>}
+      </figcaption>
+    </figure>
+  );
+}

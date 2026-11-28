@@ -1,0 +1,83 @@
+{
+  "meta": {
+    "title": "ShotSpot: where was this scene shot?",
+    "description": "Upload a photo, reel screenshot or film frame and find the real place, plus every film, series and music video shot there."
+  },
+  "nav": { "home": "Find a spot", "privacy": "Privacy", "github": "Source code", "language": "Language" },
+  "hero": {
+    "eyebrow": "Mumbai · Jaipur · Goa · Los Angeles · Seoul",
+    "title": "Where was this scene shot?",
+    "subtitle": "Drop in a film frame, a reel screenshot or your own photo. ShotSpot finds the real spot and what was filmed there."
+  },
+  "upload": {
+    "drop": "Drop a photo here",
+    "or": "or",
+    "browse": "Choose a photo",
+    "camera": "Take a photo",
+    "paste": "You can also paste a screenshot (Ctrl/⌘ + V)",
+    "formats": "JPEG, PNG or WebP, up to 8 MB",
+    "useLocation": "Use the photo's location to search nearby",
+    "useLocationHelp": "Read on your device only. Never stored.",
+    "noLocationInPhoto": "This photo has no location, so we'll search everywhere.",
+    "searching": "Looking for the spot…",
+    "preparing": "Preparing your photo…"
+  },
+  "result": {
+    "found": "We think this is",
+    "confidence": "Match",
+    "strong": "Strong match",
+    "good": "Good match",
+    "possible": "Possible match",
+    "usedGps": "Searched near where the photo was taken",
+    "productionsTitle": "Filmed here",
+    "productionsMore": "and {n} more",
+    "noProductions": "No productions linked to this spot yet.",
+    "addHint": "Know one? Adding spots is coming soon.",
+    "alternatives": "Could also be",
+    "openMap": "Open in maps",
+    "yourPhoto": "Your photo",
+    "reference": "Reference photo",
+    "photoBy": "Photo: {author}",
+    "tryAnother": "Try another photo",
+    "modelVersion": "Model {version}"
+  },
+  "notKnown": {
+    "title": "Not a known spot",
+    "body": "We couldn't match this photo to a place we know. ShotSpot only recognises famous public filming locations and never guesses where an unknown photo was taken.",
+    "tipsTitle": "Tips for a better match",
+    "tips": [
+      "Use a wide shot where the place is clearly visible",
+      "Avoid close-ups of faces or tight interiors",
+      "Studio sets and CGI scenes can't be matched to a real place"
+    ]
+  },
+  "errors": {
+    "not_an_image": "That file doesn't look like a photo. Try a JPEG, PNG or WebP.",
+    "image_too_large": "That photo is too large. Please use one under 8 MB.",
+    "too_many_requests": "You're going a bit fast. Please wait a minute and try again.",
+    "network": "We couldn't reach ShotSpot. Check your connection and try again.",
+    "timeout": "That took too long. Please try again.",
+    "server": "Something went wrong on our side. Please try again in a moment.",
+    "unsupported": "Your browser couldn't open that file. Try a JPEG or PNG."
+  },
+  "types": { "film": "Film", "series": "Series", "music_video": "Music video", "youtube": "YouTube" },
+  "privacy": {
+    "title": "Privacy",
+    "updated": "Last updated 29 November 2026",
+    "intro": "ShotSpot is built so that your photos and your whereabouts stay yours. In short:",
+    "points": [
+      "Your photo is shrunk in your browser, sent to our server for the search, and dropped from memory straight after. It is never stored or logged.",
+      "Resizing in the browser also removes the photo's hidden details (camera, date, location) before anything is sent.",
+      "If you choose to use the photo's location, only the coordinates are sent with that one search. They are never stored.",
+      "For each search we keep only: which model answered, the top place, how confident it was, how long it took, and your thumbs up or down if you give one. No image, no location, no IP address.",
+      "ShotSpot only recognises famous public filming locations. It never estimates where an unknown photo was taken, so it can't be used to find homes or people.",
+      "We use no advertising and no tracking cookies."
+    ],
+    "credits": "Place photos come from Wikimedia Commons and are shown with their author and licence. Map data © OpenStreetMap contributors.",
+    "contact": "Questions or requests: open an issue on GitHub."
+  },
+  "footer": {
+    "tagline": "Find where scenes were shot.",
+    "data": "Data from Wikidata, Wikimedia Commons and OpenStreetMap contributors."
+  }
+}

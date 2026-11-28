@@ -19,3 +19,4 @@ Short notes on the big choices behind ShotSpot: what we chose and why.
 | [013](0013-landmarks-before-filming-links.md) | Landmarks before filming links |
 | [014](0014-separate-code-and-model-releases.md) | Code and model released on purpose, both recorded in git |
 | [015](0015-cloud-run-for-the-api.md) | Google Cloud Run for the model API |
+| [016](0016-nextjs-for-the-web-app.md) | Next.js for the web app |

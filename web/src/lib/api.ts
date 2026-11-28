@@ -1,0 +1,107 @@
+/** Typed client for the ShotSpot model API (see docs/api.md). */
+
+export const API_URL = (process.env.NEXT_PUBLIC_SHOTSPOT_API ?? "http://localhost:7860").replace(/\/$/, "");
+const TIMEOUT_MS = 30_000;
+
+export type ProductionType = "film" | "series" | "music_video" | "youtube";
+
+export interface Credit {
+  url: string;
+  author: string;
+  licence: string;
+  licence_url: string | null;
+  source_url: string;
+}
+
+export interface Place {
+  key: string;
+  name: string;
+  city: string;
+  country: string;
+  lat: number;
+  lon: number;
+  precision: "city" | "area" | "spot";
+  wikidata_qid: string | null;
+  photo: Credit | null;
+}
+
+export interface Production {
+  title: string;
+  type: ProductionType;
+  year: number | null;
+  wikidata_qid: string | null;
+  imdb_id: string | null;
+}
+
+export interface RecogniseResult {
+  status: "match" | "not_known";
+  upload_id: string;
+  model_version: string;
+  place: Place | null;
+  confidence: number;
+  alternatives: { place: Place; confidence: number }[];
+  productions: Production[];
+  productions_total: number;
+  used_gps: boolean;
+  latency_ms: number;
+}
+
+export type ErrorCode =
+  | "not_an_image"
+  | "image_too_large"
+  | "too_many_requests"
+  | "network"
+  | "timeout"
+  | "server"
+  | "unsupported";
+
+export class ApiError extends Error {
+  constructor(public code: ErrorCode, public retryAfterS?: number) {
+    super(code);
+    this.name = "ApiError";
+  }
+}
+
+/** Map an HTTP failure to one of our friendly error codes. */
+export function errorFromResponse(status: number, body: unknown, retryAfter: string | null): ApiError {
+  const code = typeof body === "object" && body && "error" in body ? String((body as { error: unknown }).error) : "";
+  if (status === 429) return new ApiError("too_many_requests", Number(retryAfter) || undefined);
+  if (status === 413 || code === "image_too_large") return new ApiError("image_too_large");
+  if (status === 400 || code === "not_an_image" || code === "empty_upload") return new ApiError("not_an_image");
+  return new ApiError("server");
+}
+
+export async function recognise(
+  image: Blob,
+  coords?: { lat: number; lon: number } | null,
+  fetchImpl: typeof fetch = fetch,
+): Promise<RecogniseResult> {
+  const form = new FormData();
+  form.append("image", image, "photo.jpg");
+  if (coords) {
+    form.append("lat", coords.lat.toFixed(5));
+    form.append("lon", coords.lon.toFixed(5));
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  let res: Response;
+  try {
+    res = await fetchImpl(`${API_URL}/recognise`, { method: "POST", body: form, signal: controller.signal });
+  } catch (err) {
+    throw new ApiError(err instanceof DOMException && err.name === "AbortError" ? "timeout" : "network");
+  } finally {
+    clearTimeout(timer);
+  }
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw errorFromResponse(res.status, body, res.headers.get("Retry-After"));
+  }
+  return (await res.json()) as RecogniseResult;
+}
+
+/** How we describe a similarity score to people. */
+export function confidenceLabel(score: number): "strong" | "good" | "possible" {
+  if (score >= 0.88) return "strong";
+  if (score >= 0.8) return "good";
+  return "possible";
+}
