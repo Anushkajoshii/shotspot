@@ -1,0 +1,52 @@
+name: Deploy API
+
+# After a merge to main passes CI, upload the API code to the Hugging Face Space.
+# The model bundle is released separately (make release-model), after evaluation.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-api
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      HF_SPACE: ${{ vars.HF_SPACE }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: astral-sh/setup-uv@v5
+      - name: Check the deploy settings exist
+        run: |
+          if [ -z "$HF_TOKEN" ] || [ -z "$HF_SPACE" ]; then
+            echo "::notice::HF_TOKEN secret or HF_SPACE variable not set yet; skipping deploy."
+            exit 0
+          fi
+          echo "READY=1" >> "$GITHUB_ENV"
+      - name: Deploy code to the Space
+        if: env.READY == '1'
+        run: |
+          uv sync --frozen --group deploy
+          uv run python -m api.space deploy-code
+      - name: Wait for the Space to come back healthy
+        if: env.READY == '1'
+        run: |
+          url="https://$(echo "$HF_SPACE" | tr '/' '-' | tr '[:upper:]' '[:lower:]').hf.space/health"
+          for i in $(seq 1 40); do
+            if curl -sf "$url" > /dev/null; then curl -s "$url"; exit 0; fi
+            sleep 15
+          done
+          echo "::error::Space did not become healthy in 10 minutes"; exit 1

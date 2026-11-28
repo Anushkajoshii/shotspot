@@ -1,0 +1,80 @@
+# API reference
+
+The model API runs on a Hugging Face Space. Interactive docs are at `/docs` on the live API.
+
+Base URL: `https://<your-space>.hf.space` (shown in the README once deployed).
+
+## `POST /recognise`
+
+Find the filming spot in a photo.
+
+**Request:** `multipart/form-data`
+
+| Field | Required | Notes |
+|---|---|---|
+| `image` | yes | JPEG, PNG or WebP, up to 8 MB |
+| `lat`, `lon` | no | Where the photo was taken. Narrows the search to places within about 2 km |
+
+```bash
+curl -F image=@gateway.jpg -F lat=18.922 -F lon=72.835 https://<your-space>.hf.space/recognise
+```
+
+**Response:**
+
+```json
+{
+  "status": "match",
+  "upload_id": "1f0c6b5e-...",
+  "model_version": "dinov2-small-20261128",
+  "place": {
+    "key": "Q864862", "name": "Gateway of India", "city": "Mumbai", "country": "India",
+    "lat": 18.9218, "lon": 72.8347, "precision": "spot", "wikidata_qid": "Q864862",
+    "photo": {"url": "...", "author": "...", "licence": "CC BY-SA 4.0", "source_url": "..."}
+  },
+  "confidence": 0.91,
+  "alternatives": [{"place": {"...": "..."}, "confidence": 0.78}],
+  "productions": [{"title": "...", "type": "film", "year": 2004, "wikidata_qid": "..."}],
+  "productions_total": 12,
+  "used_gps": true,
+  "latency_ms": 230
+}
+```
+
+When the photo doesn't look like any known spot, `status` is `"not_known"`, and `place`, `alternatives` and `productions` are empty. ShotSpot never guesses where an unknown photo was taken (ADR-004).
+
+## `POST /feedback`
+
+Thumbs up or down on a result. Each result can be rated once.
+
+```json
+{"upload_id": "1f0c6b5e-...", "correct": true}
+```
+
+Returns `204` on success.
+
+## `GET /health`
+
+```json
+{"status": "ok", "model_version": "...", "index_version": "...", "places_indexed": 322,
+ "photos_indexed": 2556, "places_in_catalog": 925}
+```
+
+## Errors
+
+Every error has the same shape: `{"error": "<code>"}`.
+
+| Status | `error` | Meaning |
+|---|---|---|
+| 400 | `not_an_image`, `empty_upload` | The file isn't a usable photo |
+| 413 | `image_too_large` | Over 8 MB, or too many pixels |
+| 422 | `invalid_request` | A field is missing or out of range (also lists `fields`) |
+| 429 | `too_many_requests` | More than 20 searches a minute. Check `Retry-After` |
+| 500 | `internal_error` | Something broke. No details are shown, on purpose |
+
+## Privacy and security
+
+- The photo is read into memory, searched and dropped. It's never written to disk or logged.
+- The upload log keeps only the model version, top answer, confidence, latency and thumbs up/down. No image, no GPS, no IP address.
+- The rate limiter keeps only a salted hash of the client address, in memory.
+- Only the web app's own address can call the API from a browser (CORS allowlist).
+- Responses carry security headers (`nosniff`, `DENY` framing, `no-referrer`, `no-store`).
