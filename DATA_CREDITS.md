@@ -1,0 +1,21 @@
+# Data credits
+
+ShotSpot's code is MIT licensed. The data it uses keeps its own licence. Here is where everything comes from.
+
+| Source | What we use | Licence | How we credit it |
+|---|---|---|---|
+| [Wikidata](https://www.wikidata.org) | Filming locations (P915), coordinates (P625), cast (P161), singers (P175), directors (P57) | CC0 | Link to the Wikidata item on every record |
+| [Movie Scene Map](https://moviescenemap.com) | Extra filming locations | CC0 | Listed here; `source = moviescenemap` on each record |
+| [Wikimedia Commons](https://commons.wikimedia.org) | Reference photos of places | Per photo: CC0, public domain, CC BY or CC BY-SA only | Author and licence shown next to every photo |
+| [Google Landmarks Dataset v2](https://github.com/cvdfoundation/google-landmark) | Extra training photos (subset) | Per image, as listed by the dataset | Training only, not shown in the app |
+| [TMDB](https://www.themoviedb.org) | Posters, cast, release dates | TMDB API terms | "This product uses the TMDB API but is not endorsed or certified by TMDB." |
+| [YouTube](https://www.youtube.com) | Official clips | YouTube API terms | Played only through the official embed; nothing downloaded |
+| [Mapillary](https://www.mapillary.com) | Street-level imagery in Explore | CC BY-SA | Shown with Mapillary attribution |
+| [OpenStreetMap](https://www.openstreetmap.org) | Map tiles and geocoding (Nominatim) | ODbL | "© OpenStreetMap contributors" on the map |
+
+## What we never use
+
+- Film stills or frames downloaded from streaming sites or YouTube.
+- Commons photos with NonCommercial (NC) or NoDerivatives (ND) licences.
+
+The film frames in our private test set are used only to measure the model. They are not in this repo and are never shown in the app.

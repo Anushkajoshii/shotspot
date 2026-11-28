@@ -1,0 +1,234 @@
+"""Reference photos of each place from Wikimedia Commons, with author and licence.
+
+For every area- or spot-level place we look at its main photo (Wikidata P18)
+and the files in its Commons category (P373). We keep only freely licensed
+photos (CC0, public domain, CC BY, CC BY-SA), record who took them and under
+which licence, and download an 800 px version for training and display.
+
+City-level places ("Mumbai") are skipped: a photo of "a city" can't teach the
+model a spot.
+
+Run it:  uv run python -m data_pipeline.commons --max-per-place 30
+Output:  data/raw/photos/<place>/<id>.jpg and data/processed/photos.jsonl
+"""
+
+from __future__ import annotations
+
+import argparse
+import html
+import logging
+import re
+import time
+from collections.abc import Iterable, Sequence
+from pathlib import Path
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+
+import httpx
+
+from data_pipeline.config import PROCESSED_DIR, RAW_DIR, ROOT
+from data_pipeline.http import PoliteClient, RateLimitedError
+from data_pipeline.io import read_jsonl, write_jsonl
+from data_pipeline.models import Photo, Place
+
+log = logging.getLogger(__name__)
+
+API_URL = "https://commons.wikimedia.org/w/api.php"
+# 800 px is plenty for the model (it works at 224 px) and for display, and nearly
+# every photo has a thumbnail this size. Originals are throttled hard for bots.
+THUMB_WIDTH = 800
+MAX_DEFERRED_WAIT_S = 20 * 60
+ALLOWED_MIME = {"image/jpeg", "image/png"}
+MIN_SIDE_PX = 400
+TAG_RE = re.compile(r"<[^>]+>")
+
+
+def licence_allowed(short_name: str) -> bool:
+    """Free licences only. No NonCommercial, no NoDerivatives."""
+    name = short_name.strip().lower().replace("-", " ")
+    if not name or " nc" in f" {name}" or " nd" in f" {name}":
+        return False
+    return name.startswith(("cc0", "cc by", "cc zero", "public domain", "pd")) or name in {
+        "no restrictions",
+        "attribution",
+        "attribution share alike",
+    }
+
+
+def clean_html(text: str) -> str:
+    return " ".join(html.unescape(TAG_RE.sub(" ", text)).split())
+
+
+def strip_tracking(url: str) -> str:
+    """Drop utm_* tracking parameters that Commons adds to file URLs."""
+    parts = urlsplit(url)
+    query = [(k, v) for k, v in parse_qsl(parts.query) if not k.startswith("utm_")]
+    return urlunsplit(parts._replace(query=urlencode(query)))
+
+
+def _meta(ext: dict, key: str) -> str:
+    return str((ext.get(key) or {}).get("value", ""))
+
+
+def parse_pages(pages: Iterable[dict], place_key: str) -> list[Photo]:
+    photos = []
+    for page in pages:
+        info = (page.get("imageinfo") or [None])[0]
+        if not info or info.get("mime") not in ALLOWED_MIME:
+            continue
+        if min(info.get("width", 0), info.get("height", 0)) < MIN_SIDE_PX:
+            continue
+        ext = info.get("extmetadata") or {}
+        licence = _meta(ext, "LicenseShortName")
+        if not licence_allowed(licence):
+            continue
+        author = clean_html(_meta(ext, "Artist")) or "Unknown author"
+        photos.append(
+            Photo(
+                place_key=place_key,
+                url=strip_tracking(info.get("thumburl") or info["url"]),
+                file_name=page["title"].removeprefix("File:"),
+                author=author[:300],
+                licence=licence,
+                licence_url=_meta(ext, "LicenseUrl") or None,
+                commons_id=int(page["pageid"]),
+                width=info.get("width"),
+                height=info.get("height"),
+            )
+        )
+    return photos
+
+
+def _query(client: PoliteClient, extra: dict) -> list[dict]:
+    params = {
+        "action": "query",
+        "format": "json",
+        "formatversion": "2",
+        "prop": "imageinfo",
+        "iiprop": "url|size|mime|extmetadata",
+        "iiurlwidth": str(THUMB_WIDTH),
+        "iiextmetadatafilter": "LicenseShortName|LicenseUrl|Artist",
+        **extra,
+    }
+    data = client.get_json(API_URL, params=params)
+    return (data.get("query") or {}).get("pages", [])
+
+
+def photos_for_place(client: PoliteClient, place: Place, limit: int) -> list[Photo]:
+    pages: list[dict] = []
+    if place.image:
+        pages += _query(client, {"titles": f"File:{place.image}"})
+    if place.commons_category:
+        pages += _query(
+            client,
+            {
+                "generator": "categorymembers",
+                "gcmtitle": f"Category:{place.commons_category}",
+                "gcmtype": "file",
+                "gcmlimit": str(min(limit * 2, 100)),
+            },
+        )
+    seen: set[int] = set()
+    unique = []
+    for photo in parse_pages(pages, place.key):
+        if photo.commons_id not in seen:
+            seen.add(photo.commons_id)
+            unique.append(photo)
+    return unique[:limit]
+
+
+def safe_dir_name(key: str) -> str:
+    return re.sub(r"[^A-Za-z0-9_.@,-]", "_", key)[:120]
+
+
+def run(places_file: Path, max_per_place: int, download: bool = True) -> dict[str, int]:
+    places = [Place(**r) for r in read_jsonl(places_file)]
+    targets = [p for p in places if p.precision != "city" and (p.image or p.commons_category)]
+    log.info("%d of %d places have Commons photos to look at", len(targets), len(places))
+    all_photos: list[Photo] = []
+    deferred: list[tuple[Photo, Path]] = []
+    failed = 0
+    # Wikimedia throttles image downloads hard. Go one at a time; when told to
+    # slow down, back off (5s, 15s, 45s...). When told to wait minutes, stop
+    # asking that server, queue the photo, and come back once the wait is over.
+    # The photo-info API is happy with quick serial requests; only the image
+    # server needs the slow pace, so each gets its own client.
+    out = PROCESSED_DIR / "photos.jsonl"
+
+    def save() -> int:
+        done = [p for p in all_photos if p.local_path] if download else all_photos
+        return write_jsonl(out, done)
+
+    with (
+        PoliteClient(min_interval_s=0.2) as api,
+        PoliteClient(min_interval_s=1.0, max_retries=5, backoff_base_s=5.0) as client,
+    ):
+
+        def fetch(photo: Photo, dest: Path) -> bool:
+            client.download(photo.url, dest)
+            photo.local_path = str(dest.relative_to(ROOT))
+            return True
+
+        for n, place in enumerate(targets, 1):
+            photos = photos_for_place(api, place, max_per_place)
+            if download:
+                for photo in photos:
+                    dest = RAW_DIR / "photos" / safe_dir_name(place.key) / f"{photo.commons_id}.jpg"
+                    try:
+                        fetch(photo, dest)
+                    except RateLimitedError:
+                        deferred.append((photo, dest))
+                    except Exception as err:  # one bad file shouldn't stop the run
+                        failed += 1
+                        log.warning("Skipped %s: %s", photo.file_name, err)
+            all_photos.extend(photos)
+            if n % 25 == 0:
+                save()  # a checkpoint, so a crash or stop loses nothing
+                log.info(
+                    "%d/%d places, %d photos, %d queued for later",
+                    n,
+                    len(targets),
+                    len(all_photos),
+                    len(deferred),
+                )
+
+        if deferred:
+            hosts = {httpx.URL(p.url).host for p, _ in deferred}
+            wait = max(client.wait_needed(h) for h in hosts)
+            if wait <= MAX_DEFERRED_WAIT_S:
+                log.info("Waiting %.0f min to fetch %d queued photos", wait / 60, len(deferred))
+                time.sleep(wait)
+                for photo, dest in deferred:
+                    try:
+                        fetch(photo, dest)
+                    except Exception as err:
+                        failed += 1
+                        log.warning("Skipped %s: %s", photo.file_name, err)
+            else:
+                failed += len(deferred)
+                log.warning(
+                    "Server asked for a %.0f min wait; %d photos not fetched. "
+                    "Run again later: finished files are kept.",
+                    wait / 60,
+                    len(deferred),
+                )
+
+    written = save()
+    return {"places": len(targets), "photos": written, "not_fetched": failed}
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    default_places = PROCESSED_DIR / "places_merged.jsonl"
+    if not default_places.exists():
+        default_places = PROCESSED_DIR / "wikidata" / "places.jsonl"
+    parser.add_argument("--places", type=Path, default=default_places)
+    parser.add_argument("--max-per-place", type=int, default=30)
+    parser.add_argument("--no-download", action="store_true", help="Only save the list.")
+    args = parser.parse_args(argv)
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    counts = run(args.places, args.max_per_place, download=not args.no_download)
+    print("Done:", ", ".join(f"{k}={v}" for k, v in counts.items()))
+
+
+if __name__ == "__main__":
+    main()
