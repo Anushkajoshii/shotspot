@@ -26,23 +26,36 @@ env:
 
 jobs:
   deploy:
-    if: >-
-      vars.GCP_PROJECT != '' &&
-      (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     environment: production
     steps:
+      - name: Check Google Cloud is set up
+        id: ready
+        run: |
+          if [ -z "${{ vars.GCP_PROJECT }}" ] || [ -z "${{ vars.GCP_WIF_PROVIDER }}" ]; then
+            echo "::notice title=Deploy waiting for setup::Google Cloud isn't connected yet (see docs/deployment.md). Nothing was deployed."
+            echo "### Deploy waiting for Google Cloud setup (see docs/deployment.md)" >> "$GITHUB_STEP_SUMMARY"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/checkout@v4
+        if: steps.ready.outputs.ok == 'true'
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - uses: astral-sh/setup-uv@v5
+        if: steps.ready.outputs.ok == 'true'
       - uses: google-github-actions/auth@v2
+        if: steps.ready.outputs.ok == 'true'
         with:
           workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
           service_account: ${{ vars.GCP_DEPLOY_SA }}
       - uses: google-github-actions/setup-gcloud@v2
+        if: steps.ready.outputs.ok == 'true'
 
       - name: Fetch the model bundle and stage the image
+        if: steps.ready.outputs.ok == 'true'
         env:
           GCP_PROJECT: ${{ vars.GCP_PROJECT }}
         run: |
@@ -51,6 +64,7 @@ jobs:
           uv run python -m api.release stage --bundle build/bundle
 
       - name: Build and push
+        if: steps.ready.outputs.ok == 'true'
         id: image
         run: |
           IMAGE="${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT }}/shotspot/api:${GITHUB_SHA::12}"
@@ -59,7 +73,10 @@ jobs:
           docker push "$IMAGE"
           echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
 
+      # Public access was granted once at setup (infra/gcp_setup.sh); deploys only
+      # replace the code, so the deployer never needs to change access rules.
       - name: Deploy to Cloud Run
+        if: steps.ready.outputs.ok == 'true'
         run: |
           EXTRA=()
           if [ -n "${{ vars.SUPABASE_URL }}" ]; then
@@ -74,12 +91,12 @@ jobs:
             --port 7860 --cpu 2 --memory 2Gi --cpu-boost \
             --concurrency 4 --timeout 30 \
             --min-instances 0 --max-instances 3 \
-            --allow-unauthenticated \
             --set-env-vars "SHOTSPOT_PROXY_HOPS=1,SHOTSPOT_ALLOWED_ORIGINS=${{ vars.SHOTSPOT_ALLOWED_ORIGINS || 'http://localhost:3000' }}" \
             "${EXTRA[@]}" \
             --quiet
 
       - name: Check it's healthy and serving the right model
+        if: steps.ready.outputs.ok == 'true'
         run: |
           URL=$(gcloud run services describe "$SERVICE" --region "${{ vars.GCP_REGION }}" --format 'value(status.url)')
           WANT=$(cat api/BUNDLE_VERSION)

@@ -55,9 +55,10 @@ make db-migrate
    ```
 4. Point DVC at the DagsHub storage. Credentials go in `.dvc/config.local`, which git ignores:
    ```bash
-   uv run dvc remote add -d origin s3://dvc
-   uv run dvc remote modify origin endpointurl https://dagshub.com/<you>/shotspot.s3
-   uv run dvc remote modify --local origin access_key_id <your DagsHub token>
-   uv run dvc remote modify --local origin secret_access_key <your DagsHub token>
-   uv run dvc push
+   alias dvc='uvx --from "dvc[s3]==3.67.1" dvc'   # DVC runs as its own tool
+   dvc remote add -d origin s3://dvc
+   dvc remote modify origin endpointurl https://dagshub.com/<you>/shotspot.s3
+   dvc remote modify --local origin access_key_id <your DagsHub token>
+   dvc remote modify --local origin secret_access_key <your DagsHub token>
+   dvc push            # or: make data-push
    ```

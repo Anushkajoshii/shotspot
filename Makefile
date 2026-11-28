@@ -1,14 +1,17 @@
 # ShotSpot shortcuts. Run `make help` to see them all.
 .DEFAULT_GOAL := help
 MODEL ?= dinov2-small
+# DVC runs as its own pinned tool, not a project dependency (keeps the
+# project's dependency tree free of DVC's transitive packages).
+DVC := uvx --from "dvc[s3]==3.67.1" dvc
 BUNDLE ?= $(lastword $(sort $(wildcard bundles/*)))
-.PHONY: web scan-staged export-onnx bundle api-image api-run gcp-setup gcp-secrets upload-bundle baseline help setup dev test lint format scan db-migrate wikidata landmarks places commons data splits embed index eval train pipeline deploy
+.PHONY: data-push data-pull web scan-staged export-onnx bundle api-image api-run gcp-setup gcp-secrets upload-bundle baseline help setup dev test lint format scan db-migrate wikidata landmarks places commons data splits embed index eval train pipeline deploy
 
 help: ## Show this list
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
 
 setup: ## Install Python deps (including ML and DVC) and git hooks
-	uv sync --group ml --group mlops
+	uv sync --group ml --group api
 	uv run pre-commit install
 
 web: ## Run the web app on http://localhost:3000 (start `make dev` first for the API)
@@ -99,6 +102,12 @@ gcp-secrets: ## Copy the Supabase service key from .env into Secret Manager (nev
 
 upload-bundle: ## Copy a tested model bundle to the private bundles bucket
 	uv run python -m api.release upload-bundle --bundle $(BUNDLE)
+
+data-push: ## Upload data, models and indexes to the DagsHub DVC remote
+	$(DVC) push
+
+data-pull: ## Download data, models and indexes from the DagsHub DVC remote
+	$(DVC) pull
 
 deploy: ## Deploy now through GitHub Actions (normally automatic after a merge to main)
 	gh workflow run deploy.yml --ref main
