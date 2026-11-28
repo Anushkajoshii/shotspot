@@ -19,7 +19,7 @@ import numpy as np
 
 from data_pipeline.config import ROOT
 from ml import preprocess
-from ml.embedders import EMBEDDERS
+from ml.embedders import resolve_model
 
 OPSET = 17
 
@@ -28,7 +28,7 @@ def export(model_name: str, out: Path) -> Path:
     import torch
     from transformers import AutoModel
 
-    backbone = AutoModel.from_pretrained(EMBEDDERS[model_name]).eval()
+    backbone = AutoModel.from_pretrained(resolve_model(model_name)).eval()
 
     class Embed(torch.nn.Module):
         def __init__(self, m):
@@ -59,9 +59,9 @@ def check_parity(model_name: str, onnx_path: Path, image_paths: Sequence[Path]) 
     """Compare ONNX + our preprocessing against PyTorch + the HF processor."""
     import onnxruntime as ort
 
-    from ml.embedders import DinoV2Embedder
+    from ml.embedders import load_embedder
 
-    ref = DinoV2Embedder(EMBEDDERS[model_name], device="cpu").embed_paths(list(image_paths))
+    ref = load_embedder(model_name, device="cpu").embed_paths(list(image_paths))
     session = ort.InferenceSession(str(onnx_path), providers=["CPUExecutionProvider"])
     imgs = [preprocess.open_image(Path(p).read_bytes()) for p in image_paths]
     ours = session.run(None, {"pixel_values": preprocess.batch(imgs)})[0]

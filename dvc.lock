@@ -1,0 +1,104 @@
+schema: '2.0'
+stages:
+  wikidata:
+    cmd: uv run python -m data_pipeline.wikidata
+    deps:
+    - path: data_pipeline/config.py
+      hash: md5
+      md5: 68d42978b096d93536ecb3faa3392e69
+      size: 2161
+    - path: data_pipeline/wikidata.py
+      hash: md5
+      md5: 924af1e24f7bec4b68fc48fcd22f83b3
+      size: 11560
+    outs:
+    - path: data/processed/wikidata
+      hash: md5
+      md5: 57cfb088b2bb8ab5fbdca3603301e2b4.dir
+      size: 5207313
+      nfiles: 5
+  landmarks:
+    cmd: uv run python -m data_pipeline.landmarks
+    deps:
+    - path: data_pipeline/config.py
+      hash: md5
+      md5: 68d42978b096d93536ecb3faa3392e69
+      size: 2161
+    - path: data_pipeline/landmarks.py
+      hash: md5
+      md5: d5b45e3c8e7076cbc98e40e627917cbf
+      size: 6417
+    outs:
+    - path: data/processed/landmarks
+      hash: md5
+      md5: 906df674674e6f025b8bcbb8a27c6c7c.dir
+      size: 252578
+      nfiles: 1
+  places:
+    cmd: uv run python -m data_pipeline.merge
+    deps:
+    - path: data/processed/landmarks
+      hash: md5
+      md5: 906df674674e6f025b8bcbb8a27c6c7c.dir
+      size: 252578
+      nfiles: 1
+    - path: data/processed/wikidata
+      hash: md5
+      md5: 57cfb088b2bb8ab5fbdca3603301e2b4.dir
+      size: 5207313
+      nfiles: 5
+    - path: data_pipeline/merge.py
+      hash: md5
+      md5: fa2bee1e5587209304f84615c0f5aa16
+      size: 1661
+    - path: data_pipeline/moviescenemap.py
+      hash: md5
+      md5: a8179bde44b668a126aa4fab5c49df42
+      size: 7341
+    outs:
+    - path: data/processed/places_merged.jsonl
+      hash: md5
+      md5: f37aaa511a1afa008d7e75a563e87b12
+      size: 328515
+  photos:
+    cmd: uv run python -m data_pipeline.commons --max-per-place 12
+    deps:
+    - path: data/processed/places_merged.jsonl
+      hash: md5
+      md5: f37aaa511a1afa008d7e75a563e87b12
+      size: 328515
+    - path: data_pipeline/commons.py
+      hash: md5
+      md5: bed804490a34cd8cb6c4994071df1f1d
+      size: 8981
+    outs:
+    - path: data/processed/photos.jsonl
+      hash: md5
+      md5: c6ae635f0d9ae04c8f9b988880b1972f
+      size: 3372480
+    - path: data/raw/photos
+      hash: md5
+      md5: 7055284fd7657662441e01f6e33a6619.dir
+      size: 1534315601
+      nfiles: 7043
+  splits:
+    cmd: uv run python -m ml.datasets
+    deps:
+    - path: data/processed/photos.jsonl
+      hash: md5
+      md5: c6ae635f0d9ae04c8f9b988880b1972f
+      size: 3372480
+    - path: data/raw/photos
+      hash: md5
+      md5: 7055284fd7657662441e01f6e33a6619.dir
+      size: 1534315601
+      nfiles: 7043
+    - path: ml/datasets.py
+      hash: md5
+      md5: e2adc581469baadd27655a54a44269a2
+      size: 7971
+    outs:
+    - path: data/processed/splits.csv
+      hash: md5
+      md5: 9b9039711d6d72f2eb082de958169647
+      size: 469341
