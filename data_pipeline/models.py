@@ -1,0 +1,77 @@
+"""The records the pipeline produces. They mirror the Supabase tables."""
+
+from __future__ import annotations
+
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+Precision = Literal["city", "area", "spot"]
+ProductionType = Literal["film", "series", "music_video", "youtube"]
+
+
+class Place(BaseModel):
+    name: str
+    wikidata_qid: str | None = None
+    city: str
+    country: str
+    lat: float = Field(ge=-90, le=90)
+    lon: float = Field(ge=-180, le=180)
+    precision: Precision = "spot"
+    commons_category: str | None = None
+    image: str | None = None  # Commons file name of the main photo (P18)
+    popularity: int = 0
+    source: str
+    source_url: str | None = None
+
+    @property
+    def key(self) -> str:
+        return self.wikidata_qid or f"{self.name.lower()}@{self.lat:.4f},{self.lon:.4f}"
+
+
+class Production(BaseModel):
+    title: str
+    type: ProductionType
+    year: int | None = None
+    wikidata_qid: str | None = None
+    tmdb_id: int | None = None
+    imdb_id: str | None = None
+    source: str
+    source_url: str | None = None
+
+
+class Person(BaseModel):
+    name: str
+    wikidata_qid: str | None = None
+    tmdb_id: int | None = None
+    source: str
+
+
+class Shot(BaseModel):
+    """One production filmed at one place."""
+
+    production_qid: str
+    place_key: str
+    scene_note: str | None = None
+    confidence: float = Field(default=1.0, ge=0, le=1)
+    source: str
+    source_url: str | None = None
+
+
+class Credit(BaseModel):
+    production_qid: str
+    person_qid: str
+    role: Literal["actor", "singer", "director"] = "actor"
+
+
+class Photo(BaseModel):
+    place_key: str
+    url: str
+    file_name: str
+    author: str
+    licence: str
+    licence_url: str | None = None
+    commons_id: int
+    width: int | None = None
+    height: int | None = None
+    local_path: str | None = None
