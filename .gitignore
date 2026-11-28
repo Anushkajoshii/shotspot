@@ -1,0 +1,36 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Data, models and experiment output (tracked with DVC, not git)
+data/raw/
+data/processed/
+data/cache/
+models/
+*.onnx
+*.faiss
+*.pt
+*.safetensors
+mlruns/
+evals/testset/images/
+
+# Node / web
+node_modules/
+web/dist/
+.vercel/
+
+# OS and editors
+.DS_Store
+.idea/
+.vscode/
