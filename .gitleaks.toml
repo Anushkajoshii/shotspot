@@ -1,0 +1,37 @@
+# Secret scanning rules. Runs before every commit (pre-commit) and on every PR (CI).
+# Starts from gitleaks' built-in rules (API keys, tokens, private keys...)
+# and adds a stricter rule for plain passwords, which the defaults miss.
+
+title = "ShotSpot secret scanning"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "hardcoded-password"
+description = "A password written straight into a file"
+# The keyword must not follow a "$", so shell variables like $PWD are ignored.
+regex = '''(?i)(?:^|[^$\w])[a-z_]*(password|passwd|pwd)[a-z_]*["']?\s*[:=]\s*["']?([^\s"'$#{}<>/]{3,})'''
+secretGroup = 2
+keywords = ["password", "passwd", "pwd"]
+
+[[rules]]
+id = "connection-string-with-password"
+description = "A database URL with a password in it"
+regex = '''(?i)\b(postgres(ql)?|mysql|mongodb(\+srv)?|redis)://[^\s:/@]+:([^\s@/]+)@'''
+secretGroup = 4
+keywords = ["://"]
+
+[[rules]]
+id = "jwt"
+description = "A JSON Web Token (Supabase anon and service-role keys look like this)"
+regex = '''\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}'''
+keywords = ["eyj"]
+
+[allowlist]
+description = "Empty placeholders and references to secret stores are fine"
+paths = ['''uv\.lock''', '''\.gitleaks\.toml''']
+regexes = [
+  '''\$\{\{\s*secrets\.''',
+  '''(?i)(password|passwd|pwd)[a-z_]*\s*[:=]\s*["']?\s*$''',
+]
