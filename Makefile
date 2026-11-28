@@ -2,7 +2,7 @@
 .DEFAULT_GOAL := help
 MODEL ?= dinov2-small
 BUNDLE ?= $(lastword $(sort $(wildcard bundles/*)))
-.PHONY: scan-staged export-onnx bundle api-image api-run gcp-setup gcp-secrets upload-bundle baseline help setup dev test lint format scan db-migrate wikidata landmarks places commons data splits embed index eval train pipeline deploy
+.PHONY: web scan-staged export-onnx bundle api-image api-run gcp-setup gcp-secrets upload-bundle baseline help setup dev test lint format scan db-migrate wikidata landmarks places commons data splits embed index eval train pipeline deploy
 
 help: ## Show this list
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -10,6 +10,9 @@ help: ## Show this list
 setup: ## Install Python deps (including ML and DVC) and git hooks
 	uv sync --group ml --group mlops
 	uv run pre-commit install
+
+web: ## Run the web app on http://localhost:3000 (start `make dev` first for the API)
+	cd web && npm run dev
 
 dev: ## Run the API locally on http://localhost:7860 (docs at /docs)
 	SHOTSPOT_BUNDLE_DIR=$(BUNDLE) uv run --group api uvicorn api.main:app --reload --port 7860

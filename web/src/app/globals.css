@@ -1,0 +1,103 @@
+@import "tailwindcss";
+
+/* ShotSpot design tokens. Dark is the default (it's a cinema app);
+   light follows the device setting. */
+:root {
+  --bg: #faf8f4;
+  --surface: #ffffff;
+  --surface-2: #f1ede6;
+  --text: #1b1815;
+  --muted: #6a625a;
+  --border: rgb(27 24 21 / 0.1);
+  --accent: #b86e00;
+  --accent-strong: #8f5400;
+  --accent-ink: #ffffff;
+  --accent-soft: rgb(184 110 0 / 0.12);
+  --teal: #0f766e;
+  --danger: #b42318;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px rgb(0 0 0 / 0.06);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d0c10;
+    --surface: #16141b;
+    --surface-2: #201d27;
+    --text: #f3efe8;
+    --muted: #a39dad;
+    --border: rgb(255 255 255 / 0.08);
+    --accent: #f5a524;
+    --accent-strong: #ffbd4a;
+    --accent-ink: #1d1300;
+    --accent-soft: rgb(245 165 36 / 0.14);
+    --teal: #2dd4bf;
+    --danger: #ff6b5e;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px rgb(0 0 0 / 0.35);
+    color-scheme: dark;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-line: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-teal: var(--teal);
+  --color-danger: var(--danger);
+  --font-sans: var(--font-inter), var(--font-devanagari), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), var(--font-devanagari), ui-serif, Georgia, serif;
+  --shadow-card: var(--shadow);
+}
+
+html {
+  background: var(--bg);
+  color: var(--text);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background:
+    radial-gradient(1200px 500px at 85% -10%, var(--accent-soft), transparent 60%),
+    var(--bg);
+  min-height: 100dvh;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* Film-grain shimmer used while searching. */
+@keyframes scan {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(100%); }
+}
+.scanline::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, transparent, var(--accent-soft), transparent);
+  animation: scan 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scanline::after { animation: none; }
+  * { scroll-behavior: auto !important; }
+}
+
+/* MapLibre controls should follow the theme. */
+.maplibregl-ctrl-group { background: var(--surface) !important; border: 1px solid var(--border); }
+.maplibregl-ctrl-attrib { font-size: 11px; }

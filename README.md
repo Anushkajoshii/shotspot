@@ -75,7 +75,7 @@ Every major design choice is written up as a short [Architecture Decision Record
 
 | Feature | Status |
 |---|---|
-| **Recognise a photo**: spot, map and productions, or "not a known spot" | 🚧 In progress |
+| **Recognise a photo**: spot, map and productions, or "not a known spot" (English + Hindi) | ✅ Working locally |
 | **New on ShotSpot**: home feed of everything added in the last 14 days | 📋 Planned |
 | **Explore** a city, a production ("XO Kitty") or a star's filming trail | 📋 Planned |
 | **Ask in plain English**, answered only from the database | 📋 Planned |
@@ -95,7 +95,7 @@ Every major design choice is written up as a short [Architecture Decision Record
 | **Data** | Wikidata SPARQL, Wikimedia Commons, Movie Scene Map (CC0), TMDB, YouTube Data API |
 | **Database** | Supabase: Postgres, PostGIS, pgvector, row-level security |
 | **LLM helper** | Groq with Pydantic structured output |
-| **Web app** | React, Vite, Tailwind, MapLibre GL, installable PWA on Vercel |
+| **Web app** | Next.js, React, Tailwind, MapLibre GL (OpenStreetMap tiles), English + Hindi, installable PWA on Vercel |
 | **Quality** | uv, ruff, pytest, pre-commit, gitleaks secret scanning |
 
 ## Evaluation
@@ -147,6 +147,8 @@ make wikidata         # pull filming locations for all five cities
 make commons          # download reference photos with their credits
 ```
 
+**Run the app locally:** start the API with `make dev`, then the website with `make web` (see [web/README.md](web/README.md)).
+
 **Run the model API** (after `make baseline`, `make export-onnx` and `make bundle`):
 
 ```bash
@@ -167,7 +169,7 @@ shotspot/
 ├── api/             # FastAPI model service
 ├── db/migrations/   # Supabase tables, PostGIS, row-level security
 ├── evals/           # test-set labels and evaluation scripts
-├── web/             # React PWA
+├── web/             # Next.js web app (English + Hindi)
 ├── tests/           # pytest suite
 └── docs/            # architecture, setup guide, ADRs, roadmap
 ```
@@ -188,7 +190,7 @@ shotspot/
 | 1 | Foundation: repo, ADRs, database, data loaders | ✅ Done |
 | 2 | Baseline model, FAISS index, test set v1, MLflow | ✅ Done |
 | 3 | Model API and deployment | ✅ Done |
-| 4 | Web app: upload, result card, map, sign-in, English + Hindi | 🚧 Next |
+| 4 | Web app: upload, result card, map, English + Hindi (done); sign-in next | 🚧 In progress |
 | 5 | Fine-tuning, film-look augmentations, re-ranking, int8, eval gate | 📋 |
 | 6 | Explore, home feed, weekly pipeline, Ask | 📋 |
 | 7 | Add-a-spot, review queue, feedback loop | 📋 |
