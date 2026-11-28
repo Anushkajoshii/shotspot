@@ -39,7 +39,17 @@ For val and test places, one photo becomes the **query** and the rest go into th
 | **AUROC** | How well the confidence score separates known from unknown places (1.0 is perfect, 0.5 is a coin flip) |
 | **p50 / p95 latency** | Time to load, embed and search one photo on a CPU, like the free server |
 
-Site photos and **film frames** are reported in separate columns. Film frames are colour-graded and letterboxed, which makes them harder, and closing that gap is the main goal of Part 5.
+Results have three columns:
+
+| Column | What it is |
+|---|---|
+| **Site photos** | Held-out Commons photos, as they are |
+| **Simulated film look** | The same photos given a fixed film treatment ([evals/film_look.py](../evals/film_look.py)): teal-orange or night grade, 2.39:1 letterbox, grain, vignette |
+| **Real film frames** | Frames you capture and label yourself ([evals/testset/README.md](../evals/testset/README.md)) |
+
+Film frames are colour-graded and letterboxed, which makes them harder, and closing that gap is the main goal of Part 5. Real frames can't be downloaded (ADR-011) and take time to collect, so the simulated column lets us measure the gap from day one.
+
+**An honest caveat:** the simulated look is a stand-in, not the real thing. Its settings are fixed and kept separate from the random film-style augmentations used in training, but a model trained on film-style augmentations will still find it easier than real frames. So improvements on the simulated column are a good sign, and only the real-frames column is final proof.
 
 ## 4. How places are ranked
 

@@ -14,6 +14,9 @@ Made automatically by `make eval`, from places held out of training:
 - one Commons photo per test place (`site`);
 - the photos of the test half of the "unknown" places (`unknown`).
 
+## Simulated film look
+`make eval` also tests the same site photos with a fixed film treatment (see `evals/film_look.py`). That column is a stand-in until there are enough real frames.
+
 ## Adding film frames
 1. Pause the film, song or video at a scene shot at a place in ShotSpot, and take a screenshot.
 2. Save it as `evals/testset/images/<something>.jpg`. Git ignores this folder.

@@ -32,6 +32,7 @@ import numpy as np
 from data_pipeline.config import PROCESSED_DIR, ROOT
 from data_pipeline.io import read_jsonl
 from evals import metrics as M
+from evals.film_look import make_film_look_copy
 from ml.datasets import SPLITS_CSV, Row, read_splits, stable_fraction
 from ml.index import Index
 
@@ -40,6 +41,7 @@ log = logging.getLogger(__name__)
 TESTSET_DIR = ROOT / "evals" / "testset"
 LABELS_CSV = TESTSET_DIR / "labels.csv"
 RESULTS_DIR = ROOT / "evals" / "results"
+FILM_LOOK_DIR = PROCESSED_DIR / "film_look"
 TOP_K = 5
 
 
@@ -125,6 +127,24 @@ def _film_queries(embedder_name: str) -> list[Query]:
     ]
 
 
+def _film_look_queries(rows: Sequence[Row], embedder_name: str) -> list[Query]:
+    """Test site photos with a simulated film look (see evals/film_look.py)."""
+    from ml.embedders import load_embedder
+
+    picked = [r for r in rows if r.split == "test" and r.role == "query"]
+    paths = [
+        make_film_look_copy(ROOT / r.path, FILM_LOOK_DIR / f"{r.photo_id}.jpg", str(r.photo_id))
+        for r in picked
+    ]
+    if not paths:
+        return []
+    vecs = load_embedder(embedder_name).embed_paths(paths)
+    return [
+        Query(f"filmlook:{r.photo_id}", r.place_key, "film_look", v)
+        for r, v in zip(picked, vecs, strict=True)
+    ]
+
+
 def score(index: Index, queries: list[Query], places: dict[str, dict]) -> dict:
     if not queries:
         return {"n": 0}
@@ -190,6 +210,7 @@ def run(model_name: str, with_latency: bool = True) -> dict:
     threshold = M.pick_threshold(correct, reject)
 
     test_site = score(index, _queries_from_splits(rows, vectors, row_of, "test"), places)
+    film_look = score(index, _film_look_queries(rows, model_name), places)
     film = score(index, _film_queries(model_name), places)
 
     abstain = M.abstain_report(
@@ -207,6 +228,7 @@ def run(model_name: str, with_latency: bool = True) -> dict:
         "places_indexed": index.n_places,
         "photos_indexed": index.size,
         "test_site": {k: v for k, v in test_site.items() if not k.startswith("_")},
+        "test_film_look": {k: v for k, v in film_look.items() if not k.startswith("_")},
         "test_film": {k: v for k, v in film.items() if not k.startswith("_")},
         "val_threshold": threshold,
         "abstain": abstain,
@@ -223,22 +245,28 @@ def to_markdown(r: dict) -> str:
             return "-"
         return f"{100 * x:.1f}%" if pct else f"{x:.1f}"
 
-    s, fm, a, lat = r["test_site"], r["test_film"], r["abstain"], r.get("latency", {})
+    s, fl, fm = r["test_site"], r.get("test_film_look", {}), r["test_film"]
+    a, lat = r["abstain"], r.get("latency", {})
+    cols = [s, fl, fm]
+
+    def row(label, key, pct=True):
+        return f"| {label} | " + " | ".join(f(c.get(key), pct) for c in cols) + " |"
+
     lines = [
         f"## {r['model']} · index {r['index_version']}",
         "",
         f"{r['places_indexed']} places, {r['photos_indexed']} reference photos indexed. "
-        f"Test: {s.get('n_known', 0)} site photos of held-out places, "
+        f"Test: {s.get('n_known', 0)} site photos of held-out places "
+        f"(plus the same photos with a simulated film look), "
         f"{s.get('n_unknown', 0)} photos of places not in the database, "
-        f"{fm.get('n', 0)} film frames.",
+        f"{fm.get('n', 0)} real film frames.",
         "",
-        "| Metric | Site photos | Film frames |",
-        "|---|---|---|",
-        f"| Recall@1 | {f(s.get('recall@1'))} | {f(fm.get('recall@1'))} |",
-        f"| Recall@5 | {f(s.get('recall@5'))} | {f(fm.get('recall@5'))} |",
-        f"| mAP@5 | {f(s.get('map@5'))} | {f(fm.get('map@5'))} |",
-        f"| Median distance error (km) | {f(s.get('median_km_error'), False)} | "
-        f"{f(fm.get('median_km_error'), False)} |",
+        "| Metric | Site photos | Simulated film look | Real film frames |",
+        "|---|---|---|---|",
+        row("Recall@1", "recall@1"),
+        row("Recall@5", "recall@5"),
+        row("mAP@5", "map@5"),
+        row("Median distance error (km)", "median_km_error", pct=False),
         "",
         f"**Not a known spot** (threshold {a['threshold']:.3f}, chosen on val):",
         f"abstain precision {f(a['abstain_precision'])}, "
@@ -265,7 +293,7 @@ def log_to_mlflow(r: dict, run_name: str) -> None:
     mlflow.set_tracking_uri(os.environ.get("MLFLOW_TRACKING_URI") or f"file:{ROOT / 'mlruns'}")
     mlflow.set_experiment("shotspot-recognition")
     flat = {}
-    for group in ("test_site", "test_film", "abstain", "latency"):
+    for group in ("test_site", "test_film_look", "test_film", "abstain", "latency"):
         for k, v in (r.get(group) or {}).items():
             if isinstance(v, int | float) and not (isinstance(v, float) and np.isnan(v)):
                 flat[f"{group}.{k.replace('@', '_at_')}"] = float(v)
