@@ -34,3 +34,4 @@ web/dist/
 .DS_Store
 .idea/
 .vscode/
+data/logs/
