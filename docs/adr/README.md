@@ -17,3 +17,5 @@ Short notes on the big choices behind ShotSpot: what we chose and why.
 | [011](0011-link-dont-copy.md) | Link, don't copy |
 | [012](0012-web-app-not-native.md) | A web app, not a native app |
 | [013](0013-landmarks-before-filming-links.md) | Landmarks before filming links |
+| [014](0014-separate-code-and-model-releases.md) | Code and model released on purpose, both recorded in git |
+| [015](0015-cloud-run-for-the-api.md) | Google Cloud Run for the model API |

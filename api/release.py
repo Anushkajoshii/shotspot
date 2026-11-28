@@ -1,0 +1,134 @@
+"""Build and release the ShotSpot API on Google Cloud Run.
+
+    stage           put Dockerfile, code, requirements and a bundle in build/space/
+    upload-bundle   copy a tested model bundle to the private bundles bucket
+    fetch-bundle    download the bundle named in api/BUNDLE_VERSION (what CI does)
+
+Releasing a model:
+    1. make bundle                  (after the evaluation looks good)
+    2. make upload-bundle           (copies it to the private bucket)
+    3. edit api/BUNDLE_VERSION, open a PR. When it merges, CI builds and deploys it.
+
+So every deploy is a git commit: which code AND which model are live is always
+recorded in the repo's history (ADR-014, ADR-015).
+
+Settings come from the environment: GCP_PROJECT, GCP_REGION, GCP_BUNDLES_BUCKET.
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import shutil
+import subprocess
+from collections.abc import Sequence
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+STAGE = ROOT / "build" / "space"
+CODE_DIRS = ("data_pipeline", "ml", "api")
+VERSION_FILE = ROOT / "api" / "BUNDLE_VERSION"
+
+
+def bundle_version() -> str:
+    return VERSION_FILE.read_text().strip()
+
+
+def bucket() -> str:
+    name = os.environ.get("GCP_BUNDLES_BUCKET")
+    if not name:
+        project = os.environ.get("GCP_PROJECT")
+        if not project:
+            raise SystemExit("Set GCP_PROJECT (and optionally GCP_BUNDLES_BUCKET) in .env")
+        name = f"{project}-shotspot-bundles"
+    return name
+
+
+def export_requirements(dest: Path) -> None:
+    """Exact versions with hashes, from uv.lock: main dependencies + the api group."""
+    subprocess.run(
+        [
+            "uv",
+            "export",
+            "--frozen",
+            "--no-dev",
+            "--group",
+            "api",
+            "--no-emit-project",
+            "--format",
+            "requirements-txt",
+            "--no-header",
+            "-o",
+            str(dest),
+        ],
+        check=True,
+        cwd=ROOT,
+        stdout=subprocess.DEVNULL,
+    )
+
+
+def stage(bundle: Path | None, out: Path = STAGE) -> Path:
+    if out.exists():
+        shutil.rmtree(out)
+    out.mkdir(parents=True)
+    for d in CODE_DIRS:
+        shutil.copytree(
+            ROOT / d, out / d, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "Dockerfile")
+        )
+    shutil.copy2(ROOT / "api" / "Dockerfile", out / "Dockerfile")
+    export_requirements(out / "requirements.txt")
+    if bundle:
+        shutil.copytree(bundle, out / "bundle")
+    return out
+
+
+def _gcloud(*args: str) -> None:
+    subprocess.run(["gcloud", *args], check=True)
+
+
+def upload_bundle(path: Path) -> None:
+    from api.recognise import verify_bundle
+
+    manifest = verify_bundle(path)  # never upload a damaged bundle
+    dest = f"gs://{bucket()}/bundles/{manifest['version']}/"
+    _gcloud("storage", "cp", "--recursive", f"{path}/*", dest)
+    print(f"Uploaded {manifest['version']} to {dest}")
+    print(f"To release it: set api/BUNDLE_VERSION to '{manifest['version']}' and open a PR.")
+
+
+def fetch_bundle(out: Path) -> Path:
+    from api.recognise import verify_bundle
+
+    version = bundle_version()
+    out.mkdir(parents=True, exist_ok=True)
+    _gcloud("storage", "cp", "--recursive", f"gs://{bucket()}/bundles/{version}/*", str(out))
+    manifest = verify_bundle(out)
+    if manifest["version"] != version:
+        raise SystemExit(f"Bundle says {manifest['version']}, BUNDLE_VERSION says {version}")
+    print(f"Fetched and verified bundle {version}")
+    return out
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    from dotenv import load_dotenv
+
+    load_dotenv(ROOT / ".env")
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("stage")
+    s.add_argument("--bundle", type=Path)
+    u = sub.add_parser("upload-bundle")
+    u.add_argument("--bundle", type=Path, required=True)
+    f = sub.add_parser("fetch-bundle")
+    f.add_argument("--out", type=Path, default=ROOT / "build" / "bundle")
+    args = parser.parse_args(argv)
+    if args.cmd == "stage":
+        print("Staged at", stage(args.bundle))
+    elif args.cmd == "upload-bundle":
+        upload_bundle(args.bundle)
+    else:
+        fetch_bundle(args.out)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,92 @@
+name: Deploy API
+
+# After CI passes on main: build the API image with the model bundle named in
+# api/BUNDLE_VERSION, push it, and roll it out on Cloud Run. Then check it's healthy
+# and serving the expected model, or fail loudly.
+#
+# Keyless: GitHub proves who it is to Google (Workload Identity Federation), and
+# Google only accepts it from this repo's main branch. No key is stored anywhere.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write   # lets GitHub prove its identity to Google
+
+concurrency:
+  group: deploy-api
+  cancel-in-progress: false
+
+env:
+  SERVICE: shotspot-api
+
+jobs:
+  deploy:
+    if: >-
+      vars.GCP_PROJECT != '' &&
+      (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: astral-sh/setup-uv@v5
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Fetch the model bundle and stage the image
+        env:
+          GCP_PROJECT: ${{ vars.GCP_PROJECT }}
+        run: |
+          uv sync --frozen
+          uv run python -m api.release fetch-bundle --out build/bundle
+          uv run python -m api.release stage --bundle build/bundle
+
+      - name: Build and push
+        id: image
+        run: |
+          IMAGE="${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT }}/shotspot/api:${GITHUB_SHA::12}"
+          gcloud auth configure-docker "${{ vars.GCP_REGION }}-docker.pkg.dev" --quiet
+          docker build -t "$IMAGE" build/space
+          docker push "$IMAGE"
+          echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy to Cloud Run
+        run: |
+          EXTRA=()
+          if [ -n "${{ vars.SUPABASE_URL }}" ]; then
+            # The service key comes from Secret Manager; it never appears here or in logs.
+            EXTRA+=(--update-env-vars "SUPABASE_URL=${{ vars.SUPABASE_URL }}")
+            EXTRA+=(--set-secrets "SUPABASE_SERVICE_ROLE_KEY=shotspot-supabase-service-key:latest")
+          fi
+          gcloud run deploy "$SERVICE" \
+            --image "${{ steps.image.outputs.image }}" \
+            --region "${{ vars.GCP_REGION }}" \
+            --service-account "${{ vars.GCP_RUNTIME_SA }}" \
+            --port 7860 --cpu 2 --memory 2Gi --cpu-boost \
+            --concurrency 4 --timeout 30 \
+            --min-instances 0 --max-instances 3 \
+            --allow-unauthenticated \
+            --set-env-vars "SHOTSPOT_PROXY_HOPS=1,SHOTSPOT_ALLOWED_ORIGINS=${{ vars.SHOTSPOT_ALLOWED_ORIGINS || 'http://localhost:3000' }}" \
+            "${EXTRA[@]}" \
+            --quiet
+
+      - name: Check it's healthy and serving the right model
+        run: |
+          URL=$(gcloud run services describe "$SERVICE" --region "${{ vars.GCP_REGION }}" --format 'value(status.url)')
+          WANT=$(cat api/BUNDLE_VERSION)
+          for i in $(seq 1 20); do
+            BODY=$(curl -sf "$URL/health") && break
+            sleep 6
+          done
+          echo "$BODY"
+          echo "$BODY" | grep -q "\"model_version\":\"$WANT\"" || { echo "::error::Live model is not $WANT"; exit 1; }
+          echo "### Deployed: $URL (model $WANT)" >> "$GITHUB_STEP_SUMMARY"

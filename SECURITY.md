@@ -6,7 +6,8 @@ If you find a security issue, please don't open a public issue. Use GitHub's
 
 ## How secrets are kept out of this repo
 - **No secret is ever written in a file.** Real keys live only in GitHub Actions
-  secrets, Hugging Face Space secrets and Vercel environment variables. Locally
+  Secret Manager and Vercel environment variables. Deploys from GitHub use
+  keyless federation, so no cloud key exists to leak. Locally
   they live in `.env`, which git ignores.
 - **`.env.example` has names only, never values.**
 - **Every commit is scanned** by gitleaks (`.gitleaks.toml`) before it is made,

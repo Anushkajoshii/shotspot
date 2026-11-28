@@ -45,7 +45,7 @@ The recognition model is the hero. Everything around it (maps, star trails, a ca
 flowchart LR
     U[📷 Photo or film frame] --> API
 
-    subgraph API["Model API · FastAPI on Hugging Face Spaces"]
+    subgraph API["Model API · FastAPI on Google Cloud Run"]
         direction LR
         E[Embed<br/>fine-tuned DINOv2<br/>ONNX int8] --> S[Search<br/>FAISS HNSW<br/>top 50]
         S --> R[Verify<br/>ALIKED + LightGlue<br/>+ RANSAC]
@@ -90,7 +90,7 @@ Every major design choice is written up as a short [Architecture Decision Record
 |---|---|
 | **Model** | PyTorch, DINOv2 / SigLIP fine-tuned with metric learning (`pytorch-metric-learning`) |
 | **Retrieval and verification** | FAISS (HNSW), ALIKED + LightGlue, OpenCV RANSAC |
-| **Serving** | ONNX Runtime (int8), FastAPI, Docker, Hugging Face Spaces |
+| **Serving** | ONNX Runtime, FastAPI, Docker (non-root, hash-pinned dependencies), Google Cloud Run with keyless deploys |
 | **MLOps** | MLflow + DVC on DagsHub, GitHub Actions (CI, eval gate, weekly pipeline) |
 | **Data** | Wikidata SPARQL, Wikimedia Commons, Movie Scene Map (CC0), TMDB, YouTube Data API |
 | **Database** | Supabase: Postgres, PostGIS, pgvector, row-level security |
@@ -112,7 +112,7 @@ Preliminary: 322 places indexed, 42 held-out test places so far (the test set gr
 
 | Step | Recall@1 · site photos | Recall@1 · simulated film look | Recall@1 · real film frames | p95 latency (CPU) |
 |---|---|---|---|---|
-| Off-the-shelf DINOv2-small | 50.0% | 50.0% | not yet collected | 47 ms (M3 CPU) |
+| Off-the-shelf DINOv2-small | 50.0% | 50.0% | not yet collected | 697 ms (p50 218 ms) on 2 vCPU, ONNX |
 | + fine-tuned | coming in Part 5 | | | |
 | + film-look augmentations | coming in Part 5 | | | |
 | + keypoint re-ranking | coming in Part 5 | | | |
@@ -147,6 +147,15 @@ make wikidata         # pull filming locations for all five cities
 make commons          # download reference photos with their credits
 ```
 
+**Run the model API** (after `make baseline`, `make export-onnx` and `make bundle`):
+
+```bash
+make dev              # http://localhost:7860/docs
+make api-run          # the production Docker image, limited to 2 CPUs like the free server
+```
+
+The endpoints are described in [docs/api.md](docs/api.md), and releases in [docs/deployment.md](docs/deployment.md).
+
 To create the database, make a free Supabase project, put its connection string in `.env` as `SUPABASE_DB_URL`, and run `make db-migrate`. Run `make help` for every command. The free accounts you need are listed in [docs/setup.md](docs/setup.md).
 
 ## Project structure
@@ -168,7 +177,8 @@ shotspot/
 - **Decisions are written down:** 12 [ADRs](docs/adr/) explain the "why" behind the design.
 - **Small, conventional commits** (`feat:`, `data:`, `eval:`, `ci:`) on feature branches, merged through pull requests with CI.
 - **Tested:** unit tests for every loader, and database migrations checked against PostGIS in CI.
-- **Secure by default:** every commit and PR is scanned for secrets. No keys live in the repo.
+- **Secure by default:** every commit and PR is scanned for secrets, and no keys live in the repo. The API validates uploads, rate-limits clients without storing IPs, and runs as a non-root user.
+- **Production-like CI:** every PR builds the real Docker image and calls its endpoints. Merges to `main` deploy automatically.
 - **Polite to open data:** the pipeline identifies itself, rate-limits itself and caches every response.
 
 ## Roadmap
@@ -177,8 +187,8 @@ shotspot/
 |---|---|---|
 | 1 | Foundation: repo, ADRs, database, data loaders | ✅ Done |
 | 2 | Baseline model, FAISS index, test set v1, MLflow | ✅ Done |
-| 3 | Model API and deployment | 🚧 Next |
-| 4 | Web app: upload, result card, map | 📋 |
+| 3 | Model API and deployment | ✅ Done |
+| 4 | Web app: upload, result card, map, sign-in, English + Hindi | 🚧 Next |
 | 5 | Fine-tuning, film-look augmentations, re-ranking, int8, eval gate | 📋 |
 | 6 | Explore, home feed, weekly pipeline, Ask | 📋 |
 | 7 | Add-a-spot, review queue, feedback loop | 📋 |

@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # scan every commit, not just the latest
+      - name: Scan for passwords, keys and tokens
+        run: |
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1 \
+            git /repo --config /repo/.gitleaks.toml --redact --verbose
+
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Install
+        run: uv sync --frozen --group api
+      - name: Lint
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+      - name: Test
+        run: uv run pytest
+
+  migrations:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          # Throwaway database that lives only for this job and is reachable
+          # only from the runner, so no password is needed (or stored here).
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stub the parts Supabase provides
+        run: |
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -c "
+            create schema auth;
+            create table auth.users (id uuid primary key);
+            create function auth.uid() returns uuid language sql stable
+              as \$\$ select null::uuid \$\$;"
+      - name: Apply migrations
+        run: |
+          for f in db/migrations/*.sql; do
+            echo "-> $f"
+            grep -v "create extension if not exists vector" "$f" \
+              | psql -h localhost -U postgres -v ON_ERROR_STOP=1
+          done
+
+  docker-smoke:
+    # Build the real API image with a tiny stand-in model and call it,
+    # so a broken image can never reach production.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Stage the image with a stand-in bundle
+        run: |
+          uv sync --frozen
+          uv run --with onnx python -m api.fake_bundle build/fake-bundle
+          uv run python -m api.release stage --bundle build/fake-bundle
+      - name: Build
+        run: docker build -t shotspot-api:ci build/space
+      - name: Run and call the endpoints
+        run: |
+          docker run -d --name api -p 7860:7860 shotspot-api:ci
+          for i in $(seq 1 30); do curl -sf localhost:7860/health && break; sleep 2; done
+          curl -sf localhost:7860/health | grep -q '"model_version":"fake-ci"'
+          uv run python -c "from PIL import Image; Image.new('RGB', (64, 48), (128, 128, 128)).save('t.png')"
+          curl -sf -F image=@t.png localhost:7860/recognise | grep -q '"status"'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -F image=@README.md localhost:7860/recognise)" = 400
+          test "$(docker exec api id -u)" = 1000
+      - name: Show logs if anything failed
+        if: failure()
+        run: docker logs api || true

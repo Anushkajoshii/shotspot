@@ -17,7 +17,7 @@ Docker Desktop is optional. It's used to run the API locally and to test the dat
 | Service | What to create | Where the key goes |
 |---|---|---|
 | Supabase | A project, then enable the `postgis` and `vector` extensions | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_DB_URL` |
-| Hugging Face | A write token and an empty Docker Space `shotspot-api` | `HF_TOKEN` |
+| Google Cloud | A project with billing linked (the free tier covers ShotSpot; a budget alert is set up for you) | `GCP_PROJECT` |
 | DagsHub | Connect this GitHub repo (gives MLflow + DVC storage) | `MLFLOW_TRACKING_*` |
 | Kaggle | Verify your phone number to unlock free GPUs | Kaggle notebook only |
 | Groq | An API key | `GROQ_API_KEY` |
@@ -32,7 +32,7 @@ Wikidata, Commons and Nominatim need no key. The pipeline sends a descriptive Us
 
 - **On your machine:** in `.env` (copy `.env.example`). Git ignores this file.
 - **In CI:** GitHub → Settings → Secrets and variables → Actions.
-- **On the API:** Hugging Face Space → Settings → Secrets.
+- **On the API:** Google Secret Manager (`make gcp-secrets`). GitHub needs no keys at all.
 - **On the web app:** Vercel → Project → Environment Variables. Only the anon key goes here.
 
 Never paste a key into a file that git tracks. The pre-commit secret scanner will block the commit if you do.
