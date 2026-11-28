@@ -1,0 +1,264 @@
+import io
+import uuid
+
+import httpx
+import numpy as np
+import pytest
+from PIL import Image
+
+pytest.importorskip("fastapi")
+from fastapi.testclient import TestClient
+
+from api.main import create_app
+from api.ratelimit import RateLimiter
+from api.recognise import Recogniser
+from api.settings import Settings
+from api.upload_log import UploadLog
+from ml.embedders import l2_normalise
+from ml.index import Index, build_hnsw
+
+DIM = 16
+RNG = np.random.default_rng(0)
+CENTRES = l2_normalise(RNG.normal(size=(3, DIM)))
+# Gateway of India and Taj hotel area are ~150 m apart; Hawa Mahal is in Jaipur.
+CATALOG = {
+    "Q0": {
+        "name": "Gateway of India",
+        "city": "Mumbai",
+        "country": "India",
+        "lat": 18.9220,
+        "lon": 72.8347,
+        "precision": "spot",
+        "wikidata_qid": "Q0",
+        "photo": {
+            "url": "https://x/a.jpg",
+            "author": "Jane",
+            "licence": "CC BY-SA 4.0",
+            "licence_url": None,
+            "source_url": "https://commons/x",
+        },
+        "productions": [
+            {
+                "title": "Film A",
+                "type": "film",
+                "year": 2004,
+                "wikidata_qid": "Q100",
+                "imdb_id": None,
+            }
+        ],
+        "productions_total": 1,
+    },
+    "Q1": {
+        "name": "Colaba Causeway",
+        "city": "Mumbai",
+        "country": "India",
+        "lat": 18.9230,
+        "lon": 72.8330,
+        "precision": "spot",
+        "wikidata_qid": "Q1",
+        "photo": None,
+        "productions": [],
+        "productions_total": 0,
+    },
+    "Q2": {
+        "name": "Hawa Mahal",
+        "city": "Jaipur",
+        "country": "India",
+        "lat": 26.9239,
+        "lon": 75.8267,
+        "precision": "spot",
+        "wikidata_qid": "Q2",
+        "photo": None,
+        "productions": [],
+        "productions_total": 0,
+    },
+}
+
+
+def make_recogniser(next_vector):
+    vecs, ids, keys = [], [], []
+    for p, c in enumerate(CENTRES):
+        for i in range(3):
+            vecs.append(c + 0.02 * RNG.normal(size=DIM))
+            ids.append(p * 10 + i)
+            keys.append(f"Q{p}")
+    index = Index(build_hnsw(l2_normalise(np.array(vecs))), ids, keys, {"version": "test-v1"})
+    return Recogniser(
+        embed=lambda images: next_vector(),
+        index=index,
+        catalog=CATALOG,
+        threshold=0.8,
+        version="test-v1",
+    )
+
+
+def jpeg_bytes(size=(64, 48)):
+    buf = io.BytesIO()
+    Image.new("RGB", size, (120, 80, 40)).save(buf, "JPEG")
+    return buf.getvalue()
+
+
+@pytest.fixture
+def state():
+    return {"vector": CENTRES[[0]]}
+
+
+@pytest.fixture
+def client(state):
+    settings = Settings(
+        SHOTSPOT_RATE_LIMIT_PER_MINUTE=5,
+        SHOTSPOT_MAX_UPLOAD_MB=0.5,
+        SHOTSPOT_ALLOWED_ORIGINS="https://shotspot.vercel.app",
+        SUPABASE_URL="",
+        SUPABASE_SERVICE_ROLE_KEY="",
+    )
+    app = create_app(
+        settings, recogniser=make_recogniser(lambda: state["vector"]), upload_log=UploadLog("", "")
+    )
+    with TestClient(app) as c:
+        yield c
+
+
+def post_image(client, data=None, **form):
+    return client.post(
+        "/recognise",
+        files={"image": ("a.jpg", data or jpeg_bytes(), "image/jpeg")},
+        data={k: str(v) for k, v in form.items()},
+    )
+
+
+def test_health(client):
+    r = client.get("/health")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["model_version"] == "test-v1"
+    assert body["places_indexed"] == 3
+
+
+def test_match_returns_place_productions_and_credit(client):
+    r = post_image(client)
+    assert r.status_code == 200
+    body = r.json()
+    assert body["status"] == "match"
+    assert body["place"]["name"] == "Gateway of India"
+    assert body["place"]["photo"]["author"] == "Jane"
+    assert body["productions"][0]["title"] == "Film A"
+    assert uuid.UUID(body["upload_id"])
+    assert body["confidence"] > 0.9
+
+
+def test_unfamiliar_photo_is_not_a_known_spot(client, state):
+    state["vector"] = l2_normalise(np.random.default_rng(5).normal(size=(1, DIM)))
+    body = post_image(client).json()
+    assert body["status"] == "not_known"
+    assert body["place"] is None
+    assert body["alternatives"] == []  # never hint at a location for unknown photos
+
+
+def test_gps_is_used_when_a_nearby_place_matches(client, state):
+    state["vector"] = CENTRES[[0]]  # looks like Gateway of India
+    body = post_image(client, lat=18.9225, lon=72.8340).json()  # standing in Colaba
+    assert body["status"] == "match"
+    assert body["place"]["key"] == "Q0"
+    assert body["used_gps"] is True
+
+
+def test_gps_falls_back_to_full_search_when_nothing_nearby_matches(client, state):
+    state["vector"] = CENTRES[[0]]  # looks like Gateway of India, but phone says Jaipur
+    body = post_image(client, lat=26.9240, lon=75.8268).json()
+    assert body["status"] == "match"
+    assert body["place"]["key"] == "Q0"
+    assert body["used_gps"] is False
+
+
+def test_places_near_uses_the_radius():
+    r = make_recogniser(lambda: None)
+    assert r.places_near(18.9225, 72.8340) == {"Q0", "Q1"}
+    assert r.places_near(26.9240, 75.8268) == {"Q2"}
+    assert r.places_near(0.0, 0.0) == set()
+
+
+def test_rejects_files_that_are_not_images(client):
+    r = post_image(client, data=b"this is not an image at all")
+    assert r.status_code == 400
+    assert r.json() == {"error": "not_an_image"}
+
+
+def test_rejects_oversized_uploads(client):
+    big = jpeg_bytes() + b"\0" * 600_000
+    r = post_image(client, data=big)
+    assert r.status_code == 413
+
+
+def test_rejects_bad_coordinates(client):
+    r = post_image(client, lat=123, lon=0)
+    assert r.status_code == 422
+    assert r.json()["error"] == "invalid_request"
+
+
+def test_rate_limit(client):
+    codes = [post_image(client).status_code for _ in range(7)]
+    assert codes[:5] == [200] * 5
+    assert codes[5] == 429
+
+
+def test_security_headers_and_cors(client):
+    r = client.get("/health", headers={"Origin": "https://shotspot.vercel.app"})
+    assert r.headers["X-Content-Type-Options"] == "nosniff"
+    assert r.headers["access-control-allow-origin"] == "https://shotspot.vercel.app"
+    r2 = client.get("/health", headers={"Origin": "https://evil.example"})
+    assert "access-control-allow-origin" not in r2.headers
+
+
+def test_feedback_validates_id(client):
+    assert client.post("/feedback", json={"upload_id": "nope", "correct": True}).status_code == 422
+    ok = client.post("/feedback", json={"upload_id": str(uuid.uuid4()), "correct": True})
+    assert ok.status_code == 204  # logging off locally: accepted, nothing stored
+
+
+def test_rate_limiter_never_keeps_raw_ips():
+    rl = RateLimiter(per_minute=2)
+    rl.check("203.0.113.9", now=0)
+    assert "203.0.113.9" not in str(rl._hits)
+    assert rl.check("203.0.113.9", now=1)[0] is True
+    assert rl.check("203.0.113.9", now=2) == (False, 59)
+    assert rl.check("203.0.113.9", now=61)[0] is True
+
+
+@pytest.mark.anyio
+async def test_upload_log_sends_no_image_gps_or_ip():
+    sent = []
+
+    def handler(request):
+        sent.append(request.read().decode())
+        return httpx.Response(201)
+
+    ul = UploadLog("https://db.example", "service-key", transport=httpx.MockTransport(handler))
+    await ul.record("id-1", "v1", "Q0", 0.91, abstained=False, latency_ms=120)
+    await ul.close()
+    body = sent[0]
+    assert '"top1_place_key": "Q0"' in body or '"top1_place_key":"Q0"' in body
+    for banned in ("lat", "lon", "image", "ip"):
+        assert f'"{banned}"' not in body
+
+
+def test_client_address_ignores_spoofed_forwarded_for():
+    from api.main import client_address
+
+    # Client sent a fake header; Google's front end appended the real address.
+    assert client_address("1.2.3.4, 203.0.113.7", "10.0.0.1", 1) == "203.0.113.7"
+    assert client_address("203.0.113.7", "10.0.0.1", 1) == "203.0.113.7"
+    assert client_address(None, "10.0.0.1", 1) == "10.0.0.1"
+    assert client_address("1.2.3.4", "198.51.100.2", 0) == "198.51.100.2"  # no proxy
+
+
+def test_spoofing_forwarded_for_does_not_dodge_the_rate_limit(client):
+    codes = [
+        client.post(
+            "/recognise",
+            files={"image": ("a.jpg", jpeg_bytes(), "image/jpeg")},
+            headers={"X-Forwarded-For": f"9.9.9.{i}, 203.0.113.7"},
+        ).status_code
+        for i in range(7)
+    ]
+    assert codes[5] == 429
