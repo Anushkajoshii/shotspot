@@ -108,19 +108,20 @@ Results are measured on a **place-held-out** test set: no place in the test set 
 
 ### Ablation
 
-Preliminary: 322 places indexed, 42 held-out test places so far (the test set grows to about 100 as the photo download completes). Full report: [evals/results/dinov2-small.md](evals/results/dinov2-small.md).
+778 places indexed (6,165 reference photos); test set of **123 held-out places** the model never saw, plus 201 photos of places not in the database. Full reports in [evals/results/](evals/results/).
 
-| Step | Recall@1 · site photos | Recall@1 · simulated film look | Recall@1 · real film frames | p95 latency (CPU) |
-|---|---|---|---|---|
-| Off-the-shelf DINOv2-small | 50.0% | 50.0% | not yet collected | 697 ms (p50 218 ms) on 2 vCPU, ONNX |
-| + fine-tuned | coming in Part 5 | | | |
-| + film-look augmentations | coming in Part 5 | | | |
-| + keypoint re-ranking | coming in Part 5 | | | |
-| + int8 quantised | coming in Part 5 | | | |
+| Step | Recall@1 · site photos | Recall@1 · simulated film look | Recall@5 · film look | Real film frames | p95 latency (CPU) |
+|---|---|---|---|---|---|
+| Off-the-shelf DINOv2-small | 35.8% | 31.7% | 45.5% | not yet collected | 697 ms on 2 vCPU (ONNX, p50 218 ms) |
+| + fine-tuned (Multi-Similarity loss) | 35.8% | **35.0%** | **50.4%** | not yet collected | same model size |
+| + film-look augmentations | coming next | | | | |
+| + keypoint re-ranking | coming | | | | |
+| + int8 quantised | coming | | | | |
 
-**First finding:** the simulated film look (colour grade, letterbox, grain) didn't lower the baseline at all, because DINOv2 is already robust to colour changes. So the real gap with film frames must come from what a filter can't fake: framing, actors in front of the place and set lighting. That's why real film frames are the final test.
-
-**Where the baseline is weak:** telling known places from unknown ones (AUROC 0.66, and 42% of the answers it gives are wrong). Fine-tuning and keypoint verification in Part 5 target exactly this.
+**What the numbers say so far:**
+- Fine-tuning **closed the film-look gap**: film-style photos now score about the same as plain ones. Site photos didn't move on the test set (±4 points is noise with 123 photos), though they rose 8 points on val.
+- The first fine-tune with ArcFace made things worse (ArcFace needs more photos per place than our ~8). Multi-Similarity loss with hard-pair mining worked. Both runs are logged on DagsHub.
+- The weak point is still telling known places from unknown ones (AUROC 0.63). Keypoint verification and a calibrated threshold target this.
 
 Film frames and site photos are reported separately, because the gap between them is the problem this project sets out to close.
 

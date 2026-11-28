@@ -24,6 +24,7 @@ ml = [
     "mlflow-skinny>=2.14",
     "onnx>=1.16",
     "onnxruntime>=1.18",
+    "pytorch-metric-learning>=2.6",
 ]
 # What the model API needs at runtime (and nothing more).
 api = [

@@ -283,12 +283,16 @@ def to_markdown(r: dict) -> str:
 
 
 def log_to_mlflow(r: dict, run_name: str) -> None:
+    uri = os.environ.get("MLFLOW_TRACKING_URI")
+    if not uri:
+        log.info("MLFLOW_TRACKING_URI not set: results saved to evals/results/ only")
+        return
     try:
         import mlflow
     except ImportError:
         log.info("mlflow not installed, skipping")
         return
-    mlflow.set_tracking_uri(os.environ.get("MLFLOW_TRACKING_URI") or f"file:{ROOT / 'mlruns'}")
+    mlflow.set_tracking_uri(uri)
     mlflow.set_experiment("shotspot-recognition")
     flat = {}
     for group in ("test_site", "test_film_look", "test_film", "abstain", "latency"):
@@ -315,6 +319,9 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("--no-mlflow", action="store_true")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
+    from dotenv import load_dotenv
+
+    load_dotenv(ROOT / ".env")  # DagsHub MLflow settings
     write_labels(read_splits(SPLITS_CSV))
     result = run(args.model, with_latency=not args.no_latency)
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)

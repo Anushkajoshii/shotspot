@@ -52,7 +52,13 @@ class DinoV2Embedder:
         self.model_id = model_id
         self.name = model_id.split("/")[-1]
         self.device = device or best_device()
-        self.processor = AutoImageProcessor.from_pretrained(model_id)
+        # Fine-tuned models reuse the base model's preprocessing.
+        processor_id = (
+            model_id
+            if (Path(model_id) / "preprocessor_config.json").exists() or not Path(model_id).exists()
+            else "facebook/dinov2-small"
+        )
+        self.processor = AutoImageProcessor.from_pretrained(processor_id)
         self.model = AutoModel.from_pretrained(model_id).to(self.device).eval()
         self.dim = self.model.config.hidden_size * 2
 
@@ -78,9 +84,24 @@ class DinoV2Embedder:
 
 
 EMBEDDERS = {"dinov2-small": "facebook/dinov2-small", "dinov2-base": "facebook/dinov2-base"}
+MODELS_DIR = Path(__file__).resolve().parent.parent / "models"
 
 
-def load_embedder(name: str) -> Embedder:
-    if name not in EMBEDDERS:
-        raise KeyError(f"Unknown embedder '{name}'. Known: {', '.join(EMBEDDERS)}")
-    return DinoV2Embedder(EMBEDDERS[name])
+def resolve_model(name: str) -> str:
+    """A base model name ("dinov2-small") or a fine-tuned one saved by ml.train
+    (models/<name>/hf/). Returns what transformers' from_pretrained needs."""
+    if name in EMBEDDERS:
+        return EMBEDDERS[name]
+    local = MODELS_DIR / name / "hf"
+    if (local / "config.json").exists():
+        return str(local)
+    raise KeyError(
+        f"Unknown model '{name}'. Use one of {', '.join(EMBEDDERS)} "
+        f"or a fine-tuned model in models/<name>/hf/"
+    )
+
+
+def load_embedder(name: str, device: str | None = None) -> Embedder:
+    emb = DinoV2Embedder(resolve_model(name), device=device)
+    emb.name = name
+    return emb

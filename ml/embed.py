@@ -85,9 +85,9 @@ def embed_files_cli(argv: Sequence[str]) -> None:
     parser.add_argument("--time-each", action="store_true", help="embed one at a time, timed")
     args = parser.parse_args(argv)
 
-    from ml.embedders import EMBEDDERS, DinoV2Embedder
+    from ml.embedders import load_embedder
 
-    embedder = DinoV2Embedder(EMBEDDERS[args.model], device=args.device)
+    embedder = load_embedder(args.model, device=args.device)
     paths = [Path(line) for line in args.list.read_text().splitlines() if line.strip()]
     if args.time_each:
         embedder.embed_paths(paths[:2])  # warm-up

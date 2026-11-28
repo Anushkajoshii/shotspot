@@ -71,8 +71,8 @@ eval: ## Evaluate a model on the held-out test set (logs to MLflow)
 
 baseline: splits embed index eval ## Splits -> embed -> index -> eval, in one go
 
-train: ## Fine-tune the embedding model (ready in Part 5)
-	@echo "Training arrives in Part 5."
+train: ## Fine-tune the embedding model with ArcFace (laptop GPU/CPU; see docs/training.md)
+	uv run --group ml python -m ml.train
 
 pipeline: ## Run the weekly update pipeline (ready in Part 6)
 	@echo "The weekly pipeline arrives in Part 6."
