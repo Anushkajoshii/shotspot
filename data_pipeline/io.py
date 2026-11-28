@@ -10,13 +10,20 @@ from pydantic import BaseModel
 
 
 def write_jsonl(path: Path, records: Iterable[BaseModel | dict]) -> int:
+    """Write records, one JSON object per line.
+
+    Written to a temporary file first and then swapped in, so anyone reading
+    the file meanwhile never sees half of it.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
     count = 0
-    with path.open("w", encoding="utf-8") as fh:
+    with tmp.open("w", encoding="utf-8") as fh:
         for rec in records:
             row = rec.model_dump() if isinstance(rec, BaseModel) else rec
             fh.write(json.dumps(row, ensure_ascii=False) + "\n")
             count += 1
+    tmp.replace(path)
     return count
 
 

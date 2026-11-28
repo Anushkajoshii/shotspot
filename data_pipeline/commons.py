@@ -150,7 +150,18 @@ def run(places_file: Path, max_per_place: int, download: bool = True) -> dict[st
     # Wikimedia throttles image downloads hard. Go one at a time; when told to
     # slow down, back off (5s, 15s, 45s...). When told to wait minutes, stop
     # asking that server, queue the photo, and come back once the wait is over.
-    with PoliteClient(min_interval_s=1.0, max_retries=5, backoff_base_s=5.0) as client:
+    # The photo-info API is happy with quick serial requests; only the image
+    # server needs the slow pace, so each gets its own client.
+    out = PROCESSED_DIR / "photos.jsonl"
+
+    def save() -> int:
+        done = [p for p in all_photos if p.local_path] if download else all_photos
+        return write_jsonl(out, done)
+
+    with (
+        PoliteClient(min_interval_s=0.2) as api,
+        PoliteClient(min_interval_s=1.0, max_retries=5, backoff_base_s=5.0) as client,
+    ):
 
         def fetch(photo: Photo, dest: Path) -> bool:
             client.download(photo.url, dest)
@@ -158,7 +169,7 @@ def run(places_file: Path, max_per_place: int, download: bool = True) -> dict[st
             return True
 
         for n, place in enumerate(targets, 1):
-            photos = photos_for_place(client, place, max_per_place)
+            photos = photos_for_place(api, place, max_per_place)
             if download:
                 for photo in photos:
                     dest = RAW_DIR / "photos" / safe_dir_name(place.key) / f"{photo.commons_id}.jpg"
@@ -171,6 +182,7 @@ def run(places_file: Path, max_per_place: int, download: bool = True) -> dict[st
                         log.warning("Skipped %s: %s", photo.file_name, err)
             all_photos.extend(photos)
             if n % 25 == 0:
+                save()  # a checkpoint, so a crash or stop loses nothing
                 log.info(
                     "%d/%d places, %d photos, %d queued for later",
                     n,
@@ -200,8 +212,7 @@ def run(places_file: Path, max_per_place: int, download: bool = True) -> dict[st
                     len(deferred),
                 )
 
-    downloaded = [p for p in all_photos if p.local_path] if download else all_photos
-    written = write_jsonl(PROCESSED_DIR / "photos.jsonl", downloaded)
+    written = save()
     return {"places": len(targets), "photos": written, "not_fetched": failed}
 
 
