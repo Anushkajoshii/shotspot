@@ -11,12 +11,25 @@ dependencies = [
     "pydantic>=2.7",
     "pydantic-settings>=2.3",
     "python-dotenv>=1.0",
+    "numpy>=1.26",
+    "pillow>=10.3",
+    "faiss-cpu>=1.8",
 ]
 
 [dependency-groups]
+# Heavy packages for embedding and training. CI skips these.
+ml = [
+    "torch>=2.3",
+    "transformers>=4.44",
+    "mlflow-skinny>=2.14",
+]
+# Data and model versioning (DVC with the DagsHub remote).
+mlops = [
+    "dvc>=3.50",
+]
 dev = [
     "pytest>=8.2",
-    "ruff>=0.6",
+    "ruff==0.17.6",  # keep in step with .pre-commit-config.yaml
     "pre-commit>=3.7",
 ]
 
@@ -25,7 +38,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["data_pipeline"]
+packages = ["data_pipeline", "ml", "evals"]
 
 [tool.ruff]
 line-length = 100
