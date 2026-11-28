@@ -11,8 +11,7 @@ We merge duplicates in two ways:
 Only film and TV locations are kept. Games, anime and manga use "narrative
 location", which is where a story is set, not where a camera stood.
 
-Run it:  uv run python -m data_pipeline.moviescenemap
-Output:  data/processed/places_merged.jsonl
+Merged into the main place list by data_pipeline/merge.py (`make places`).
 """
 
 from __future__ import annotations
@@ -28,8 +27,7 @@ from collections.abc import Iterable, Iterator, Sequence
 from difflib import SequenceMatcher
 from pathlib import Path
 
-from data_pipeline.config import CITIES, PROCESSED_DIR, RAW_DIR, City
-from data_pipeline.io import read_jsonl, write_jsonl
+from data_pipeline.config import CITIES, RAW_DIR, City
 from data_pipeline.models import Place
 
 log = logging.getLogger(__name__)
@@ -179,24 +177,21 @@ def merge_places(base: Iterable[Place], extra: Iterable[Place]) -> tuple[list[Pl
     return merged, dupes
 
 
-def run(raw_dir: Path = RAW_DIR / "moviescenemap") -> dict[str, int]:
+def load_raw(raw_dir: Path = RAW_DIR / "moviescenemap") -> list[Place]:
+    """Read every Movie Scene Map file in raw_dir. Returns [] if none is there."""
     files = sorted(
         p for p in raw_dir.glob("*") if p.suffix.lower() in {".geojson", ".json", ".csv"}
     )
     if not files:
-        raise SystemExit(
-            f"No Movie Scene Map file found in {raw_dir}.\n"
-            "Download the GeoJSON or CSV from https://moviescenemap.com and put it there."
+        log.info(
+            "No Movie Scene Map file in %s (download it from %s to add more places)",
+            raw_dir,
+            SOURCE_URL,
         )
-    extra: list[Place] = []
+    places: list[Place] = []
     for f in files:
-        extra.extend(rows_to_places(iter_raw_rows(f)))
-
-    wikidata_places = PROCESSED_DIR / "wikidata" / "places.jsonl"
-    base = [Place(**r) for r in read_jsonl(wikidata_places)] if wikidata_places.exists() else []
-    merged, dupes = merge_places(base, extra)
-    written = write_jsonl(PROCESSED_DIR / "places_merged.jsonl", merged)
-    return {"read": len(extra), "duplicates_merged": dupes, "places_total": written}
+        places.extend(rows_to_places(iter_raw_rows(f)))
+    return places
 
 
 def main(argv: Sequence[str] | None = None) -> None:
@@ -204,8 +199,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("--raw-dir", type=Path, default=RAW_DIR / "moviescenemap")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    counts = run(args.raw_dir)
-    print("Done:", ", ".join(f"{k}={v}" for k, v in counts.items()))
+    print(f"Read {len(load_raw(args.raw_dir))} places. Run `make places` to merge them.")
 
 
 if __name__ == "__main__":
