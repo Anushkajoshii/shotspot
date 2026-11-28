@@ -33,6 +33,8 @@ from collections.abc import Callable, Iterable, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
+import numpy as np
+
 from data_pipeline.config import PROCESSED_DIR, ROOT
 from data_pipeline.io import read_jsonl
 
@@ -78,7 +80,7 @@ def dhash(path: Path, size: int = 8) -> int:
 
     with Image.open(path) as img:
         small = img.convert("L").resize((size + 1, size), Image.Resampling.LANCZOS)
-        px = list(small.getdata())
+        px = [int(v) for v in np.asarray(small).ravel()]
     bits = 0
     for row in range(size):
         for col in range(size):

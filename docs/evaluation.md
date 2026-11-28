@@ -51,6 +51,8 @@ Film frames are colour-graded and letterboxed, which makes them harder, and clos
 
 **An honest caveat:** the simulated look is a stand-in, not the real thing. Its settings are fixed and kept separate from the random film-style augmentations used in training, but a model trained on film-style augmentations will still find it easier than real frames. So improvements on the simulated column are a good sign, and only the real-frames column is final proof.
 
+**What the baseline showed:** off-the-shelf DINOv2 scored the same on site photos and on their simulated film look, because it is already robust to colour changes. The real gap must come from things a filter can't fake: framing, actors in front of the place and set lighting. So the simulated column mostly guards against regressions, and real frames are needed to measure the true gap.
+
 ## 4. How places are ranked
 
 The index returns the 50 nearest reference photos. Each place is scored by its **best** photo, and places are ranked by that score. The same search code runs in the evaluation and in the live API, so the numbers describe what users get.

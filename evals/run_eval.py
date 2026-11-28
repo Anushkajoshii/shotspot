@@ -34,6 +34,7 @@ from data_pipeline.io import read_jsonl
 from evals import metrics as M
 from evals.film_look import make_film_look_copy
 from ml.datasets import SPLITS_CSV, Row, read_splits, stable_fraction
+from ml.embed import embed_in_subprocess
 from ml.index import Index
 
 log = logging.getLogger(__name__)
@@ -118,9 +119,7 @@ def _film_queries(embedder_name: str) -> list[Query]:
     film = [r for r in film if (TESTSET_DIR / r["file"]).exists()]
     if not film:
         return []
-    from ml.embedders import load_embedder
-
-    vecs = load_embedder(embedder_name).embed_paths([TESTSET_DIR / r["file"] for r in film])
+    vecs, _ = embed_in_subprocess(embedder_name, [TESTSET_DIR / r["file"] for r in film])
     return [
         Query(r["image_id"], r["place_key"] or None, "film", v)
         for r, v in zip(film, vecs, strict=True)
@@ -129,8 +128,6 @@ def _film_queries(embedder_name: str) -> list[Query]:
 
 def _film_look_queries(rows: Sequence[Row], embedder_name: str) -> list[Query]:
     """Test site photos with a simulated film look (see evals/film_look.py)."""
-    from ml.embedders import load_embedder
-
     picked = [r for r in rows if r.split == "test" and r.role == "query"]
     paths = [
         make_film_look_copy(ROOT / r.path, FILM_LOOK_DIR / f"{r.photo_id}.jpg", str(r.photo_id))
@@ -138,7 +135,7 @@ def _film_look_queries(rows: Sequence[Row], embedder_name: str) -> list[Query]:
     ]
     if not paths:
         return []
-    vecs = load_embedder(embedder_name).embed_paths(paths)
+    vecs, _ = embed_in_subprocess(embedder_name, paths)
     return [
         Query(f"filmlook:{r.photo_id}", r.place_key, "film_look", v)
         for r, v in zip(picked, vecs, strict=True)
@@ -173,17 +170,18 @@ def score(index: Index, queries: list[Query], places: dict[str, dict]) -> dict:
 
 
 def measure_latency(index: Index, model_name: str, paths: Sequence[Path], n: int = 30) -> dict:
-    """End-to-end time per photo (load + embed + search), one at a time, on CPU."""
-    from ml.embedders import EMBEDDERS, DinoV2Embedder
+    """Time per photo, one at a time, on CPU: load + embed, plus search.
 
-    embedder = DinoV2Embedder(EMBEDDERS[model_name], device="cpu")
-    embedder.embed_paths(list(paths[:2]))  # warm-up
+    Embedding runs in a child process (PyTorch and FAISS can't share one on
+    macOS) and is timed per image there; the search is timed here; each
+    photo's total is the sum of its two parts.
+    """
+    vecs, embed_ms = embed_in_subprocess(model_name, list(paths[:n]), device="cpu", time_each=True)
     times = []
-    for p in paths[:n]:
+    for vec, e_ms in zip(vecs, embed_ms or [], strict=True):
         t0 = time.perf_counter()
-        vec = embedder.embed_paths([p])
-        index.search(vec, k_photos=50)
-        times.append(1000 * (time.perf_counter() - t0))
+        index.search(vec[None, :], k_photos=50)
+        times.append(e_ms + 1000 * (time.perf_counter() - t0))
     return {
         "latency_p50_ms": M.percentile(times, 50),
         "latency_p95_ms": M.percentile(times, 95),
@@ -320,7 +318,9 @@ def main(argv: Sequence[str] | None = None) -> None:
     write_labels(read_splits(SPLITS_CSV))
     result = run(args.model, with_latency=not args.no_latency)
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-    (RESULTS_DIR / f"{args.model}.json").write_text(json.dumps(result, indent=2, default=float))
+    (RESULTS_DIR / f"{args.model}.json").write_text(
+        json.dumps(result, indent=2, default=float) + "\n"
+    )
     md = to_markdown(result)
     (RESULTS_DIR / f"{args.model}.md").write_text(md)
     if not args.no_mlflow:
