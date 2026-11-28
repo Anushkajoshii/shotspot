@@ -42,3 +42,22 @@ Never paste a key into a file that git tracks. The pre-commit secret scanner wil
 ```bash
 make db-migrate
 ```
+
+## 5. Experiments and data versioning (DagsHub)
+
+1. Sign in to [DagsHub](https://dagshub.com) with GitHub and connect the `shotspot` repo.
+2. From the repo's **Remote** button, copy the MLflow tracking URL and your token.
+3. Put them in `.env`:
+   ```
+   MLFLOW_TRACKING_URI=https://dagshub.com/<you>/shotspot.mlflow
+   MLFLOW_TRACKING_USERNAME=<you>
+   MLFLOW_TRACKING_PASSWORD=<your DagsHub token>
+   ```
+4. Point DVC at the DagsHub storage. Credentials go in `.dvc/config.local`, which git ignores:
+   ```bash
+   uv run dvc remote add -d origin s3://dvc
+   uv run dvc remote modify origin endpointurl https://dagshub.com/<you>/shotspot.s3
+   uv run dvc remote modify --local origin access_key_id <your DagsHub token>
+   uv run dvc remote modify --local origin secret_access_key <your DagsHub token>
+   uv run dvc push
+   ```

@@ -1,0 +1,51 @@
+# The full data -> model -> evaluation pipeline. `dvc repro` reruns only what changed.
+# Data, models and indexes are stored on the DagsHub DVC remote, not in git.
+stages:
+  wikidata:
+    cmd: uv run python -m data_pipeline.wikidata
+    deps: [data_pipeline/wikidata.py, data_pipeline/config.py]
+    outs: [data/processed/wikidata]
+
+  landmarks:
+    cmd: uv run python -m data_pipeline.landmarks
+    deps: [data_pipeline/landmarks.py, data_pipeline/config.py]
+    outs: [data/processed/landmarks]
+
+  places:
+    cmd: uv run python -m data_pipeline.merge
+    deps: [data_pipeline/merge.py, data_pipeline/moviescenemap.py,
+           data/processed/wikidata, data/processed/landmarks]
+    outs: [data/processed/places_merged.jsonl]
+
+  photos:
+    cmd: uv run python -m data_pipeline.commons --max-per-place 12
+    deps: [data_pipeline/commons.py, data/processed/places_merged.jsonl]
+    outs: [data/raw/photos, data/processed/photos.jsonl]
+
+  splits:
+    cmd: uv run python -m ml.datasets
+    deps: [ml/datasets.py, data/processed/photos.jsonl, data/raw/photos]
+    outs: [data/processed/splits.csv]
+
+  embed:
+    cmd: uv run --group ml python -m ml.embed --model dinov2-small
+    deps: [ml/embed.py, ml/embedders.py, data/processed/splits.csv]
+    outs: [models/dinov2-small/embeddings.npy, models/dinov2-small/photo_ids.npy,
+           models/dinov2-small/embed_info.json]
+
+  index:
+    cmd: uv run python -m ml.index --model dinov2-small
+    deps: [ml/index.py, models/dinov2-small/embeddings.npy]
+    outs: [models/dinov2-small/index.faiss, models/dinov2-small/index_ids.json,
+           models/dinov2-small/manifest.json]
+
+  eval:
+    cmd: uv run --group ml python -m evals.run_eval --model dinov2-small
+    deps: [evals/run_eval.py, evals/metrics.py, models/dinov2-small/index.faiss,
+           data/processed/splits.csv]
+    outs:
+      - evals/testset/labels.csv:
+          cache: false
+    metrics:
+      - evals/results/dinov2-small.json:
+          cache: false
