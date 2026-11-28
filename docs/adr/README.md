@@ -1,0 +1,18 @@
+# Architecture Decision Records
+
+Short notes on the big choices behind ShotSpot: what we chose and why.
+
+| # | Decision |
+|---|---|
+| [001](0001-retrieval-not-classification.md) | Retrieval, not classification |
+| [002](0002-film-look-augmentations.md) | Film-look augmentations |
+| [003](0003-find-then-verify.md) | Two stages, find then verify |
+| [004](0004-answer-only-known-spots.md) | Answer only for known public spots |
+| [005](0005-gps-narrows-vision-decides.md) | GPS narrows, vision decides |
+| [006](0006-model-and-index-ship-together.md) | Model and index ship together |
+| [007](0007-onnx-int8-on-free-cpu.md) | ONNX int8 on a free CPU |
+| [008](0008-weekly-batch-pipeline.md) | A weekly batch pipeline, not real time |
+| [009](0009-llm-is-a-helper.md) | The LLM is a helper, not the product |
+| [010](0010-privacy-by-default.md) | Privacy by default |
+| [011](0011-link-dont-copy.md) | Link, don't copy |
+| [012](0012-web-app-not-native.md) | A web app, not a native app |
