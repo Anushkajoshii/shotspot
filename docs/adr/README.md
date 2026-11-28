@@ -16,3 +16,4 @@ Short notes on the big choices behind ShotSpot: what we chose and why.
 | [010](0010-privacy-by-default.md) | Privacy by default |
 | [011](0011-link-dont-copy.md) | Link, don't copy |
 | [012](0012-web-app-not-native.md) | A web app, not a native app |
+| [013](0013-landmarks-before-filming-links.md) | Landmarks before filming links |
