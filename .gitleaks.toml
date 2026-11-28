@@ -23,6 +23,13 @@ secretGroup = 4
 keywords = ["://"]
 
 [[rules]]
+id = "storage-access-key"
+description = "An S3-style access key (DVC remote credentials look like this)"
+regex = '''(?i)(access_key_id|secret_access_key|aws_secret_access_key)\s*[:=]\s*["']?([A-Za-z0-9/+=_-]{16,})'''
+secretGroup = 2
+keywords = ["access_key"]
+
+[[rules]]
 id = "jwt"
 description = "A JSON Web Token (Supabase anon and service-role keys look like this)"
 regex = '''\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}'''
