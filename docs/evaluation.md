@@ -1,0 +1,58 @@
+# How ShotSpot is evaluated
+
+The numbers in the README come from this process. It's built so that they can't be accidentally inflated.
+
+## 1. Split by place, not by photo
+
+If photos of the Gateway of India were in both training and test, the model could "remember" the place instead of recognising it, and the score would look better than it really is. So we split **places**:
+
+| Split | Share of places | Used for |
+|---|---|---|
+| train | 65% | Fine-tuning the model, and indexed for search |
+| val | 15% | Choosing settings and the "not a known spot" threshold |
+| test | 15% | The final numbers. Never used to choose anything |
+| unknown | 5% | **Never indexed.** Their photos should get "not a known spot" |
+
+Each place's split comes from a hash of its ID, so it's random but always the same, and adding new places never moves old ones.
+
+For val and test places, one photo becomes the **query** and the rest go into the index as the **gallery**, so the right answer is findable. The model has still never been trained on these places.
+
+## 2. Close the sneaky leaks
+
+- **Same photo, two places.** Commons sometimes files one photo under two places. We drop those, since there is no single right answer.
+- **Near-duplicates.** A query that is almost identical to one of its own gallery photos (the same photo uploaded twice, or a crop) would be too easy. We compare 64-bit perceptual hashes and move those queries into the gallery.
+- **Threshold on val only.** The "not a known spot" threshold is chosen on val. Test is only read once, for the report.
+
+`check_no_leakage()` checks all of this every time the splits are made, and the tests check that it catches leaks.
+
+## 3. What we measure
+
+| Metric | Plain meaning |
+|---|---|
+| **Recall@1** | How often the top answer is the right place |
+| **Recall@5** | How often the right place is somewhere in the top 5 |
+| **mAP@5** | Rewards having the right place higher up the top 5 |
+| **Median distance error** | When the top answer is wrong, how far away (km) it is, on the median |
+| **Abstain precision** | Of all "not a known spot" answers, how many were the right call |
+| **Unknown caught** | Share of unknown-place photos that got "not a known spot" |
+| **Wrong but confident** | Share of answers that were given confidently but were wrong. The number we most want low |
+| **AUROC** | How well the confidence score separates known from unknown places (1.0 is perfect, 0.5 is a coin flip) |
+| **p50 / p95 latency** | Time to load, embed and search one photo on a CPU, like the free server |
+
+Site photos and **film frames** are reported in separate columns. Film frames are colour-graded and letterboxed, which makes them harder, and closing that gap is the main goal of Part 5.
+
+## 4. How places are ranked
+
+The index returns the 50 nearest reference photos. Each place is scored by its **best** photo, and places are ranked by that score. The same search code runs in the evaluation and in the live API, so the numbers describe what users get.
+
+## 5. Run it
+
+```bash
+make baseline        # splits -> embed -> index -> eval
+```
+
+Results are saved to `evals/results/<model>.json` and `.md`, and logged to MLflow (DagsHub when `MLFLOW_TRACKING_URI` is set, otherwise a local `mlruns/` folder).
+
+## 6. In CI (Part 5)
+
+A 60-image smoke test runs on every pull request and fails the build if Recall@5 drops by more than 3 points.
