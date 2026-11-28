@@ -1,39 +1,114 @@
-# ShotSpot
+<div align="center">
+
+# 🎬 ShotSpot
 
 **Upload a photo, reel screenshot or film frame. ShotSpot finds the exact real-world spot, and every film, series, music video and YouTube video shot there.**
 
-> Status: early build. The live demo link, demo GIF and results table will appear here as each part lands.
+[![CI](https://github.com/Anushkajoshii/shotspot/actions/workflows/ci.yml/badge.svg)](https://github.com/Anushkajoshii/shotspot/actions/workflows/ci.yml)
+[![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-261230.svg)](https://github.com/astral-sh/ruff)
+![Status](https://img.shields.io/badge/status-in%20active%20development-orange)
+
+[How it works](#how-it-works) · [Features](#features) · [Tech stack](#tech-stack) · [Evaluation](#evaluation) · [Run it](#run-it-locally) · [Roadmap](#roadmap)
+
+</div>
 
 ---
 
-## What it does
+## The idea
 
-- **Recognise a photo.** Upload an image and get the spot on a map, the productions filmed there, or an honest "not a known spot".
-- **New on ShotSpot.** A home feed of everything added in the last 14 days.
-- **Explore.** Browse a city, a production ("XO Kitty") or a star's filming trail.
-- **Ask in plain English.** "Which Bollywood songs were shot in Jaipur?" Answered only from the database.
-- **Near Me and camera view.** Point your phone around and see what was filmed nearby.
-- **Filmy Travel Wrapped.** A share card of the filming spots you've visited.
+You see a stunning street in a Bollywood song, a K-drama café or a Hollywood chase scene and wonder: *where is that, and can I go there?*
 
-Cities covered first: **Mumbai, Jaipur and Goa**, plus **Los Angeles** and **Seoul**.
+Existing filming-location sites make you search by film name. ShotSpot works the other way round: **show it a picture and it tells you the place**. That means:
+
+- recognising a place from a **colour-graded, letterboxed, dramatically lit film frame**, not just a tourist photo;
+- answering at **spot level** ("Gateway of India, south arch"), not city level ("Mumbai");
+- and honestly saying **"not a known spot"** instead of guessing.
+
+The recognition model is the hero. Everything around it (maps, star trails, a camera view that labels what was filmed around you) makes it fun to use.
+
+**Coverage:** India first (**Mumbai, Jaipur, Goa**), plus **Los Angeles** and **Seoul**.
+
+## What makes it different
+
+| What most projects do | What ShotSpot does |
+|---|---|
+| A map you search by film name | Recognise the place **from a photo**, using a fine-tuned model |
+| Off-the-shelf image search | **Film-look augmentations**, **keypoint re-ranking** and a **calibrated "not a known spot"**, each measured in an ablation table |
+| A fixed dataset | A **weekly pipeline** adds new productions and spots, and retrains on failed uploads |
+| Mostly Hollywood | **India first** |
 
 ## How it works
 
+```mermaid
+flowchart LR
+    U[📷 Photo or film frame] --> API
+
+    subgraph API["Model API · FastAPI on Hugging Face Spaces"]
+        direction LR
+        E[Embed<br/>fine-tuned DINOv2<br/>ONNX int8] --> S[Search<br/>FAISS HNSW<br/>top 50]
+        S --> R[Verify<br/>ALIKED + LightGlue<br/>+ RANSAC]
+        R --> D{Confident?}
+    end
+
+    G[📍 Optional GPS] -. narrows to 2 km .-> S
+    D -- yes --> M[Spot + map + productions]
+    D -- no --> N["Not a known spot"]
+
+    subgraph Weekly["Weekly pipeline · GitHub Actions"]
+        W[Wikidata · TMDB · Commons<br/>· news articles via LLM] --> DB[(Supabase<br/>Postgres + PostGIS)]
+        W --> IDX[Rebuild index]
+    end
+
+    DB --> M
+    IDX --> S
 ```
-photo ──► embedding model ──► FAISS top 50 ──► keypoint check ──► confident?
-          (fine-tuned,          (GPS narrows      (ALIKED +          ├─ yes → spot + productions
-           ONNX int8)            to 2 km first)    LightGlue)        └─ no  → "not a known spot"
-```
 
-The model is the hero. A weekly pipeline pulls new productions and places from Wikidata, TMDB and news articles, refreshes the index, and feeds the home page. Near Me, Explore and the camera view read straight from Supabase and need no model call.
+1. **Find.** A fine-tuned embedding model turns the photo into a vector. FAISS returns the 50 closest reference photos in milliseconds.
+2. **Verify.** Keypoint matching (ALIKED + LightGlue) with RANSAC checks that the geometry really lines up, and re-ranks the candidates.
+3. **Decide.** Below a calibrated confidence threshold, the answer is "not a known spot". ShotSpot never guesses where an unknown photo was taken.
 
-The reasons behind each big choice are in [docs/adr/](docs/adr/).
+Every major design choice is written up as a short [Architecture Decision Record](docs/adr/). More detail in [docs/architecture.md](docs/architecture.md).
 
-## Results
+## Features
 
-_Coming in Parts 2 and 5._ The ablation table will show each step's effect, with film frames and site photos reported separately:
+| Feature | Status |
+|---|---|
+| **Recognise a photo**: spot, map and productions, or "not a known spot" | 🚧 In progress |
+| **New on ShotSpot**: home feed of everything added in the last 14 days | 📋 Planned |
+| **Explore** a city, a production ("XO Kitty") or a star's filming trail | 📋 Planned |
+| **Ask in plain English**, answered only from the database | 📋 Planned |
+| **Add a spot**, with a review queue | 📋 Planned |
+| **Near Me** and a **camera view** that labels what was filmed around you | 📋 Planned |
+| **Play the scene**, bucket list and follows | 📋 Planned |
+| **Filmy Travel Wrapped** share card | 📋 Planned |
 
-| Step | Recall@1 (film frames) | Recall@1 (site photos) | p95 latency |
+## Tech stack
+
+| Layer | Tools |
+|---|---|
+| **Model** | PyTorch, DINOv2 / SigLIP fine-tuned with metric learning (`pytorch-metric-learning`) |
+| **Retrieval and verification** | FAISS (HNSW), ALIKED + LightGlue, OpenCV RANSAC |
+| **Serving** | ONNX Runtime (int8), FastAPI, Docker, Hugging Face Spaces |
+| **MLOps** | MLflow + DVC on DagsHub, GitHub Actions (CI, eval gate, weekly pipeline) |
+| **Data** | Wikidata SPARQL, Wikimedia Commons, Movie Scene Map (CC0), TMDB, YouTube Data API |
+| **Database** | Supabase: Postgres, PostGIS, pgvector, row-level security |
+| **LLM helper** | Groq with Pydantic structured output |
+| **Web app** | React, Vite, Tailwind, MapLibre GL, installable PWA on Vercel |
+| **Quality** | uv, ruff, pytest, pre-commit, gitleaks secret scanning |
+
+## Evaluation
+
+Results are measured on a **place-held-out** test set: no place in the test set has any photos in training, so the scores reflect places the model has truly never seen.
+
+- **Test set:** about 600 images across the five cities. Half are film and music-video frames, half are site photos held out of training. A further 100 "unknown" photos check that the model says "not a known spot".
+- **Metrics:** Recall@1, Recall@5, mAP@5, median distance error (km), abstain precision, wrong-but-confident rate, and p50 / p95 latency on a free CPU.
+- **CI gate:** a 60-image smoke eval runs on every pull request and fails the build if Recall@5 drops by more than 3 points.
+
+### Ablation (results coming soon)
+
+| Step | Recall@1 · film frames | Recall@1 · site photos | p95 latency (CPU) |
 |---|---|---|---|
 | Off-the-shelf model | – | – | – |
 | + fine-tuned | – | – | – |
@@ -41,45 +116,81 @@ _Coming in Parts 2 and 5._ The ablation table will show each step's effect, with
 | + keypoint re-ranking | – | – | – |
 | + int8 quantised | – | – | – |
 
-## Run it yourself
+Film frames and site photos are reported separately, because the gap between them is the problem this project sets out to close.
 
-You need a Mac or Linux machine with [uv](https://docs.astral.sh/uv/) installed.
+## Privacy and responsible use
+
+- Uploaded photos are **deleted right after the search**. No image or GPS is ever logged.
+- ShotSpot only recognises **known public filming locations**. It will not locate homes, cafés or people.
+- Star trails show only filming locations and public events **at least 30 days old**, enforced in the database.
+- No film stills or downloaded videos: clips play through the official YouTube embed, photos come from Wikimedia Commons with credit.
+
+See [ADR-010](docs/adr/0010-privacy-by-default.md), [ADR-011](docs/adr/0011-link-dont-copy.md) and [SECURITY.md](SECURITY.md).
+
+## Run it locally
+
+You need [uv](https://docs.astral.sh/uv/) and Python 3.11. Docker is optional.
 
 ```bash
 git clone https://github.com/Anushkajoshii/shotspot.git
 cd shotspot
-make setup          # install Python packages and git hooks
-cp .env.example .env
-make test           # run the tests
-make wikidata       # pull filming locations for all five cities
-make commons        # download reference photos (with credits)
+make setup            # install packages and git hooks
+cp .env.example .env  # add your own keys (see docs/setup.md)
+make test             # run the test suite
+make wikidata         # pull filming locations for all five cities
+make commons          # download reference photos with their credits
 ```
 
-To create the database, make a free Supabase project, put its connection string in `.env` as `SUPABASE_DB_URL`, then run `make db-migrate`.
+To create the database, make a free Supabase project, put its connection string in `.env` as `SUPABASE_DB_URL`, and run `make db-migrate`. Run `make help` for every command. The free accounts you need are listed in [docs/setup.md](docs/setup.md).
 
-Run `make help` to see every command.
-
-## Project layout
+## Project structure
 
 ```
-data_pipeline/   pulls data from Wikidata, Movie Scene Map, Commons, TMDB, YouTube
-ml/              training, embeddings, FAISS index, re-ranking, calibration
-api/             FastAPI model service (Hugging Face Space)
-db/              Supabase migrations and SQL functions
-evals/           test set labels and evaluation scripts
-web/             React PWA
-docs/adr/        architecture decision records
+shotspot/
+├── data_pipeline/   # Wikidata, Movie Scene Map, Commons, TMDB, YouTube loaders
+├── ml/              # training, embeddings, FAISS index, re-ranking, calibration
+├── api/             # FastAPI model service
+├── db/migrations/   # Supabase tables, PostGIS, row-level security
+├── evals/           # test-set labels and evaluation scripts
+├── web/             # React PWA
+├── tests/           # pytest suite
+└── docs/            # architecture, setup guide, ADRs, roadmap
 ```
 
-## Privacy
+## Engineering practices
 
-Uploaded photos are deleted right after the search. ShotSpot only recognises known public filming locations and never guesses where an unknown photo was taken. Star trails never show homes, hotels or recent personal travel. Details in [ADR-010](docs/adr/0010-privacy-by-default.md).
+- **Decisions are written down:** 12 [ADRs](docs/adr/) explain the "why" behind the design.
+- **Small, conventional commits** (`feat:`, `data:`, `eval:`, `ci:`) on feature branches, merged through pull requests with CI.
+- **Tested:** unit tests for every loader, and database migrations checked against PostGIS in CI.
+- **Secure by default:** every commit and PR is scanned for secrets. No keys live in the repo.
+- **Polite to open data:** the pipeline identifies itself, rate-limits itself and caches every response.
+
+## Roadmap
+
+| Part | Scope | Status |
+|---|---|---|
+| 1 | Foundation: repo, ADRs, database, data loaders | ✅ Done |
+| 2 | Baseline model, FAISS index, test set v1, MLflow | 🚧 Next |
+| 3 | Model API and deployment | 📋 |
+| 4 | Web app: upload, result card, map | 📋 |
+| 5 | Fine-tuning, film-look augmentations, re-ranking, int8, eval gate | 📋 |
+| 6 | Explore, home feed, weekly pipeline, Ask | 📋 |
+| 7 | Add-a-spot, review queue, feedback loop | 📋 |
+| 8 | Near Me, camera view, Wrapped | 📋 |
+
+Full details in [docs/ROADMAP.md](docs/ROADMAP.md) and the [issues](https://github.com/Anushkajoshii/shotspot/issues).
 
 ## Known limitations
 
 - Studio sets, CGI and tight close-ups can't be matched to a real place.
-- Coverage is only as good as the open data. Missing a spot? Add it on Wikidata or through the app.
+- Open data on filming locations in India is thin; the weekly pipeline and user submissions exist to grow it.
 
 ## Credits and licence
 
-Code is MIT licensed. Data keeps its own licences, listed in [DATA_CREDITS.md](DATA_CREDITS.md).
+Code is released under the [MIT licence](LICENSE). Data keeps its own licences, listed in [DATA_CREDITS.md](DATA_CREDITS.md).
+
+This product uses the TMDB API but is not endorsed or certified by TMDB.
+
+## Author
+
+**Anushka Joshi** · [GitHub](https://github.com/Anushkajoshii)
