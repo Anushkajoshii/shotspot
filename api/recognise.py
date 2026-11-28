@@ -1,0 +1,157 @@
+"""The recognition pipeline: embed -> (GPS narrows) -> search -> decide.
+
+1. The photo becomes an embedding (ONNX model, CPU).
+2. If the photo or phone gave a location, only places within about 2 km
+   are searched (ADR-005). If none of them match well, we fall back to
+   searching everywhere.
+3. Places are ranked by their best-matching reference photo.
+4. Below the calibrated threshold, the answer is "not a known spot"
+   (ADR-004). We never guess where an unknown photo was taken.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import time
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+from ml import preprocess
+from ml.bundle import BUNDLE_FILES, sha256
+from ml.index import Index, PlaceHit
+
+Embedder = Callable[[list[Image.Image]], np.ndarray]
+N_ALTERNATIVES = 3
+
+
+class BundleError(RuntimeError):
+    """The model bundle is missing or damaged."""
+
+
+@dataclass
+class Recognition:
+    status: str  # "match" | "not_known"
+    place_key: str | None
+    score: float
+    alternatives: list[PlaceHit]
+    used_gps: bool
+    timings_ms: dict[str, float] = field(default_factory=dict)
+
+
+def onnx_embedder(model_path: Path, threads: int | None = None) -> Embedder:
+    import onnxruntime as ort
+
+    opts = ort.SessionOptions()
+    if threads:
+        opts.intra_op_num_threads = threads
+        opts.inter_op_num_threads = 1
+    session = ort.InferenceSession(str(model_path), opts, providers=["CPUExecutionProvider"])
+
+    def embed(images: list[Image.Image]) -> np.ndarray:
+        return session.run(None, {"pixel_values": preprocess.batch(images)})[0]
+
+    return embed
+
+
+def verify_bundle(bundle_dir: Path) -> dict:
+    """Check every file is present and matches the checksum in the manifest."""
+    manifest_path = bundle_dir / "manifest.json"
+    if not manifest_path.exists():
+        raise BundleError(f"No manifest.json in {bundle_dir}")
+    manifest = json.loads(manifest_path.read_text())
+    for name, expected in manifest.get("files", {}).items():
+        path = bundle_dir / name
+        if not path.exists():
+            raise BundleError(f"Bundle file missing: {name}")
+        if sha256(path) != expected:
+            raise BundleError(f"Bundle file damaged (checksum mismatch): {name}")
+    missing = [n for n in (*BUNDLE_FILES, "catalog.json") if not (bundle_dir / n).exists()]
+    if missing:
+        raise BundleError(f"Bundle files missing: {missing}")
+    return manifest
+
+
+class Recogniser:
+    def __init__(
+        self,
+        embed: Embedder,
+        index: Index,
+        catalog: dict[str, dict],
+        threshold: float,
+        version: str,
+        gps_radius_m: float = 2000.0,
+    ):
+        self.embed = embed
+        self.index = index
+        self.catalog = catalog
+        self.threshold = threshold
+        self.version = version
+        self.gps_radius_m = gps_radius_m
+        keys = [k for k in catalog if k in set(index.place_keys)]
+        self._gps_keys = keys
+        self._gps_coords = np.radians(
+            np.array([[catalog[k]["lat"], catalog[k]["lon"]] for k in keys], dtype=np.float64)
+        ).reshape(-1, 2)
+
+    @classmethod
+    def from_bundle(
+        cls, bundle_dir: Path, gps_radius_m: float = 2000.0, threads: int = 0
+    ) -> Recogniser:
+        manifest = verify_bundle(bundle_dir)
+        catalog = json.loads((bundle_dir / "catalog.json").read_text())
+        return cls(
+            embed=onnx_embedder(bundle_dir / "model.onnx", threads=threads or None),
+            index=Index.load(bundle_dir),
+            catalog=catalog,
+            threshold=float(manifest["abstain_threshold"]),
+            version=manifest["version"],
+            gps_radius_m=gps_radius_m,
+        )
+
+    def places_near(self, lat: float, lon: float) -> set[str]:
+        """Indexed places within the GPS radius (haversine, vectorised)."""
+        if not self._gps_keys:
+            return set()
+        la, lo = math.radians(lat), math.radians(lon)
+        dlat = self._gps_coords[:, 0] - la
+        dlon = self._gps_coords[:, 1] - lo
+        a = (
+            np.sin(dlat / 2) ** 2
+            + math.cos(la) * np.cos(self._gps_coords[:, 0]) * np.sin(dlon / 2) ** 2
+        )
+        dist_m = 2 * 6_371_000 * np.arcsin(np.sqrt(a))
+        return {self._gps_keys[i] for i in np.flatnonzero(dist_m <= self.gps_radius_m)}
+
+    def recognise(
+        self, image: Image.Image, lat: float | None = None, lon: float | None = None
+    ) -> Recognition:
+        t0 = time.perf_counter()
+        vec = self.embed([image])
+        t1 = time.perf_counter()
+
+        hits: list[PlaceHit] = []
+        used_gps = False
+        if lat is not None and lon is not None:
+            nearby = self.places_near(lat, lon)
+            if nearby:
+                hits = self.index.search(vec, allowed_places=nearby)[0]
+                used_gps = bool(hits) and hits[0].score >= self.threshold
+        if not used_gps:
+            hits = self.index.search(vec)[0]  # no GPS, or nothing nearby matched well
+        t2 = time.perf_counter()
+
+        top = hits[0] if hits else None
+        matched = top is not None and top.score >= self.threshold
+        return Recognition(
+            status="match" if matched else "not_known",
+            place_key=top.place_key if matched else None,
+            score=top.score if top else 0.0,
+            alternatives=hits[1 : 1 + N_ALTERNATIVES] if matched else [],
+            used_gps=used_gps,
+            timings_ms={"embed": 1000 * (t1 - t0), "search": 1000 * (t2 - t1)},
+        )

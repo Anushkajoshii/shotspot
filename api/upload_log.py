@@ -1,0 +1,82 @@
+"""Write one row per search to Supabase's upload_log, and record thumbs up/down.
+
+Only the model version, top answer, confidence, latency and feedback are
+stored. Never the image, never GPS, never the IP (ADR-010). If Supabase isn't
+configured, logging is simply switched off.
+"""
+
+from __future__ import annotations
+
+import logging
+
+import httpx
+
+log = logging.getLogger(__name__)
+
+
+class UploadLog:
+    def __init__(
+        self, supabase_url: str, service_key: str, transport: httpx.AsyncBaseTransport | None = None
+    ):
+        self.enabled = bool(supabase_url and service_key)
+        self._client = (
+            httpx.AsyncClient(
+                base_url=f"{supabase_url.rstrip('/')}/rest/v1",
+                headers={
+                    "apikey": service_key,
+                    "Authorization": f"Bearer {service_key}",
+                    "Content-Type": "application/json",
+                    "Prefer": "return=minimal",
+                },
+                timeout=5.0,
+                transport=transport,
+            )
+            if self.enabled
+            else None
+        )
+
+    async def close(self) -> None:
+        if self._client:
+            await self._client.aclose()
+
+    async def record(
+        self,
+        upload_id: str,
+        model_version: str,
+        place_key: str | None,
+        confidence: float,
+        abstained: bool,
+        latency_ms: int,
+    ) -> None:
+        if not self._client:
+            return
+        row = {
+            "id": upload_id,
+            "model_version": model_version,
+            "top1_place_key": place_key,
+            "confidence": round(confidence, 4),
+            "abstained": abstained,
+            "latency_ms": latency_ms,
+        }
+        try:
+            r = await self._client.post("/upload_log", json=row)
+            r.raise_for_status()
+        except httpx.HTTPError as err:  # logging must never break a search
+            log.warning("upload_log insert failed: %s", type(err).__name__)
+
+    async def feedback(self, upload_id: str, correct: bool) -> bool:
+        """Returns False if logging is off or the row doesn't exist."""
+        if not self._client:
+            return False
+        try:
+            r = await self._client.patch(
+                "/upload_log",
+                params={"id": f"eq.{upload_id}", "feedback": "is.null"},
+                json={"feedback": correct},
+                headers={"Prefer": "return=representation"},
+            )
+            r.raise_for_status()
+            return bool(r.json())
+        except httpx.HTTPError as err:
+            log.warning("feedback update failed: %s", type(err).__name__)
+            return False
