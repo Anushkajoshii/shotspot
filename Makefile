@@ -1,7 +1,8 @@
 # ShotSpot shortcuts. Run `make help` to see them all.
 .DEFAULT_GOAL := help
 MODEL ?= dinov2-small
-.PHONY: baseline help setup dev test lint format scan db-migrate wikidata landmarks places commons data splits embed index eval train pipeline deploy
+BUNDLE ?= $(lastword $(sort $(wildcard bundles/*)))
+.PHONY: scan-staged export-onnx bundle api-image api-run gcp-setup gcp-secrets upload-bundle baseline help setup dev test lint format scan db-migrate wikidata landmarks places commons data splits embed index eval train pipeline deploy
 
 help: ## Show this list
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -10,8 +11,8 @@ setup: ## Install Python deps (including ML and DVC) and git hooks
 	uv sync --group ml --group mlops
 	uv run pre-commit install
 
-dev: ## Run the API and web app locally (ready in a later part)
-	@echo "The API and web app arrive in Parts 3 and 4."
+dev: ## Run the API locally on http://localhost:7860 (docs at /docs)
+	SHOTSPOT_BUNDLE_DIR=$(BUNDLE) uv run --group api uvicorn api.main:app --reload --port 7860
 
 test: ## Run the test suite
 	uv run pytest
@@ -20,8 +21,11 @@ lint: ## Check code style
 	uv run ruff check .
 	uv run ruff format --check .
 
-scan: ## Scan the whole git history for secrets
-	gitleaks git --config .gitleaks.toml --redact .
+scan: ## Scan the whole git history for secrets (values always masked)
+	gitleaks git --config .gitleaks.toml --redact --no-banner .
+
+scan-staged: ## Scan only what is about to be committed (values always masked)
+	gitleaks git --config .gitleaks.toml --redact --no-banner --staged .
 
 format: ## Fix code style
 	uv run ruff check --fix .
@@ -69,5 +73,29 @@ train: ## Fine-tune the embedding model (ready in Part 5)
 pipeline: ## Run the weekly update pipeline (ready in Part 6)
 	@echo "The weekly pipeline arrives in Part 6."
 
-deploy: ## Deploy the model API (ready in Part 3)
-	@echo "Deploy arrives in Part 3."
+export-onnx: ## Export the model to ONNX and check it matches PyTorch
+	uv run --group ml python -m ml.export_onnx --model $(MODEL)
+
+bundle: ## Pack model + index + catalog into bundles/<version>/
+	uv run python -m ml.bundle --model $(MODEL)
+
+api-image: ## Build the API Docker image with the latest bundle
+	uv run python -m api.release stage --bundle $(BUNDLE)
+	docker build -t shotspot-api:local build/space
+
+api-run: api-image ## Run the API image like production (2 CPUs) on port 7860
+	docker run --rm --cpus=2 --memory=4g -p 7860:7860 shotspot-api:local
+
+gcp-setup: ## One-time Google Cloud setup (needs GCP_PROJECT in .env and gcloud sign-in)
+	@set -a; . ./.env; set +a; ./infra/gcp_setup.sh
+
+gcp-secrets: ## Copy the Supabase service key from .env into Secret Manager (never printed)
+	@set -a; . ./.env; set +a; \
+	test -n "$$SUPABASE_SERVICE_ROLE_KEY" || { echo "SUPABASE_SERVICE_ROLE_KEY is empty in .env"; exit 1; }; \
+	printf '%s' "$$SUPABASE_SERVICE_ROLE_KEY" | gcloud secrets versions add shotspot-supabase-service-key --project "$$GCP_PROJECT" --data-file=- >/dev/null && echo "Stored a new version of the Supabase service key ✓"
+
+upload-bundle: ## Copy a tested model bundle to the private bundles bucket
+	uv run python -m api.release upload-bundle --bundle $(BUNDLE)
+
+deploy: ## Deploy now through GitHub Actions (normally automatic after a merge to main)
+	gh workflow run deploy.yml --ref main

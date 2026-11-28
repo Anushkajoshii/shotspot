@@ -6,7 +6,7 @@ ShotSpot is built in eight parts. Each part ends with working, tested code.
 |---|---|---|
 | 1. Foundation | Repo setup, decision records, database tables, Wikidata / Movie Scene Map / Commons loaders, secret scanning | Done |
 | 2. Baseline model | Place-held-out splits, off-the-shelf embeddings, FAISS index, test set v1, evaluation logged to MLflow, DVC | Next |
-| 3. Model API | FastAPI `/recognise` and `/health`, Docker, CI, deploy to a Hugging Face Space | |
+| 3. Model API | FastAPI `/recognise` and `/health`, Docker, CI, deploy to Google Cloud Run | Done |
 | 4. Web app | React PWA: upload page, result card, map | |
 | 5. Better model | Kaggle fine-tune, film-look augmentations, keypoint re-ranking, abstain threshold, ONNX int8, CI eval gate | |
 | 6. Explore and weekly pipeline | Feed / explore / trail SQL functions, home feed, explore pages, TMDB, Groq extraction, weekly cron, `/ask` | |

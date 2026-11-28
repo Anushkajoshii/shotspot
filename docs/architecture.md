@@ -7,7 +7,7 @@ ShotSpot has two halves: a **model API** that recognises photos, and a **databas
 | Component | Where it runs | What it does |
 |---|---|---|
 | Web app | Vercel (React PWA) | Upload, results, maps, explore, camera view |
-| Model API | Hugging Face Space (Docker, free CPU) | `/recognise`, `/ask`, `/feedback`, `/health` |
+| Model API | Google Cloud Run (Docker, 2 vCPU, scales to zero) | `/recognise`, `/ask`, `/feedback`, `/health` |
 | Database | Supabase (Postgres + PostGIS + pgvector) | Places, productions, people, shots, feed, user saves |
 | Weekly pipeline | GitHub Actions cron | Pulls new data, extracts spots, rebuilds the index |
 | Experiments | DagsHub (MLflow + DVC) | Training runs, model registry, versioned data |
@@ -44,5 +44,5 @@ The embedding model and the FAISS index built with it share one version tag ([AD
 ## Security model
 
 - The browser only has the Supabase **anon** key. Row-level security limits it to public data and the user's own saves.
-- The **service-role** key lives only in GitHub Actions and the Hugging Face Space.
+- The **service-role** key lives only in Google Secret Manager (read by the API) and the pipeline's environment.
 - Secrets are scanned on every commit and PR ([SECURITY.md](../SECURITY.md)).

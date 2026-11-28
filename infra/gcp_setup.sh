@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+# One-time Google Cloud setup for ShotSpot. Safe to run again.
+#
+#   GCP_PROJECT=my-project BUDGET="1000 INR" ./infra/gcp_setup.sh
+#
+# Creates, with least privilege:
+#   - Artifact Registry repo "shotspot" for API images
+#   - private bucket <project>-shotspot-bundles for model bundles
+#   - runtime service account: can read ONE secret (the Supabase service key), nothing else
+#   - deploy service account, usable ONLY by GitHub Actions on
+#     Anushkajoshii/shotspot's main branch, through Workload Identity
+#     Federation. No key file is ever created.
+#   - a monthly budget with email alerts at 50%, 90% and 100%
+set -euo pipefail
+
+: "${GCP_PROJECT:?Set GCP_PROJECT}"
+REGION="${GCP_REGION:-asia-south1}"
+REPO="${GITHUB_REPO:-Anushkajoshii/shotspot}"
+BUDGET="${BUDGET:-1000 INR}"
+BUCKET="${GCP_BUNDLES_BUCKET:-${GCP_PROJECT}-shotspot-bundles}"
+RUNTIME_SA="shotspot-api@${GCP_PROJECT}.iam.gserviceaccount.com"
+DEPLOY_SA="shotspot-deployer@${GCP_PROJECT}.iam.gserviceaccount.com"
+POOL="github"
+PROVIDER="shotspot-repo"
+
+gcloud config set project "$GCP_PROJECT" >/dev/null
+PROJECT_NUMBER=$(gcloud projects describe "$GCP_PROJECT" --format='value(projectNumber)')
+
+echo "1/6 Turning on the services we use"
+gcloud services enable run.googleapis.com artifactregistry.googleapis.com \
+  iamcredentials.googleapis.com sts.googleapis.com storage.googleapis.com \
+  billingbudgets.googleapis.com cloudresourcemanager.googleapis.com secretmanager.googleapis.com --quiet
+
+echo "2/6 Image registry and bundles bucket"
+gcloud artifacts repositories describe shotspot --location "$REGION" >/dev/null 2>&1 || \
+  gcloud artifacts repositories create shotspot --location "$REGION" \
+    --repository-format docker --description "ShotSpot API images"
+# Keep only the 5 newest images, so storage stays inside the free 0.5 GB.
+POLICY=$(mktemp)
+cat > "$POLICY" <<'JSON'
+[{"name": "keep-5-newest", "action": {"type": "Keep"}, "mostRecentVersions": {"keepCount": 5}},
+ {"name": "delete-old", "action": {"type": "Delete"}, "condition": {"olderThan": "1d"}}]
+JSON
+gcloud artifacts repositories set-cleanup-policies shotspot --location "$REGION" \
+  --policy "$POLICY" --no-dry-run --quiet >/dev/null
+rm -f "$POLICY"
+gcloud storage buckets describe "gs://$BUCKET" >/dev/null 2>&1 || \
+  gcloud storage buckets create "gs://$BUCKET" --location "$REGION" \
+    --uniform-bucket-level-access --public-access-prevention
+
+echo "3/6 Service accounts"
+gcloud iam service-accounts describe "$RUNTIME_SA" >/dev/null 2>&1 || \
+  gcloud iam service-accounts create shotspot-api --display-name "ShotSpot API (runtime)"
+gcloud iam service-accounts describe "$DEPLOY_SA" >/dev/null 2>&1 || \
+  gcloud iam service-accounts create shotspot-deployer --display-name "ShotSpot deployer (GitHub Actions)"
+
+echo "4/6 Deployer permissions (only what a deploy needs)"
+gcloud projects add-iam-policy-binding "$GCP_PROJECT" --member "serviceAccount:$DEPLOY_SA" \
+  --role roles/run.developer --condition None --quiet >/dev/null
+gcloud artifacts repositories add-iam-policy-binding shotspot --location "$REGION" \
+  --member "serviceAccount:$DEPLOY_SA" --role roles/artifactregistry.writer --quiet >/dev/null
+gcloud storage buckets add-iam-policy-binding "gs://$BUCKET" \
+  --member "serviceAccount:$DEPLOY_SA" --role roles/storage.objectViewer --quiet >/dev/null
+gcloud iam service-accounts add-iam-policy-binding "$RUNTIME_SA" \
+  --member "serviceAccount:$DEPLOY_SA" --role roles/iam.serviceAccountUser --quiet >/dev/null
+
+echo "   Secret for the Supabase service key (value is added separately: make gcp-secrets)"
+gcloud secrets describe shotspot-supabase-service-key >/dev/null 2>&1 || \
+  gcloud secrets create shotspot-supabase-service-key --replication-policy automatic >/dev/null
+gcloud secrets add-iam-policy-binding shotspot-supabase-service-key \
+  --member "serviceAccount:$RUNTIME_SA" --role roles/secretmanager.secretAccessor --quiet >/dev/null
+
+echo "5/6 Keyless GitHub access (Workload Identity Federation)"
+gcloud iam workload-identity-pools describe "$POOL" --location global >/dev/null 2>&1 || \
+  gcloud iam workload-identity-pools create "$POOL" --location global --display-name "GitHub Actions"
+gcloud iam workload-identity-pools providers describe "$PROVIDER" --location global \
+  --workload-identity-pool "$POOL" >/dev/null 2>&1 || \
+  gcloud iam workload-identity-pools providers create-oidc "$PROVIDER" --location global \
+    --workload-identity-pool "$POOL" --display-name "ShotSpot repo, main only" \
+    --issuer-uri "https://token.actions.githubusercontent.com" \
+    --attribute-mapping "google.subject=assertion.sub,attribute.repository=assertion.repository,attribute.ref=assertion.ref" \
+    --attribute-condition "assertion.repository == '${REPO}' && assertion.ref == 'refs/heads/main'"
+gcloud iam service-accounts add-iam-policy-binding "$DEPLOY_SA" \
+  --role roles/iam.workloadIdentityUser --quiet \
+  --member "principalSet://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/${POOL}/attribute.repository/${REPO}" >/dev/null
+
+echo "6/6 Budget alert (${BUDGET} a month)"
+BILLING=$(gcloud billing projects describe "$GCP_PROJECT" --format='value(billingAccountName)' | sed 's#billingAccounts/##')
+if [ -z "$BILLING" ]; then
+  echo "  No billing account linked to this project yet; link one in the console and run this again."
+elif gcloud billing budgets list --billing-account "$BILLING" --format='value(displayName)' 2>/dev/null | grep -qx "ShotSpot monthly"; then
+  echo "  Budget already exists."
+else
+  gcloud billing budgets create --billing-account "$BILLING" --display-name "ShotSpot monthly" \
+    --budget-amount "${BUDGET// /}" --filter-projects "projects/${GCP_PROJECT}" \
+    --threshold-rule percent=0.5 --threshold-rule percent=0.9 --threshold-rule percent=1.0 >/dev/null
+  echo "  Budget created: emails go to the billing account's admins."
+fi
+
+cat <<OUT
+
+Done. These are NOT secrets (they only work from your repo's main branch).
+Set them as GitHub repository variables:
+
+  gh variable set GCP_PROJECT --body "$GCP_PROJECT"
+  gh variable set GCP_REGION --body "$REGION"
+  gh variable set GCP_WIF_PROVIDER --body "projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/${POOL}/providers/${PROVIDER}"
+  gh variable set GCP_DEPLOY_SA --body "$DEPLOY_SA"
+  gh variable set GCP_RUNTIME_SA --body "$RUNTIME_SA"
+OUT
