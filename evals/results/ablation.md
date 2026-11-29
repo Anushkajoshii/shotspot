@@ -12,14 +12,24 @@
 | + keypoint re-ranking (not shipped, see ADR-017) | 36.4% (32 to 41) | 49.9% (45 to 55) | 30.4% (26 to 35) | 44.5% (40 to 49) |
 | + int8 quantised | coming | | | |
 
-## Saying "not a known spot"
+## Saying "not a known spot" (calibrated for 80% right answers)
 
-| Step | Unknown places caught | Wrong but confident | Known photos answered | AUROC |
+Each model's answers are calibrated on val so that, when it answers, it should be right at least this often. The fair comparison is how much each model can answer while keeping that promise.
+
+| Step | Right answers (test) | Known photos answered correctly | Unknown caught | Calibration error |
 |---|---|---|---|---|
-| Off-the-shelf DINOv2-small | 42.8% | 71.3% | 74.2% | 0.63 |
-| + fine-tuned (Multi-Similarity) | 65.2% | 58.0% | 54.5% | 0.61 |
-| + film-look augmentations | 70.1% | 57.5% | 49.9% | 0.62 |
-| + keypoint re-ranking (not shipped, see ADR-017) | 58.7% | 61.4% | 63.1% | 0.64 |
+| Off-the-shelf DINOv2-small | 82.3% | 18.3% | 95.5% | 0.034 |
+| + fine-tuned (Multi-Similarity) | 74.8% | 20.0% | 92.5% | 0.038 |
+| + film-look augmentations | 80.2% | 21.6% | 94.5% | 0.046 |
+
+### Before calibration (one threshold on raw similarity)
+
+| Step | Unknown places caught | Wrong but confident | Known photos answered |
+|---|---|---|---|
+| Off-the-shelf DINOv2-small | 42.8% | 71.3% | 74.2% |
+| + fine-tuned (Multi-Similarity) | 65.2% | 58.0% | 54.5% |
+| + film-look augmentations | 70.1% | 57.5% | 49.9% |
+| + keypoint re-ranking (not shipped, see ADR-017) | 58.7% | 61.4% | 63.1% |
 
 ## Recall@1 by city (site photos)
 
@@ -34,7 +44,7 @@
 
 | Step | p50 | p95 |
 |---|---|---|
-| Off-the-shelf DINOv2-small | 39 ms | 57 ms |
-| + fine-tuned (Multi-Similarity) | 39 ms | 71 ms |
-| + film-look augmentations | 40 ms | 51 ms |
+| Off-the-shelf DINOv2-small | 64 ms | 154 ms |
+| + fine-tuned (Multi-Similarity) | 41 ms | 63 ms |
+| + film-look augmentations | 44 ms | 75 ms |
 | + keypoint re-ranking (not shipped, see ADR-017) | + 458 ms on 2 vCPU | (reference keypoints stored) |

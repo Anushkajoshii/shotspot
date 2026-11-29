@@ -131,6 +131,7 @@ def build(model_name: str, version: str | None = None, all_photos: bool = False)
         {
             "version": version,
             "abstain_threshold": results.get("val_threshold", 0.75),
+            "calibration": results.get("calibration", {}).get("calibrator"),
             "eval": {
                 "recall@1": results.get("test_site", {}).get("recall@1"),
                 "recall@5": results.get("test_site", {}).get("recall@5"),

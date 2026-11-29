@@ -33,6 +33,7 @@ from data_pipeline.config import PROCESSED_DIR, ROOT
 from data_pipeline.io import read_jsonl
 from evals import metrics as M
 from evals.film_look import make_film_look_copy
+from ml import calibrate as C
 from ml.datasets import SPLITS_CSV, Row, read_splits, stable_fraction
 from ml.embed import embed_in_subprocess
 from ml.index import Index
@@ -178,6 +179,8 @@ def score(index: Index, queries: list[Query], places: dict[str, dict]) -> dict:
         "_known_scores": [h[0].score if h else 0.0 for _, h in known],
         "_known_correct": [bool(h) and h[0].place_key == q.place_key for q, h in known],
         "_unknown_scores": [h[0].score if h else 0.0 for _, h in unknown],
+        # Calibration signals (ml/calibrate.py): known queries first, then unknown.
+        "_features": [C.features(h) for _, h in known] + [C.features(h) for _, h in unknown],
     }
 
 
@@ -202,7 +205,48 @@ def measure_latency(index: Index, model_name: str, paths: Sequence[Path], n: int
     }
 
 
-def run(model_name: str, with_latency: bool = True) -> dict:
+def _labels(block: dict) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Features, 'top answer is right', and 'photo is of a known place', in one order."""
+    x = np.stack(block["_features"])
+    correct = np.array(block["_known_correct"] + [False] * block["n_unknown"])
+    known = np.array([True] * block["n_known"] + [False] * block["n_unknown"])
+    return x, correct, known
+
+
+def calibrate_on_val(val: dict, test: dict, target_precision: float) -> dict:
+    """Fit the calibrator and choose its threshold on VAL; report on TEST once."""
+    xv, yv, _ = _labels(val)
+    xt, yt, kt = _labels(test)
+    cal = C.fit(xv, yv)
+    pv, pt = cal.proba(xv), cal.proba(xt)
+    cal.threshold = C.threshold_for_precision(pv, yv, target_precision)
+    cal.target_precision = target_precision
+    ece, reliability = C.expected_calibration_error(pt, yt)
+    test_report = C.precision_coverage(pt, yt, kt, cal.threshold)
+    test_report.update(
+        {
+            "wrong_but_confident": 1 - test_report["precision"],
+            "auroc_known_vs_unknown": M.auroc(list(pt[kt]), list(pt[~kt])),
+            "auroc_answer_is_right": M.auroc(list(pt[yt]), list(pt[~yt])),
+            "abstain_precision": float(1 - yt[pt < cal.threshold].mean())
+            if (pt < cal.threshold).any()
+            else float("nan"),
+        }
+    )
+    targets = {}
+    for t in (0.6, 0.7, 0.8, 0.9):
+        thr = C.threshold_for_precision(pv, yv, t)
+        targets[f"{int(t * 100)}%"] = C.precision_coverage(pt, yt, kt, thr)
+    return {
+        "calibrator": cal.to_dict(),
+        "test": test_report,
+        "ece_test": ece,
+        "reliability_test": reliability,
+        "targets_on_test": targets,
+    }
+
+
+def run(model_name: str, with_latency: bool = True, target_precision: float = 0.8) -> dict:
     model_dir = ROOT / "models" / model_name
     index = Index.load(model_dir)
     rows = read_splits(SPLITS_CSV)
@@ -232,6 +276,7 @@ def run(model_name: str, with_latency: bool = True) -> dict:
     abstain["auroc_known_vs_unknown"] = M.auroc(
         test_site["_known_scores"], test_site["_unknown_scores"]
     )
+    calibration = calibrate_on_val(val, test_site, target_precision)
     result = {
         "model": model_name,
         "index_version": index.manifest.get("version"),
@@ -241,7 +286,9 @@ def run(model_name: str, with_latency: bool = True) -> dict:
         "test_film_look": {k: v for k, v in film_look.items() if not k.startswith("_")},
         "test_film": {k: v for k, v in film.items() if not k.startswith("_")},
         "val_threshold": threshold,
-        "abstain": abstain,
+        "abstain_raw": abstain,  # one threshold on raw similarity (before milestone 18)
+        "abstain": calibration["test"],  # calibrated probability (milestone 18)
+        "calibration": calibration,
     }
     if with_latency:
         test_paths = [ROOT / r.path for r in rows if r.split == "test" and r.role == "query"]
@@ -292,13 +339,35 @@ def to_markdown(r: dict) -> str:
             for c, v in s.get("recall@1_by_city", {}).items()
         ],
         "",
-        f"**Not a known spot** (threshold {a['threshold']:.3f}, chosen on val):",
+        f"**Not a known spot** (threshold {a['threshold']:.3f}, chosen on val"
+        + (
+            f", calibrated for {100 * r['calibration']['calibrator']['target_precision']:.0f}% "
+            "right answers"
+            if r.get("calibration")
+            else ""
+        )
+        + "):",
         f"abstain precision {f(a['abstain_precision'])}, "
         f"unknown places caught {f(a['unknown_caught'])}, "
         f"wrong-but-confident {f(a['wrong_but_confident'])}, "
         f"known photos answered {f(a['known_answered'])}, "
         f"AUROC {a['auroc_known_vs_unknown']:.3f}.",
     ]
+    if r.get("calibration"):
+        cal = r["calibration"]
+        lines += [
+            "",
+            f"Calibration error on test (ECE): {cal['ece_test']:.3f}. "
+            "Precision target chosen on val, checked on test:",
+            "",
+            "| Target | Right answers (test) | Known photos answered | Unknown caught |",
+            "|---|---|---|---|",
+            *[
+                f"| {t} | {f(v['precision'])} | {f(v['known_answered'])} "
+                f"| {f(v['unknown_caught'])} |"
+                for t, v in cal["targets_on_test"].items()
+            ],
+        ]
     if lat:
         lines += [
             "",
@@ -321,7 +390,7 @@ def log_to_mlflow(r: dict, run_name: str) -> None:
     mlflow.set_tracking_uri(uri)
     mlflow.set_experiment("shotspot-recognition")
     flat = {}
-    for group in ("test_site", "test_film_look", "test_film", "abstain", "latency"):
+    for group in ("test_site", "test_film_look", "test_film", "abstain", "abstain_raw", "latency"):
         for k, v in (r.get(group) or {}).items():
             if isinstance(v, int | float) and not (isinstance(v, float) and np.isnan(v)):
                 flat[f"{group}.{k.replace('@', '_at_')}"] = float(v)
@@ -343,13 +412,21 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("--model", default="dinov2-small")
     parser.add_argument("--no-latency", action="store_true")
     parser.add_argument("--no-mlflow", action="store_true")
+    parser.add_argument(
+        "--target-precision",
+        type=float,
+        default=0.8,
+        help="share of answers that should be right (calibrated on val)",
+    )
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     from dotenv import load_dotenv
 
     load_dotenv(ROOT / ".env")  # DagsHub MLflow settings
     write_labels(read_splits(SPLITS_CSV))
-    result = run(args.model, with_latency=not args.no_latency)
+    result = run(
+        args.model, with_latency=not args.no_latency, target_precision=args.target_precision
+    )
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     (RESULTS_DIR / f"{args.model}.json").write_text(
         json.dumps(result, indent=2, default=float) + "\n"

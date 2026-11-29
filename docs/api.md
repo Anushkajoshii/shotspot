@@ -31,14 +31,16 @@ curl -F image=@gateway.jpg -F lat=18.922 -F lon=72.835 $SHOTSPOT_API/recognise
     "lat": 18.9218, "lon": 72.8347, "precision": "spot", "wikidata_qid": "Q864862",
     "photo": {"url": "...", "author": "...", "licence": "CC BY-SA 4.0", "source_url": "..."}
   },
-  "confidence": 0.91,
-  "alternatives": [{"place": {"...": "..."}, "confidence": 0.78}],
+  "confidence": 0.84,
+  "alternatives": [{"place": {"...": "..."}, "similarity": 0.78}],
   "productions": [{"title": "...", "type": "film", "year": 2004, "wikidata_qid": "..."}],
   "productions_total": 12,
   "used_gps": true,
   "latency_ms": 230
 }
 ```
+
+`confidence` is the **probability that the answer is right**, calibrated on held-out photos (ml/calibrate.py). ShotSpot only answers when it's at least as high as the threshold chosen for 80% right answers. `similarity` on alternatives is the raw image similarity, not a probability.
 
 When the photo doesn't look like any known spot, `status` is `"not_known"`, and `place`, `alternatives` and `productions` are empty. ShotSpot never guesses where an unknown photo was taken (ADR-004).
 

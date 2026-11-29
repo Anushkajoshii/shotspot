@@ -270,3 +270,48 @@ def test_supabase_key_headers_match_key_type():
     assert auth_headers("sb_secret_abc") == {"apikey": "sb_secret_abc"}
     legacy = "eyJhbGciOi.payload.sig"
     assert auth_headers(legacy) == {"apikey": legacy, "Authorization": f"Bearer {legacy}"}
+
+
+def test_calibrated_confidence_is_a_probability_and_drives_the_answer():
+    from ml.calibrate import Calibrator
+
+    # Margin-heavy calibrator: a clear winner gets a high probability.
+    cal = Calibrator(
+        weights=[0.0, 5.0, 0.0],
+        bias=0.0,
+        mean=[0.0, 0.0, 0.0],
+        std=[1.0, 1.0, 1.0],
+        threshold=0.6,
+        target_precision=0.8,
+    )
+    r = make_recogniser(lambda: CENTRES[[0]])
+    r.calibrator, r.threshold = cal, cal.threshold
+    out = r.recognise(Image.new("RGB", (8, 8)))
+    assert out.status == "match" and 0.6 <= out.score <= 1.0
+    # A photo halfway between two places has no margin: probability ~0.5 -> not known.
+    r.embed = lambda images: l2_normalise(CENTRES[[0]] + CENTRES[[1]])
+    out = r.recognise(Image.new("RGB", (8, 8)))
+    assert out.status == "not_known" and out.score < 0.6
+
+
+def test_alternatives_report_similarity_not_confidence(client):
+    body = post_image(client).json()
+    for alt in body["alternatives"]:
+        assert "similarity" in alt and "confidence" not in alt
+
+
+def test_calibrated_confidence_never_claims_certainty():
+    from api.recognise import MAX_CONFIDENCE
+    from ml.calibrate import Calibrator
+
+    cal = Calibrator(
+        weights=[0.0, 50.0, 0.0],
+        bias=10.0,
+        mean=[0.0] * 3,
+        std=[1.0] * 3,
+        threshold=0.5,
+        target_precision=0.8,
+    )
+    r = make_recogniser(lambda: CENTRES[[0]])
+    r.calibrator, r.threshold = cal, cal.threshold
+    assert r.recognise(Image.new("RGB", (8, 8))).score == MAX_CONFIDENCE

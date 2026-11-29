@@ -38,6 +38,7 @@ class PlaceHit:
     place_key: str
     score: float  # best cosine similarity among this place's photos
     photo_id: int  # the photo that gave that score
+    votes: int = 1  # how many of the photo hits belong to this place
 
 
 def build_hnsw(vectors: np.ndarray):
@@ -94,14 +95,20 @@ class Index:
         results = []
         for s_row, r_row in zip(scores, rows, strict=True):
             best: dict[str, PlaceHit] = {}
+            seen = 0
             for score, row in zip(s_row, r_row, strict=True):
-                if row < 0:
+                if row < 0 or seen >= k_photos:
                     continue
                 key = self.place_keys[row]
                 if allowed_places is not None and key not in allowed_places:
                     continue
-                if key not in best or score > best[key].score:
+                seen += 1
+                if key not in best:
                     best[key] = PlaceHit(key, float(score), self.photo_ids[row])
+                else:
+                    best[key].votes += 1
+                    if score > best[key].score:
+                        best[key].score, best[key].photo_id = float(score), self.photo_ids[row]
             results.append(sorted(best.values(), key=lambda h: -h.score))
         return results
 

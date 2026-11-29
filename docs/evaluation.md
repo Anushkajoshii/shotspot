@@ -61,6 +61,10 @@ Film frames are colour-graded and letterboxed, which makes them harder, and clos
 
 The index returns the 50 nearest reference photos. Each place is scored by its **best** photo, and places are ranked by that score. The same search code runs in the evaluation and in the live API, so the numbers describe what users get.
 
+## 4a. Calibrated "not a known spot"
+
+The search gives three cheap signals: similarity, the **margin** over the second-best place, and how many of the top photo hits belong to the best place. `ml/calibrate.py` turns them into a probability that the answer is right, with a logistic regression fitted on **val**. The threshold is the lowest probability at which val answers are still right at least 80% of the time. On test, answers are right 80.2% of the time, and the calibration error (ECE: the average gap between "said" and "actually right") is 0.046. The report also shows other targets (60–90%), so the trade-off between answering more and being right more is visible.
+
 ## 4b. Keypoint re-ranking (measured, not shipped)
 
 `evals/run_rerank.py` checks the top 5 candidates with ALIKED keypoints, LightGlue matching and MAGSAC, and adds a bonus for inliers. The bonus weight is chosen on val. On test set v2 it gained +0.9 points Recall@1 (within the margin) and cost +0.46 s per photo, so it isn't switched on (ADR-017). Run it with `make rerank-eval`.

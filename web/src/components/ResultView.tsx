@@ -100,7 +100,7 @@ export function ResultView({ dict, result, preview, onReset }: {
               <ul className="mt-2 flex flex-wrap gap-2">
                 {result.alternatives.map((a) => (
                   <li key={a.place.key} className="rounded-full border border-line px-3 py-1 text-sm">
-                    {a.place.name} <span className="text-muted tabular-nums">{Math.round(a.confidence * 100)}%</span>
+                    {a.place.name}
                   </li>
                 ))}
               </ul>

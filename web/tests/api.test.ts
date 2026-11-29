@@ -39,8 +39,8 @@ describe("api client", () => {
 
   it("labels confidence", () => {
     expect(confidenceLabel(0.93)).toBe("strong");
-    expect(confidenceLabel(0.82)).toBe("good");
-    expect(confidenceLabel(0.75)).toBe("possible");
+    expect(confidenceLabel(0.7)).toBe("good");
+    expect(confidenceLabel(0.5)).toBe("possible");
   });
 
   it("shrinks big photos but never enlarges small ones", () => {

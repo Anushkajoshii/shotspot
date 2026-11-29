@@ -74,18 +74,39 @@ def build() -> str:
             f"{with_ci(f, 'recall@1')} | {with_ci(f, 'recall@5')} |"
         )
 
+    calibrated = [(label, r) for label, r in done if r.get("calibration")]
+    if calibrated:
+        target = calibrated[0][1]["calibration"]["calibrator"]["target_precision"]
+        lines += [
+            "",
+            f'## Saying "not a known spot" (calibrated for {100 * target:.0f}% right answers)',
+            "",
+            "Each model's answers are calibrated on val so that, when it answers, it should be "
+            "right at least this often. The fair comparison is how much each model can answer "
+            "while keeping that promise.",
+            "",
+            "| Step | Right answers (test) | Known photos answered correctly | Unknown caught "
+            "| Calibration error |",
+            "|---|---|---|---|---|",
+        ]
+        for label, r in calibrated:
+            a, cal = r["abstain"], r["calibration"]
+            lines.append(
+                f"| {label} | {pct(a['precision'])} | {pct(a['known_answered_correctly'])} | "
+                f"{pct(a['unknown_caught'])} | {cal['ece_test']:.3f} |"
+            )
+    raw = [(label, r.get("abstain_raw") or r["abstain"]) for label, r in done]
     lines += [
         "",
-        '## Saying "not a known spot"',
+        "### Before calibration (one threshold on raw similarity)",
         "",
-        "| Step | Unknown places caught | Wrong but confident | Known photos answered | AUROC |",
-        "|---|---|---|---|---|",
+        "| Step | Unknown places caught | Wrong but confident | Known photos answered |",
+        "|---|---|---|---|",
     ]
-    for label, r in done:
-        a = r["abstain"]
+    for label, a in raw:
         lines.append(
-            f"| {label} | {pct(a['unknown_caught'])} | {pct(a['wrong_but_confident'])} | "
-            f"{pct(a['known_answered'])} | {a['auroc_known_vs_unknown']:.2f} |"
+            f"| {label} | {pct(a.get('unknown_caught'))} | {pct(a.get('wrong_but_confident'))} | "
+            f"{pct(a.get('known_answered'))} |"
         )
 
     cities = sorted({c for _, r in done for c in r["test_site"].get("recall@1_by_city", {})})
