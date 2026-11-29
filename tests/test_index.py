@@ -41,3 +41,27 @@ def test_save_and_load_round_trip(tmp_path):
     assert loaded.manifest["version"] == "test"
     assert loaded.n_places == 5
     assert loaded.search(centres[[1]])[0][0].place_key == "Q1"
+
+
+def test_production_index_includes_held_out_photos(tmp_path):
+    import json
+
+    from ml.datasets import Row, write_splits
+    from ml.index import build_from_embeddings
+
+    rows = [
+        Row(1, "Q1", "train", "train", "a"),
+        Row(2, "Q2", "test", "gallery", "b"),
+        Row(3, "Q2", "test", "query", "c"),
+        Row(4, "Q3", "unknown", "query", "d"),
+    ]
+    write_splits(rows, tmp_path / "splits.csv")
+    vecs = l2_normalise(np.random.default_rng(1).normal(size=(4, 8)))
+    np.save(tmp_path / "embeddings.npy", vecs)
+    np.save(tmp_path / "photo_ids.npy", np.array([1, 2, 3, 4]))
+    (tmp_path / "embed_info.json").write_text(json.dumps({"model": "m"}))
+    evaluation = build_from_embeddings(tmp_path, tmp_path / "splits.csv")
+    production = build_from_embeddings(tmp_path, tmp_path / "splits.csv", all_photos=True)
+    assert sorted(evaluation.photo_ids) == [1, 2]  # held-out photos stay out of eval
+    assert sorted(production.photo_ids) == [1, 2, 3, 4]  # users get every photo
+    assert production.n_places == 3

@@ -115,7 +115,7 @@ Results are measured on a **place-held-out** test set: no place in the test set 
 | Off-the-shelf DINOv2-small | 32.0% (28 to 36) | 43.9% (39 to 48) | 28.1% (24 to 32) | 40.1% (35 to 45) |
 | + fine-tuned (Multi-Similarity) | 33.9% (29 to 39) | 47.8% (43 to 53) | 27.8% (23 to 32) | 43.4% (39 to 48) |
 | + film-look augmentations | 35.5% (31 to 40) | 49.9% (45 to 55) | 28.5% (24 to 33) | 44.5% (40 to 49) |
-| + keypoint re-ranking | coming | | | |
+| + keypoint re-ranking (not shipped, see ADR-017) | 36.4% (32 to 41) | 49.9% (45 to 55) | 30.4% (26 to 35) | 44.5% (40 to 49) |
 | + int8 quantised | coming | | | |
 
 | Step | Unknown places caught | Wrong but confident |
@@ -128,6 +128,8 @@ Results are measured on a **place-held-out** test set: no place in the test set 
 - **"Not a known spot" got much safer.** It now catches 70% of unknown places (up from 43%), and confident wrong answers fell from 71% to 58%. The trade-off is that it answers fewer known photos; calibration (milestone 18) targets that balance.
 - **A correction.** On the smaller v1 test set (123 photos), film-look Recall@1 seemed to rise from 31.7% to 39.0%. On v2 (431 photos) it's flat (28% → 28.5%), so that gain was mostly chance. The film-frame gap is still open; real film frames and keypoint re-ranking are next.
 - **By city:** Jaipur 83% and Mumbai 56% Recall@1 are strong; Goa (10%, only 10 test photos) and Seoul (28%) are the weakest.
+- **Keypoint re-ranking (ALIKED + LightGlue + MAGSAC) was built and measured, but isn't switched on.** On the same search it fixed 15 answers and broke 11 (+0.9 points, within the margin), made "not a known spot" weaker, and costs +0.46 s per photo. Commons photos of one place are often taken from very different angles, so few points line up. See [ADR-017](docs/adr/0017-keypoint-reranking-not-shipped-yet.md).
+- **In production, every photo is indexed** (6,874 photos of 831 places), not just the evaluation's reference set. Held-out photos only exist to measure the model honestly.
 
 Film frames and site photos are reported separately, because the gap between them is the problem this project sets out to close.
 
@@ -198,7 +200,7 @@ shotspot/
 | 2 | Baseline model, FAISS index, test set v1, MLflow | ✅ Done |
 | 3 | Model API and deployment | ✅ Done |
 | 4 | Web app: upload, result card, map, English + Hindi (done); sign-in next | 🚧 In progress |
-| 5 | Fine-tuning ✅, film-look augmentations ✅, re-ranking, int8, eval gate | 🚧 In progress |
+| 5 | Fine-tuning ✅, film-look augmentations ✅, re-ranking ✅ (measured, not shipped), int8, eval gate | 🚧 In progress |
 | 6 | Explore, home feed, weekly pipeline, Ask | 📋 |
 | 7 | Add-a-spot, review queue, feedback loop | 📋 |
 | 8 | Near Me, camera view, Wrapped | 📋 |

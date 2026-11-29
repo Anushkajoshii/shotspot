@@ -127,14 +127,24 @@ class Index:
 
 
 def build_from_embeddings(
-    model_dir: Path, splits_csv: Path = SPLITS_CSV, version: str | None = None
+    model_dir: Path,
+    splits_csv: Path = SPLITS_CSV,
+    version: str | None = None,
+    all_photos: bool = False,
 ) -> Index:
-    """Index every photo with role train or gallery. Queries and unknowns stay out."""
+    """The search index.
+
+    Default (for evaluation): photos with role train or gallery; test queries
+    and unknown places stay out, so the scores are honest.
+    all_photos=True (for production): every photo of every place. Held-out
+    photos only exist to measure the model; users should get them all.
+    """
     rows = read_splits(splits_csv)
     vectors = np.load(model_dir / "embeddings.npy")
     photo_ids = np.load(model_dir / "photo_ids.npy").tolist()
     row_of = {pid: i for i, pid in enumerate(photo_ids)}
-    indexed = [r for r in rows if r.role in ("train", "gallery") and r.photo_id in row_of]
+    roles = ("train", "gallery", "query") if all_photos else ("train", "gallery")
+    indexed = [r for r in rows if r.role in roles and r.photo_id in row_of]
     matrix = vectors[[row_of[r.photo_id] for r in indexed]]
     info = json.loads((model_dir / "embed_info.json").read_text())
     manifest = {

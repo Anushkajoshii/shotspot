@@ -101,14 +101,26 @@ def build_catalog() -> dict:
     return catalog
 
 
-def build(model_name: str, version: str | None = None) -> Path:
+def build(model_name: str, version: str | None = None, all_photos: bool = False) -> Path:
+    """Pack a bundle. all_photos=True indexes every photo (for production):
+    the evaluation index holds test photos back only to measure honestly."""
     model_dir = ROOT / "models" / model_name
     manifest = json.loads((model_dir / "manifest.json").read_text())
-    version = version or manifest["version"]
+    version = version or manifest["version"] + ("-all" if all_photos else "")
     out = BUNDLES_DIR / version
     out.mkdir(parents=True, exist_ok=True)
-    for name in BUNDLE_FILES:
-        shutil.copy2(model_dir / name, out / name)
+    shutil.copy2(model_dir / "model.onnx", out / "model.onnx")
+    if all_photos:
+        from ml.index import build_from_embeddings
+
+        index = build_from_embeddings(model_dir, version=version, all_photos=True)
+        index.save(out)
+        manifest.update({k: index.manifest[k] for k in ("photos_indexed", "places_indexed")})
+        manifest["index"] = "all photos (production)"
+    else:
+        for name in ("index.faiss", "index_ids.json"):
+            shutil.copy2(model_dir / name, out / name)
+        manifest["index"] = "train + gallery photos (evaluation)"
 
     catalog = build_catalog()
     (out / "catalog.json").write_text(json.dumps(catalog, ensure_ascii=False))
@@ -136,8 +148,11 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--model", default="dinov2-small")
     parser.add_argument("--version")
+    parser.add_argument(
+        "--all-photos", action="store_true", help="index every photo (production release)"
+    )
     args = parser.parse_args(argv)
-    out = build(args.model, args.version)
+    out = build(args.model, args.version, all_photos=args.all_photos)
     size = sum(f.stat().st_size for f in out.iterdir()) / 1e6
     print(f"Bundle ready: {out} ({size:.0f} MB)")
 

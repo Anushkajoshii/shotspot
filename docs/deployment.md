@@ -7,9 +7,11 @@ The model API runs as a Docker container on **Google Cloud Run** in Mumbai (`asi
 | What | How | When |
 |---|---|---|
 | **API code** | `.github/workflows/deploy.yml` builds, deploys and health-checks | Automatically after CI passes on `main` |
-| **Model** | `make bundle`, then `make upload-bundle`, then a PR changing `api/BUNDLE_VERSION` | When a new model's evaluation looks good |
+| **Model** | `make bundle-release`, then `make upload-bundle`, then a PR changing `api/BUNDLE_VERSION` | When a new model's evaluation looks good |
 
 Each deploy bakes the code and the bundle named in `api/BUNDLE_VERSION` into one image, and checks that `/health` reports that model. So which code and which model are live is always recorded in git (ADR-014).
+
+**Release bundles index every photo.** The evaluation index holds test photos back so scores stay honest. A release bundle (`make bundle-release`, or `--all-photos`) indexes every photo of every place, because users should get them all. Its manifest says which kind it is (`"index": "all photos (production)"`).
 
 ## One-time setup
 

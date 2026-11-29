@@ -13,3 +13,6 @@ ALIKED and LightGlue have permissive licences. We avoid SuperPoint because its w
 
 ## What it costs us
 Stage 2 adds latency on a free CPU. We will measure it and limit how many candidates we verify.
+
+## Update (milestone 17)
+Built and measured. On test set v2 the gain was within the margin of error (+0.9 points Recall@1) at +0.46 s per photo, so it isn't switched on yet. See ADR-017.
