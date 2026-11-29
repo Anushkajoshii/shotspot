@@ -5,7 +5,7 @@ MODEL ?= dinov2-small
 # project's dependency tree free of DVC's transitive packages).
 DVC := uvx --from "dvc[s3]==3.67.1" dvc
 BUNDLE ?= $(lastword $(sort $(wildcard bundles/*)))
-.PHONY: data-push data-pull web scan-staged export-onnx bundle api-image api-run gcp-setup gcp-secrets upload-bundle baseline help setup dev test lint format scan db-migrate wikidata landmarks places commons data splits embed index eval train pipeline deploy
+.PHONY: bundle-release rerank-eval data-push data-pull web scan-staged export-onnx bundle api-image api-run gcp-setup gcp-secrets upload-bundle baseline help setup dev test lint format scan db-migrate wikidata landmarks places commons data splits embed index eval train pipeline deploy
 
 help: ## Show this list
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -79,6 +79,12 @@ pipeline: ## Run the weekly update pipeline (ready in Part 6)
 
 export-onnx: ## Export the model to ONNX and check it matches PyTorch
 	uv run --group ml python -m ml.export_onnx --model $(MODEL)
+
+bundle-release: ## Pack a production bundle that indexes every photo
+	uv run python -m ml.bundle --model $(MODEL) --all-photos
+
+rerank-eval: ## Measure keypoint re-ranking (ALIKED + LightGlue) on top of a model
+	uv run --group ml python -m evals.run_rerank --model $(MODEL)
 
 bundle: ## Pack model + index + catalog into bundles/<version>/
 	uv run python -m ml.bundle --model $(MODEL)

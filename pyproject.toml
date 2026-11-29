@@ -25,6 +25,8 @@ ml = [
     "onnx>=1.16",
     "onnxruntime>=1.18",
     "pytorch-metric-learning>=2.6",
+    "kornia>=0.8",
+    "opencv-python-headless>=4.10",
 ]
 # What the model API needs at runtime (and nothing more).
 api = [

@@ -61,6 +61,10 @@ Film frames are colour-graded and letterboxed, which makes them harder, and clos
 
 The index returns the 50 nearest reference photos. Each place is scored by its **best** photo, and places are ranked by that score. The same search code runs in the evaluation and in the live API, so the numbers describe what users get.
 
+## 4b. Keypoint re-ranking (measured, not shipped)
+
+`evals/run_rerank.py` checks the top 5 candidates with ALIKED keypoints, LightGlue matching and MAGSAC, and adds a bonus for inliers. The bonus weight is chosen on val. On test set v2 it gained +0.9 points Recall@1 (within the margin) and cost +0.46 s per photo, so it isn't switched on (ADR-017). Run it with `make rerank-eval`.
+
 ## 5. Run it
 
 ```bash

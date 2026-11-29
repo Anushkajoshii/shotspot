@@ -20,7 +20,7 @@ STEPS = [
     ("Off-the-shelf DINOv2-small", "dinov2-small"),
     ("+ fine-tuned (Multi-Similarity)", "dinov2-small-ft-ms"),
     ("+ film-look augmentations", "dinov2-small-ft-film"),
-    ("+ keypoint re-ranking", None),
+    ("+ keypoint re-ranking (not shipped, see ADR-017)", "dinov2-small-ft-film-rerank"),
     ("+ int8 quantised", None),
 ]
 
@@ -116,6 +116,9 @@ def build() -> str:
     ]
     for label, r in done:
         lat = r.get("latency", {})
+        if r.get("latency_rerank"):
+            extra = r["latency_rerank"]["per_query_ms_refs_precomputed"]
+            lines.append(f"| {label} | + {extra:.0f} ms on 2 vCPU | (reference keypoints stored) |")
         if lat:
             lines.append(
                 f"| {label} | {lat['latency_p50_ms']:.0f} ms | {lat['latency_p95_ms']:.0f} ms |"
