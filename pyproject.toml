@@ -32,6 +32,10 @@ api = [
     "python-multipart>=0.0.9",
     "onnxruntime>=1.18",
 ]
+# Applying database migrations (make db-migrate).
+db = [
+    "psycopg[binary]>=3.2",
+]
 dev = [
     "pytest>=8.2",
     "ruff==0.17.6",  # keep in step with .pre-commit-config.yaml

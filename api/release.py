@@ -109,6 +109,22 @@ def fetch_bundle(out: Path) -> Path:
     return out
 
 
+def store_secret() -> None:
+    """Send the Supabase service key from .env to Secret Manager over stdin (never printed)."""
+    from dotenv import dotenv_values
+
+    key = dotenv_values(ROOT / ".env").get("SUPABASE_SERVICE_ROLE_KEY") or ""
+    if not key:
+        raise SystemExit("SUPABASE_SERVICE_ROLE_KEY is empty in .env")
+    subprocess.run(
+        ["gcloud", "secrets", "versions", "add", "shotspot-supabase-service-key", "--data-file=-"],
+        input=key.encode(),
+        check=True,
+        capture_output=True,
+    )
+    print("Stored a new version of the Supabase service key in Secret Manager.")
+
+
 def main(argv: Sequence[str] | None = None) -> None:
     from dotenv import load_dotenv
 
@@ -119,11 +135,17 @@ def main(argv: Sequence[str] | None = None) -> None:
     s.add_argument("--bundle", type=Path)
     u = sub.add_parser("upload-bundle")
     u.add_argument("--bundle", type=Path, required=True)
+    sub.add_parser("store-secret")
+    sub.add_parser("project", help="print GCP_PROJECT from .env")
     f = sub.add_parser("fetch-bundle")
     f.add_argument("--out", type=Path, default=ROOT / "build" / "bundle")
     args = parser.parse_args(argv)
     if args.cmd == "stage":
         print("Staged at", stage(args.bundle))
+    elif args.cmd == "store-secret":
+        store_secret()
+    elif args.cmd == "project":
+        print(os.environ.get("GCP_PROJECT", ""))
     elif args.cmd == "upload-bundle":
         upload_bundle(args.bundle)
     else:

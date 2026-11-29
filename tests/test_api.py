@@ -262,3 +262,11 @@ def test_spoofing_forwarded_for_does_not_dodge_the_rate_limit(client):
         for i in range(7)
     ]
     assert codes[5] == 429
+
+
+def test_supabase_key_headers_match_key_type():
+    from api.upload_log import auth_headers
+
+    assert auth_headers("sb_secret_abc") == {"apikey": "sb_secret_abc"}
+    legacy = "eyJhbGciOi.payload.sig"
+    assert auth_headers(legacy) == {"apikey": legacy, "Authorization": f"Bearer {legacy}"}

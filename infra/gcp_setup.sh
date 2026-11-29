@@ -24,6 +24,16 @@ POOL="github"
 PROVIDER="shotspot-repo"
 
 gcloud config set project "$GCP_PROJECT" >/dev/null
+
+# New service accounts take a minute to be visible everywhere in Google Cloud,
+# so permission changes are retried for up to ~2 minutes.
+retry() {
+  for i in 1 2 3 4 5 6 7 8; do
+    if "$@" >/dev/null 2>&1; then return 0; fi
+    sleep 15
+  done
+  "$@"  # last try shows the error
+}
 PROJECT_NUMBER=$(gcloud projects describe "$GCP_PROJECT" --format='value(projectNumber)')
 
 echo "1/6 Turning on the services we use"
@@ -55,19 +65,19 @@ gcloud iam service-accounts describe "$DEPLOY_SA" >/dev/null 2>&1 || \
   gcloud iam service-accounts create shotspot-deployer --display-name "ShotSpot deployer (GitHub Actions)"
 
 echo "4/6 Deployer permissions (only what a deploy needs)"
-gcloud projects add-iam-policy-binding "$GCP_PROJECT" --member "serviceAccount:$DEPLOY_SA" \
+retry gcloud projects add-iam-policy-binding "$GCP_PROJECT" --member "serviceAccount:$DEPLOY_SA" \
   --role roles/run.developer --condition None --quiet >/dev/null
-gcloud artifacts repositories add-iam-policy-binding shotspot --location "$REGION" \
+retry gcloud artifacts repositories add-iam-policy-binding shotspot --location "$REGION" \
   --member "serviceAccount:$DEPLOY_SA" --role roles/artifactregistry.writer --quiet >/dev/null
-gcloud storage buckets add-iam-policy-binding "gs://$BUCKET" \
+retry gcloud storage buckets add-iam-policy-binding "gs://$BUCKET" \
   --member "serviceAccount:$DEPLOY_SA" --role roles/storage.objectViewer --quiet >/dev/null
-gcloud iam service-accounts add-iam-policy-binding "$RUNTIME_SA" \
+retry gcloud iam service-accounts add-iam-policy-binding "$RUNTIME_SA" \
   --member "serviceAccount:$DEPLOY_SA" --role roles/iam.serviceAccountUser --quiet >/dev/null
 
 echo "   Secret for the Supabase service key (value is added separately: make gcp-secrets)"
 gcloud secrets describe shotspot-supabase-service-key >/dev/null 2>&1 || \
   gcloud secrets create shotspot-supabase-service-key --replication-policy automatic >/dev/null
-gcloud secrets add-iam-policy-binding shotspot-supabase-service-key \
+retry gcloud secrets add-iam-policy-binding shotspot-supabase-service-key \
   --member "serviceAccount:$RUNTIME_SA" --role roles/secretmanager.secretAccessor --quiet >/dev/null
 
 echo "5/6 Keyless GitHub access (Workload Identity Federation)"
@@ -80,7 +90,7 @@ gcloud iam workload-identity-pools providers describe "$PROVIDER" --location glo
     --issuer-uri "https://token.actions.githubusercontent.com" \
     --attribute-mapping "google.subject=assertion.sub,attribute.repository=assertion.repository,attribute.ref=assertion.ref" \
     --attribute-condition "assertion.repository == '${REPO}' && assertion.ref == 'refs/heads/main'"
-gcloud iam service-accounts add-iam-policy-binding "$DEPLOY_SA" \
+retry gcloud iam service-accounts add-iam-policy-binding "$DEPLOY_SA" \
   --role roles/iam.workloadIdentityUser --quiet \
   --member "principalSet://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/${POOL}/attribute.repository/${REPO}" >/dev/null
 
@@ -90,7 +100,7 @@ if ! gcloud run services describe shotspot-api --region "$REGION" >/dev/null 2>&
     --service-account "$RUNTIME_SA" --allow-unauthenticated --min-instances 0 --max-instances 1 --quiet >/dev/null
 fi
 # Anyone may call the API (it's a public website's backend); deploys can't change this.
-gcloud run services add-iam-policy-binding shotspot-api --region "$REGION" \
+retry gcloud run services add-iam-policy-binding shotspot-api --region "$REGION" \
   --member allUsers --role roles/run.invoker --quiet >/dev/null
 
 echo "6/6 Budget alert (${BUDGET} a month)"
