@@ -4,9 +4,9 @@
 different zooms, a little rotation and colour change, and occasional blur.
 No horizontal flips: a mirrored building is a different-looking place.
 
-Film-look augmentations (teal-orange grading, letterbox, grain, night) are
-added in a separate milestone (ADR-002) so their effect can be measured on
-its own in the ablation table.
+`film` adds random film-style treatments (ml/film_augment.py, ADR-002):
+colour grades, cinema letterboxes, reel layouts, subtitles, grain, blur and
+JPEG re-compression. Comparing `basic` and `film` runs measures their effect.
 """
 
 from __future__ import annotations
@@ -53,7 +53,18 @@ def none(img: Image.Image, rng: np.random.Generator) -> Image.Image:
     return img
 
 
-AUGMENTS: dict[str, Augment] = {"none": none, "basic": basic}
+FILM_PROBABILITY = 0.6
+
+
+def film(img: Image.Image, rng: np.random.Generator) -> Image.Image:
+    """`basic`, plus a random film-style treatment on 60% of photos (ADR-002)."""
+    from ml.film_augment import film_look
+
+    img = basic(img, rng)
+    return film_look(img, rng) if rng.random() < FILM_PROBABILITY else img
+
+
+AUGMENTS: dict[str, Augment] = {"none": none, "basic": basic, "film": film}
 
 
 def train_tensor(img: Image.Image, augment: Augment, rng: np.random.Generator) -> np.ndarray:

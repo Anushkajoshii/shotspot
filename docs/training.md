@@ -25,7 +25,20 @@ After every epoch, Recall@1 is measured on **val** places (never trained on), an
 | `--unfreeze-blocks` | 4 | How many of the 12 layers are trained |
 | `--lr` / `--head-lr` | 2e-5 / 1e-3 | Learning rates for the model and the ArcFace weights |
 | `--loss` | `ms` | `ms` (Multi-Similarity + mining) or `arcface` |
-| `--augment` | `basic` | Random crops, slight rotation, colour and blur. No mirroring, since a mirrored building looks like a different place |
+| `--augment` | `basic` | `basic`: random crops, slight rotation, colour and blur (no mirroring, since a mirrored building looks like a different place). `film`: the same, plus a random film-style treatment on 60% of photos (below) |
+
+## Film-look augmentations (`--augment film`, ADR-002)
+
+People upload film frames and reel screenshots, not tourist photos. So while training, 60% of photos get a random mix of:
+
+| Effect | Variations |
+|---|---|
+| Colour grade | teal-orange (random strength and tint), bleach bypass, warm vintage, cool night |
+| Frame | cinema letterbox at 1.85, 2.0, 2.35, 2.39 or 2.76, or a vertical 9:16 reel with blurred fill |
+| Overlays | subtitle-like white strokes near the bottom |
+| Texture | film grain, vignette, soft or motion blur, JPEG re-compression |
+
+This code (`ml/film_augment.py`) is kept separate from the fixed "simulated film look" used for testing (`evals/film_look.py`), and covers many more kinds of change, so the model can't just learn the test. Real film frames remain the final proof.
 
 ## On a laptop (Apple GPU or CPU)
 
