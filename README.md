@@ -118,12 +118,16 @@ Results are measured on a **place-held-out** test set: no place in the test set 
 | + keypoint re-ranking (not shipped, see ADR-017) | 36.4% (32 to 41) | 49.9% (45 to 55) | 30.4% (26 to 35) | 44.5% (40 to 49) |
 | + int8 quantised | coming | | | |
 
-| Step | Unknown places caught | Wrong but confident |
-|---|---|---|
-| Off-the-shelf DINOv2-small | 42.8% | 71.3% |
-| + film-look augmentations | **70.1%** | **57.5%** |
+**Saying "not a known spot" (calibrated so answers are right at least 80% of the time):**
+
+| Step | Right answers (test) | Known photos answered correctly | Unknown caught | Calibration error |
+|---|---|---|---|---|
+| Off-the-shelf DINOv2-small | 82.3% | 18.3% | 95.5% | 0.034 |
+| + fine-tuned (Multi-Similarity) | 74.8% | 20.0% | 92.5% | 0.038 |
+| + film-look augmentations | 80.2% | 21.6% | 94.5% | 0.046 |
 
 **What the numbers say:**
+- **Calibration (milestone 18) made answers trustworthy.** Before, 57.5% of answers were wrong. Now three search signals become a probability, calibrated on val, and ShotSpot answers only when it should be right at least 80% of the time. On test, 80.2% of answers are right, 94.5% of unknown places get "not a known spot", and the calibration error is just 0.046. The trade-off is that it answers about a quarter of known-place photos (see [ADR-018](docs/adr/0018-calibrated-not-a-known-spot.md)).
 - **Recall improves modestly.** Recall@5 on site photos rose 6 points (44% → 50%), and its confidence intervals barely overlap. The Recall@1 gain (+3.5) is within the intervals, so it's not certain yet.
 - **"Not a known spot" got much safer.** It now catches 70% of unknown places (up from 43%), and confident wrong answers fell from 71% to 58%. The trade-off is that it answers fewer known photos; calibration (milestone 18) targets that balance.
 - **A correction.** On the smaller v1 test set (123 photos), film-look Recall@1 seemed to rise from 31.7% to 39.0%. On v2 (431 photos) it's flat (28% → 28.5%), so that gain was mostly chance. The film-frame gap is still open; real film frames and keypoint re-ranking are next.
@@ -200,7 +204,7 @@ shotspot/
 | 2 | Baseline model, FAISS index, test set v1, MLflow | ✅ Done |
 | 3 | Model API and deployment | ✅ Done |
 | 4 | Web app: upload, result card, map, English + Hindi (done); sign-in next | 🚧 In progress |
-| 5 | Fine-tuning ✅, film-look augmentations ✅, re-ranking ✅ (measured, not shipped), int8, eval gate | 🚧 In progress |
+| 5 | Fine-tuning ✅, film-look augmentations ✅, re-ranking ✅ (measured, not shipped), calibration ✅, int8, eval gate | 🚧 In progress |
 | 6 | Explore, home feed, weekly pipeline, Ask | 📋 |
 | 7 | Add-a-spot, review queue, feedback loop | 📋 |
 | 8 | Near Me, camera view, Wrapped | 📋 |

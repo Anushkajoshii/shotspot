@@ -10,3 +10,6 @@ If the confidence is below a calibrated threshold, ShotSpot says **"not a known 
 - **Trust.** A confident wrong answer is worse than "I don't know".
 
 The threshold is chosen on a validation set that includes photos of places not in the database. We report how often "not a known spot" is correct, and how often the model is wrong but confident.
+
+## Update (milestone 18)
+The threshold is now a calibrated probability, chosen on val for 80% right answers. On test: 80.2% of answers right, 94.5% of unknown places refused. See ADR-018.

@@ -5,7 +5,9 @@
    are searched (ADR-005). If none of them match well, we fall back to
    searching everywhere.
 3. Places are ranked by their best-matching reference photo.
-4. Below the calibrated threshold, the answer is "not a known spot"
+4. The search signals become a calibrated probability that the answer is
+       right (ml/calibrate.py); below the threshold chosen on val, the answer
+       is "not a known spot"
    (ADR-004). We never guess where an unknown photo was taken.
 """
 
@@ -23,10 +25,13 @@ from PIL import Image
 
 from ml import preprocess
 from ml.bundle import BUNDLE_FILES, sha256
+from ml.calibrate import Calibrator
+from ml.calibrate import features as cal_features
 from ml.index import Index, PlaceHit
 
 Embedder = Callable[[list[Image.Image]], np.ndarray]
 N_ALTERNATIVES = 3
+MAX_CONFIDENCE = 0.99
 
 
 class BundleError(RuntimeError):
@@ -85,11 +90,15 @@ class Recogniser:
         threshold: float,
         version: str,
         gps_radius_m: float = 2000.0,
+        calibrator: Calibrator | None = None,
     ):
         self.embed = embed
         self.index = index
         self.catalog = catalog
-        self.threshold = threshold
+        # With a calibrator, "confidence" is the probability the answer is right and
+        # the threshold is the calibrator's; otherwise raw similarity and threshold.
+        self.calibrator = calibrator
+        self.threshold = calibrator.threshold if calibrator else threshold
         self.version = version
         self.gps_radius_m = gps_radius_m
         keys = [k for k in catalog if k in set(index.place_keys)]
@@ -111,7 +120,21 @@ class Recogniser:
             threshold=float(manifest["abstain_threshold"]),
             version=manifest["version"],
             gps_radius_m=gps_radius_m,
+            calibrator=(
+                Calibrator.from_dict(manifest["calibration"])
+                if manifest.get("calibration")
+                else None
+            ),
         )
+
+    def confidence(self, hits: list[PlaceHit]) -> float:
+        """Probability the top answer is right (calibrated), or raw similarity."""
+        if not hits:
+            return 0.0
+        if self.calibrator:
+            # Never claim certainty: calibration wasn't fitted on cases that extreme.
+            return min(MAX_CONFIDENCE, float(self.calibrator.proba(cal_features(hits))[0]))
+        return hits[0].score
 
     def places_near(self, lat: float, lon: float) -> set[str]:
         """Indexed places within the GPS radius (haversine, vectorised)."""
@@ -140,17 +163,18 @@ class Recogniser:
             nearby = self.places_near(lat, lon)
             if nearby:
                 hits = self.index.search(vec, allowed_places=nearby)[0]
-                used_gps = bool(hits) and hits[0].score >= self.threshold
+                used_gps = bool(hits) and self.confidence(hits) >= self.threshold
         if not used_gps:
             hits = self.index.search(vec)[0]  # no GPS, or nothing nearby matched well
         t2 = time.perf_counter()
 
         top = hits[0] if hits else None
-        matched = top is not None and top.score >= self.threshold
+        conf = self.confidence(hits)
+        matched = top is not None and conf >= self.threshold
         return Recognition(
             status="match" if matched else "not_known",
             place_key=top.place_key if matched else None,
-            score=top.score if top else 0.0,
+            score=conf,
             alternatives=hits[1 : 1 + N_ALTERNATIVES] if matched else [],
             used_gps=used_gps,
             timings_ms={"embed": 1000 * (t1 - t0), "search": 1000 * (t2 - t1)},

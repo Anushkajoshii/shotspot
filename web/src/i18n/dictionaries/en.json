@@ -3,7 +3,12 @@
     "title": "ShotSpot: where was this scene shot?",
     "description": "Upload a photo, reel screenshot or film frame and find the real place, plus every film, series and music video shot there."
   },
-  "nav": { "home": "Find a spot", "privacy": "Privacy", "github": "Source code", "language": "Language" },
+  "nav": {
+    "home": "Find a spot",
+    "privacy": "Privacy",
+    "github": "Source code",
+    "language": "Language"
+  },
   "hero": {
     "eyebrow": "Mumbai · Jaipur · Goa · Los Angeles · Seoul",
     "title": "Where was this scene shot?",
@@ -24,7 +29,7 @@
   },
   "result": {
     "found": "We think this is",
-    "confidence": "Match",
+    "confidence": "Confidence",
     "strong": "Strong match",
     "good": "Good match",
     "possible": "Possible match",
@@ -60,7 +65,12 @@
     "server": "Something went wrong on our side. Please try again in a moment.",
     "unsupported": "Your browser couldn't open that file. Try a JPEG or PNG."
   },
-  "types": { "film": "Film", "series": "Series", "music_video": "Music video", "youtube": "YouTube" },
+  "types": {
+    "film": "Film",
+    "series": "Series",
+    "music_video": "Music video",
+    "youtube": "YouTube"
+  },
   "privacy": {
     "title": "Privacy",
     "updated": "Last updated 29 November 2026",

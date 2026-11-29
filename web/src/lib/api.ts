@@ -39,7 +39,7 @@ export interface RecogniseResult {
   model_version: string;
   place: Place | null;
   confidence: number;
-  alternatives: { place: Place; confidence: number }[];
+  alternatives: { place: Place; similarity: number }[];
   productions: Production[];
   productions_total: number;
   used_gps: boolean;
@@ -99,9 +99,9 @@ export async function recognise(
   return (await res.json()) as RecogniseResult;
 }
 
-/** How we describe a similarity score to people. */
-export function confidenceLabel(score: number): "strong" | "good" | "possible" {
-  if (score >= 0.88) return "strong";
-  if (score >= 0.8) return "good";
+/** How we describe the calibrated probability that the answer is right. */
+export function confidenceLabel(probability: number): "strong" | "good" | "possible" {
+  if (probability >= 0.85) return "strong";
+  if (probability >= 0.65) return "good";
   return "possible";
 }

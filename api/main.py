@@ -75,7 +75,7 @@ class PlaceOut(BaseModel):
 
 class Alternative(BaseModel):
     place: PlaceOut
-    confidence: float
+    similarity: float = Field(description="Cosine similarity of this place's best photo")
 
 
 class RecogniseOut(BaseModel):
@@ -83,7 +83,9 @@ class RecogniseOut(BaseModel):
     upload_id: str
     model_version: str
     place: PlaceOut | None = None
-    confidence: float = Field(description="Similarity of the best match, 0 to 1")
+    confidence: float = Field(
+        description="Probability the answer is right (calibrated on val), 0 to 1"
+    )
     alternatives: list[Alternative] = []
     productions: list[ProductionOut] = []
     productions_total: int = 0
@@ -294,7 +296,7 @@ def create_app(
             out.productions = [ProductionOut(**p) for p in entry.get("productions", [])]
             out.productions_total = entry.get("productions_total", 0)
             out.alternatives = [
-                Alternative(place=place_out(r, h.place_key), confidence=round(h.score, 4))
+                Alternative(place=place_out(r, h.place_key), similarity=round(h.score, 4))
                 for h in result.alternatives
                 if h.place_key in r.catalog
             ]
