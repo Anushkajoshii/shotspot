@@ -13,6 +13,16 @@ updates:
     groups:
       web-minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # Major versions that need a deliberate upgrade, not an automatic PR:
+      - dependency-name: "@types/node"   # must match the Node we run (22 LTS)
+        update-types: ["version-update:semver-major"]
+      - dependency-name: typescript      # Next.js 16 supports TypeScript 5
+        update-types: ["version-update:semver-major"]
+      - dependency-name: eslint          # Next's lint plugins support ESLint 9
+        update-types: ["version-update:semver-major"]
+      - dependency-name: jsdom           # test-only; newer majors need Node >= 22.12
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }
