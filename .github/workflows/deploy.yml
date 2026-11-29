@@ -78,11 +78,16 @@ jobs:
       - name: Deploy to Cloud Run
         if: steps.ready.outputs.ok == 'true'
         run: |
-          EXTRA=()
+          # All settings go in ONE --set-env-vars (gcloud allows only one env flag).
+          # "^;^" makes ";" the separator, so values may contain commas
+          # (SHOTSPOT_ALLOWED_ORIGINS lists several websites).
+          ENVS="^;^SHOTSPOT_PROXY_HOPS=1;SHOTSPOT_MODEL_THREADS=2"
+          ENVS="$ENVS;SHOTSPOT_ALLOWED_ORIGINS=${{ vars.SHOTSPOT_ALLOWED_ORIGINS || 'http://localhost:3000' }}"
+          SECRETS=()
           if [ -n "${{ vars.SUPABASE_URL }}" ]; then
+            ENVS="$ENVS;SUPABASE_URL=${{ vars.SUPABASE_URL }}"
             # The service key comes from Secret Manager; it never appears here or in logs.
-            EXTRA+=(--update-env-vars "SUPABASE_URL=${{ vars.SUPABASE_URL }}")
-            EXTRA+=(--set-secrets "SUPABASE_SERVICE_ROLE_KEY=shotspot-supabase-service-key:latest")
+            SECRETS=(--set-secrets "SUPABASE_SERVICE_ROLE_KEY=shotspot-supabase-service-key:latest")
           fi
           gcloud run deploy "$SERVICE" \
             --image "${{ steps.image.outputs.image }}" \
@@ -91,8 +96,8 @@ jobs:
             --port 7860 --cpu 2 --memory 2Gi --cpu-boost \
             --concurrency 4 --timeout 30 \
             --min-instances 0 --max-instances 3 \
-            --set-env-vars "SHOTSPOT_PROXY_HOPS=1,SHOTSPOT_ALLOWED_ORIGINS=${{ vars.SHOTSPOT_ALLOWED_ORIGINS || 'http://localhost:3000' }}" \
-            "${EXTRA[@]}" \
+            --set-env-vars "$ENVS" \
+            "${SECRETS[@]}" \
             --quiet
 
       - name: Check it's healthy and serving the right model
