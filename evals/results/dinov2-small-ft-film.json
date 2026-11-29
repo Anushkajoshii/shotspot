@@ -1,0 +1,42 @@
+{
+  "model": "dinov2-small-ft-film",
+  "index_version": "dinov2-small-ft-film-20261129",
+  "places_indexed": 778,
+  "photos_indexed": 6165,
+  "test_site": {
+    "n": 324,
+    "n_known": 123,
+    "n_unknown": 201,
+    "recall@1": 0.3902439024390244,
+    "recall@5": 0.4959349593495935,
+    "map@5": 0.4253387533875339,
+    "median_km_error": 3.1666793439245096
+  },
+  "test_film_look": {
+    "n": 123,
+    "n_known": 123,
+    "n_unknown": 0,
+    "recall@1": 0.3902439024390244,
+    "recall@5": 0.5040650406504065,
+    "map@5": 0.4280487804878049,
+    "median_km_error": 4.153224606096361
+  },
+  "test_film": {
+    "n": 0
+  },
+  "val_threshold": 0.6966341137886047,
+  "abstain": {
+    "threshold": 0.6966341137886047,
+    "abstain_precision": 0.9644670050761421,
+    "unknown_caught": 0.7064676616915423,
+    "wrong_but_confident": 0.6771653543307087,
+    "known_answered": 0.5528455284552846,
+    "auroc_known_vs_unknown": 0.6226995105771953
+  },
+  "latency": {
+    "latency_p50_ms": 39.095917010854464,
+    "latency_p95_ms": 59.41554099263158,
+    "latency_device": "cpu",
+    "latency_threads": 8
+  }
+}

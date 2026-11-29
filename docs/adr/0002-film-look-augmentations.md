@@ -1,6 +1,6 @@
 # ADR-002: Film-look augmentations
 
-**Status:** Accepted · **Date:** 2026-11-28
+**Status:** Accepted, implemented in `ml/film_augment.py` (milestone 15) · **Date:** 2026-11-28
 
 ## The problem
 Our reference photos are tourist snaps from Wikimedia Commons. User uploads are often film frames: colour-graded, letterboxed, lit for drama, shot at night. A model trained only on snaps does worse on frames.
