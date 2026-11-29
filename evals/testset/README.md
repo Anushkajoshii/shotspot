@@ -9,10 +9,12 @@
 | `kind` | `site` (Commons photo), `film` (a frame you captured) or `unknown` (a place not in the database) |
 | `file` | Where the image is. Commons photos point at `data/raw/photos/`, film frames at `evals/testset/images/` |
 
-## Test set v1
+## Test set v2 (632 images)
 Made automatically by `make eval`, from places held out of training:
-- one Commons photo per test place (`site`);
-- the photos of the test half of the "unknown" places (`unknown`).
+- up to 4 Commons photos per test place, never more than half its photos (`site`): 431 photos of 125 places;
+- the photos of the test half of the "unknown" places (`unknown`): 201 photos.
+
+v1 used one photo per place (326 images). More photos per place makes the numbers steadier: the confidence intervals in the report are about half as wide.
 
 ## Simulated film look
 `make eval` also tests the same site photos with a fixed film treatment (see `evals/film_look.py`). That column is a stand-in until there are enough real frames.

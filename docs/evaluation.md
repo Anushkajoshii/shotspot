@@ -15,7 +15,9 @@ If photos of the Gateway of India were in both training and test, the model coul
 
 Each place's split comes from a hash of its ID, so it's random but always the same, and adding new places never moves old ones.
 
-For val and test places, one photo becomes the **query** and the rest go into the index as the **gallery**, so the right answer is findable. The model has still never been trained on these places.
+For val and test places, up to 4 photos per place (never more than half) become **queries**, and the rest go into the index as the **gallery**, so the right answer is always findable. The model has still never been trained on these places.
+
+**Test set v2:** 431 photos of 125 held-out places, plus 201 photos of places not in the database: **632 images** in total. v1 had one photo per place, 326 images.
 
 ## 2. Close the sneaky leaks
 
@@ -38,6 +40,8 @@ For val and test places, one photo becomes the **query** and the rest go into th
 | **Wrong but confident** | Share of answers that were given confidently but were wrong. The number we most want low |
 | **AUROC** | How well the confidence score separates known from unknown places (1.0 is perfect, 0.5 is a coin flip) |
 | **p50 / p95 latency** | Time to load, embed and search one photo on a CPU, like the free server |
+| **95% confidence interval** | The range the number could reasonably fall in by chance, given the test-set size (bootstrap: the test photos are resampled 2,000 times). If two models' intervals overlap a lot, their difference may not be real |
+| **Recall@1 by city** | The same metric for Mumbai, Jaipur, Goa, Los Angeles and Seoul separately, because ShotSpot is India-first |
 
 Results have three columns:
 
@@ -60,7 +64,8 @@ The index returns the 50 nearest reference photos. Each place is scored by its *
 ## 5. Run it
 
 ```bash
-make baseline        # splits -> embed -> index -> eval
+make baseline                     # splits -> embed -> index -> eval
+uv run python -m evals.ablations  # the ablation report: evals/results/ablation.md
 ```
 
 Results are saved to `evals/results/<model>.json` and `.md`, and logged to MLflow (DagsHub when `MLFLOW_TRACKING_URI` is set, otherwise a local `mlruns/` folder).
