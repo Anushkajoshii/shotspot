@@ -155,12 +155,24 @@ def score(index: Index, queries: list[Query], places: dict[str, dict]) -> dict:
         t, p = places.get(q.place_key), places.get(h[0].place_key) if h else None
         if t and p:
             dist.append(M.haversine_km(t["lat"], t["lon"], p["lat"], p["lon"]))
+    hits1 = [float(t in r[:1]) for t, r in zip(truths, rankings, strict=True)]
+    hits5 = [float(t in r[:5]) for t, r in zip(truths, rankings, strict=True)]
+    by_city: dict[str, list[float]] = {}
+    for (q, _), h in zip(known, hits1, strict=True):
+        city = places.get(q.place_key, {}).get("city", "Unknown")
+        by_city.setdefault(city, []).append(h)
     return {
         "n": len(queries),
         "n_known": len(known),
+        "n_places": len({q.place_key for q, _ in known}),
         "n_unknown": len(unknown),
         "recall@1": M.recall_at_k(truths, rankings, 1),
+        "recall@1_ci95": M.bootstrap_ci(hits1),
         "recall@5": M.recall_at_k(truths, rankings, 5),
+        "recall@5_ci95": M.bootstrap_ci(hits5),
+        "recall@1_by_city": {
+            c: {"n": len(v), "recall@1": sum(v) / len(v)} for c, v in sorted(by_city.items())
+        },
         "map@5": M.map_at_k(truths, rankings, 5),
         "median_km_error": M.median(dist),
         "_known_scores": [h[0].score if h else 0.0 for _, h in known],
@@ -247,8 +259,13 @@ def to_markdown(r: dict) -> str:
     a, lat = r["abstain"], r.get("latency", {})
     cols = [s, fl, fm]
 
+    def cell(c, key, pct):
+        val = f(c.get(key), pct)
+        ci = c.get(f"{key}_ci95")
+        return f"{val} ({100 * ci[0]:.0f} to {100 * ci[1]:.0f})" if ci and val != "-" else val
+
     def row(label, key, pct=True):
-        return f"| {label} | " + " | ".join(f(c.get(key), pct) for c in cols) + " |"
+        return f"| {label} | " + " | ".join(cell(c, key, pct) for c in cols) + " |"
 
     lines = [
         f"## {r['model']} · index {r['index_version']}",
@@ -265,6 +282,15 @@ def to_markdown(r: dict) -> str:
         row("Recall@5", "recall@5"),
         row("mAP@5", "map@5"),
         row("Median distance error (km)", "median_km_error", pct=False),
+        "",
+        "Brackets: 95% confidence interval (bootstrap over test photos).",
+        "",
+        "| City | Test photos | Recall@1 · site |",
+        "|---|---|---|",
+        *[
+            f"| {c} | {v['n']} | {f(v['recall@1'])} |"
+            for c, v in s.get("recall@1_by_city", {}).items()
+        ],
         "",
         f"**Not a known spot** (threshold {a['threshold']:.3f}, chosen on val):",
         f"abstain precision {f(a['abstain_precision'])}, "

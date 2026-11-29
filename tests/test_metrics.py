@@ -38,3 +38,13 @@ def test_pick_threshold_separates_clean_scores():
 def test_auroc():
     assert M.auroc([0.9, 0.8], [0.1, 0.2]) == 1.0
     assert M.auroc([0.5], [0.5]) == 0.5
+
+
+def test_bootstrap_ci_brackets_the_mean_and_narrows_with_more_data():
+    small = [1, 0] * 20  # 40 photos, mean 0.5
+    big = [1, 0] * 500  # 1000 photos, mean 0.5
+    lo_s, hi_s = M.bootstrap_ci(small)
+    lo_b, hi_b = M.bootstrap_ci(big)
+    assert lo_s < 0.5 < hi_s and lo_b < 0.5 < hi_b
+    assert (hi_b - lo_b) < (hi_s - lo_s)
+    assert M.bootstrap_ci([1, 1, 1]) == (1.0, 1.0)

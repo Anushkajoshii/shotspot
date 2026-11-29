@@ -1,41 +1,103 @@
 {
   "model": "dinov2-small",
-  "index_version": "dinov2-small-20261128",
+  "index_version": "dinov2-small-20261129",
   "places_indexed": 778,
-  "photos_indexed": 6165,
+  "photos_indexed": 5562,
   "test_site": {
-    "n": 324,
-    "n_known": 123,
+    "n": 632,
+    "n_known": 431,
+    "n_places": 125,
     "n_unknown": 201,
-    "recall@1": 0.35772357723577236,
-    "recall@5": 0.4715447154471545,
-    "map@5": 0.39268292682926825,
-    "median_km_error": 4.884616698652536
+    "recall@1": 0.32018561484918795,
+    "recall@1_ci95": [
+      0.27610208816705334,
+      0.36432714617169343
+    ],
+    "recall@5": 0.4385150812064965,
+    "recall@5_ci95": [
+      0.3874709976798144,
+      0.48491879350348027
+    ],
+    "recall@1_by_city": {
+      "Goa": {
+        "n": 10,
+        "recall@1": 0.0
+      },
+      "Jaipur": {
+        "n": 12,
+        "recall@1": 0.8333333333333334
+      },
+      "Los Angeles": {
+        "n": 143,
+        "recall@1": 0.3146853146853147
+      },
+      "Mumbai": {
+        "n": 63,
+        "recall@1": 0.5714285714285714
+      },
+      "Seoul": {
+        "n": 203,
+        "recall@1": 0.2315270935960591
+      }
+    },
+    "map@5": 0.3635344160866203,
+    "median_km_error": 7.186252316812561
   },
   "test_film_look": {
-    "n": 123,
-    "n_known": 123,
+    "n": 431,
+    "n_known": 431,
+    "n_places": 125,
     "n_unknown": 0,
-    "recall@1": 0.3170731707317073,
-    "recall@5": 0.45528455284552843,
-    "map@5": 0.3722222222222223,
-    "median_km_error": 11.367022111366111
+    "recall@1": 0.28074245939675174,
+    "recall@1_ci95": [
+      0.23892111368909524,
+      0.3248259860788863
+    ],
+    "recall@5": 0.4013921113689095,
+    "recall@5_ci95": [
+      0.35498839907192575,
+      0.4478538283062642
+    ],
+    "recall@1_by_city": {
+      "Goa": {
+        "n": 10,
+        "recall@1": 0.0
+      },
+      "Jaipur": {
+        "n": 12,
+        "recall@1": 0.6666666666666666
+      },
+      "Los Angeles": {
+        "n": 143,
+        "recall@1": 0.27972027972027974
+      },
+      "Mumbai": {
+        "n": 63,
+        "recall@1": 0.49206349206349204
+      },
+      "Seoul": {
+        "n": 203,
+        "recall@1": 0.20689655172413793
+      }
+    },
+    "map@5": 0.32362722351121415,
+    "median_km_error": 12.073113280468078
   },
   "test_film": {
     "n": 0
   },
-  "val_threshold": 0.7107341885566711,
+  "val_threshold": 0.634461522102356,
   "abstain": {
-    "threshold": 0.7107341885566711,
-    "abstain_precision": 0.9642857142857143,
-    "unknown_caught": 0.6169154228855721,
-    "wrong_but_confident": 0.7564102564102564,
-    "known_answered": 0.6422764227642277,
-    "auroc_known_vs_unknown": 0.6533996683250415
+    "threshold": 0.634461522102356,
+    "abstain_precision": 0.934010152284264,
+    "unknown_caught": 0.42786069651741293,
+    "wrong_but_confident": 0.7126436781609196,
+    "known_answered": 0.7424593967517401,
+    "auroc_known_vs_unknown": 0.6256882640163451
   },
   "latency": {
-    "latency_p50_ms": 74.41858399943158,
-    "latency_p95_ms": 159.63391600053,
+    "latency_p50_ms": 39.4090830013738,
+    "latency_p95_ms": 57.09175000083633,
     "latency_device": "cpu",
     "latency_threads": 8
   }

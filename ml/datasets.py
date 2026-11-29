@@ -8,8 +8,9 @@ training.** So we split places, not photos:
     test    (15%)  for the final numbers
     unknown  (5%)  never indexed: the model should answer "not a known spot"
 
-For val and test places, one photo per place becomes the query and the rest
-go into the index (the "gallery"), so the right answer is findable.
+For val and test places, up to 4 photos per place (never more than half)
+become queries and the rest go into the index (the "gallery"), so the right
+answer is always findable.
 
 Two more leaks are closed:
   * A Commons photo filed under two places is dropped (we can't know which
@@ -96,7 +97,7 @@ def hamming(a: int, b: int) -> int:
 
 def make_splits(
     photos: Iterable[dict],
-    queries_per_place: int = 1,
+    queries_per_place: int = 4,
     hasher: Callable[[Path], int] | None = dhash,
     root: Path = ROOT,
 ) -> list[Row]:
@@ -134,7 +135,9 @@ def make_splits(
             continue
         # val / test: pick queries deterministically, the rest is gallery
         ordered = sorted(items, key=lambda p: stable_fraction(str(p["commons_id"])))
-        n_query = min(queries_per_place, len(ordered) - 1)
+        # Up to `queries_per_place` queries, but never more than half the photos,
+        # so every val/test place keeps at least half its photos as references.
+        n_query = max(1, min(queries_per_place, len(ordered) // 2))
         queries, gallery = ordered[:n_query], ordered[n_query:]
         if hasher is not None:
             queries, gallery = _move_near_duplicates(queries, gallery, hasher, root)
@@ -204,7 +207,7 @@ def summary(rows: Sequence[Row]) -> dict[str, dict[str, int]]:
 def main(argv: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--photos", type=Path, default=PROCESSED_DIR / "photos.jsonl")
-    parser.add_argument("--queries-per-place", type=int, default=1)
+    parser.add_argument("--queries-per-place", type=int, default=4)
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     rows = make_splits(read_jsonl(args.photos), args.queries_per_place)

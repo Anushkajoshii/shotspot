@@ -13,3 +13,11 @@ It is cheap, needs no extra data, and targets the exact gap we care about. It is
 
 ## What it costs us
 Too much augmentation can hurt plain photos. The ablation table will show if that happens.
+
+## Result (milestones 15–16)
+On test set v2 (431 photos of 125 held-out places), training with film-look augmentations gave:
+- **Site photos:** Recall@5 44% → 50%, and Recall@1 32% → 35.5% (the Recall@1 change is within the confidence interval).
+- **"Not a known spot":** unknown places caught 43% → 70%, and confident wrong answers 71% → 58%.
+- **Simulated film look:** Recall@1 was flat (28% → 28.5%), while Recall@5 rose 40% → 44.5%. An earlier, larger film-look gain seen on the 123-photo v1 test set didn't hold up on v2.
+
+So the augmentations help, mostly with recall in the top 5 and with safety. The film-frame gap needs real film frames to measure, and keypoint verification to close.

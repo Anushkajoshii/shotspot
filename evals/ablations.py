@@ -1,7 +1,7 @@
-"""Build the ablation table from saved evaluation results.
+"""Build the ablation report from saved evaluation results.
 
-Each row is one step of the pipeline. The numbers are read from
-evals/results/<model>.json, so the table can't drift from the real results.
+Each row is one step of the pipeline. Every number is read from
+evals/results/<model>.json, so the report can't drift from the real results.
 
 Run it:  uv run python -m evals.ablations
 Output:  evals/results/ablation.md
@@ -29,35 +29,98 @@ def pct(x) -> str:
     return "-" if x is None or x != x else f"{100 * x:.1f}%"
 
 
-def row(label: str, stem: str | None) -> str:
-    path = RESULTS / f"{stem}.json" if stem else None
-    if not path or not path.exists():
-        return f"| {label} | coming | | | | |"
-    r = json.loads(path.read_text())
-    s, f, a = r["test_site"], r.get("test_film_look", {}), r["abstain"]
-    return (
-        f"| {label} | {pct(s.get('recall@1'))} | {pct(s.get('recall@5'))} | "
-        f"{pct(f.get('recall@1'))} | {pct(f.get('recall@5'))} | {pct(a.get('abstain_precision'))} |"
-    )
+def with_ci(block: dict, key: str) -> str:
+    ci = block.get(f"{key}_ci95")
+    val = pct(block.get(key))
+    return f"{val} ({100 * ci[0]:.0f} to {100 * ci[1]:.0f})" if ci and val != "-" else val
+
+
+def load(stem: str | None) -> dict | None:
+    if not stem:
+        return None
+    path = RESULTS / f"{stem}.json"
+    return json.loads(path.read_text()) if path.exists() else None
 
 
 def build() -> str:
-    first = next(
-        (RESULTS / f"{s}.json" for _, s in STEPS if s and (RESULTS / f"{s}.json").exists()), None
-    )
-    n = json.loads(first.read_text())["test_site"].get("n_known", "?") if first else "?"
+    results = [(label, load(stem)) for label, stem in STEPS]
+    done = [(label, r) for label, r in results if r]
+    first = done[0][1] if done else {}
+    site_n = first.get("test_site", {}).get("n_known", "?")
+    unknown_n = first.get("test_site", {}).get("n_unknown", "?")
+
     lines = [
-        "# Ablation",
+        "# Ablation report",
         "",
-        f"Held-out test set: {n} site photos of places the model never trained on. "
-        '"Film look" is the same photos with a fixed simulated film treatment.',
+        f"**Test set v2:** {site_n} photos of {first.get('test_site', {}).get('n_places', 125)} "
+        f"held-out places (never used in training or for choosing settings), plus {unknown_n} "
+        "photos of places not in the database. **Film look** is the same photos with a fixed "
+        "simulated film treatment. Brackets show 95% confidence intervals (bootstrap over test "
+        "photos): when two intervals overlap a lot, the difference may be chance.",
         "",
-        "| Step | Recall@1 · site | Recall@5 · site | Recall@1 · film look "
-        "| Recall@5 · film look | Abstain precision |",
-        "|---|---|---|---|---|---|",
-        *[row(label, stem) for label, stem in STEPS],
+        "## Recognising known places",
         "",
+        "| Step | Recall@1 · site | Recall@5 · site "
+        "| Recall@1 · film look | Recall@5 · film look |",
+        "|---|---|---|---|---|",
     ]
+    for label, r in results:
+        if not r:
+            lines.append(f"| {label} | coming | | | |")
+            continue
+        s, f = r["test_site"], r.get("test_film_look", {})
+        lines.append(
+            f"| {label} | {with_ci(s, 'recall@1')} | {with_ci(s, 'recall@5')} | "
+            f"{with_ci(f, 'recall@1')} | {with_ci(f, 'recall@5')} |"
+        )
+
+    lines += [
+        "",
+        '## Saying "not a known spot"',
+        "",
+        "| Step | Unknown places caught | Wrong but confident | Known photos answered | AUROC |",
+        "|---|---|---|---|---|",
+    ]
+    for label, r in done:
+        a = r["abstain"]
+        lines.append(
+            f"| {label} | {pct(a['unknown_caught'])} | {pct(a['wrong_but_confident'])} | "
+            f"{pct(a['known_answered'])} | {a['auroc_known_vs_unknown']:.2f} |"
+        )
+
+    cities = sorted({c for _, r in done for c in r["test_site"].get("recall@1_by_city", {})})
+    if cities:
+        lines += [
+            "",
+            "## Recall@1 by city (site photos)",
+            "",
+            "| Step | " + " | ".join(cities) + " |",
+            "|---|" + "---|" * len(cities),
+        ]
+        for label, r in done:
+            by = r["test_site"].get("recall@1_by_city", {})
+            lines.append(
+                f"| {label} | "
+                + " | ".join(
+                    f"{pct(by[c]['recall@1'])} (n={by[c]['n']})" if c in by else "-" for c in cities
+                )
+                + " |"
+            )
+
+    lines += [
+        "",
+        "## Latency (load + embed + search, one photo at a time, CPU)",
+        "",
+        "| Step | p50 | p95 |",
+        "|---|---|---|",
+    ]
+    for label, r in done:
+        lat = r.get("latency", {})
+        if lat:
+            lines.append(
+                f"| {label} | {lat['latency_p50_ms']:.0f} ms | {lat['latency_p95_ms']:.0f} ms |"
+            )
+    lines.append("")
     return "\n".join(lines)
 
 

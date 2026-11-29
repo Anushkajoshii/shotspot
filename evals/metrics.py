@@ -116,3 +116,23 @@ def pick_threshold(correct_scores: Sequence[float], reject_scores: Sequence[floa
         if acc > best_acc:
             best_t, best_acc = t, acc
     return float(best_t)
+
+
+def bootstrap_ci(
+    values: Sequence[float], n_resamples: int = 2000, level: float = 0.95, seed: int = 0
+) -> tuple[float, float]:
+    """Confidence interval for a mean (e.g. Recall@1 = mean of 0/1 hits).
+
+    Resamples the test photos with replacement many times and reads off the
+    middle `level` share of the results: how much the number could move by
+    chance with a test set of this size.
+    """
+    import numpy as np
+
+    vals = np.asarray(values, dtype=float)
+    if len(vals) == 0:
+        return (float("nan"), float("nan"))
+    rng = np.random.default_rng(seed)
+    means = vals[rng.integers(0, len(vals), (n_resamples, len(vals)))].mean(axis=1)
+    lo, hi = np.quantile(means, [(1 - level) / 2, 1 - (1 - level) / 2])
+    return (float(lo), float(hi))
