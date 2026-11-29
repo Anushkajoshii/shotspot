@@ -37,10 +37,8 @@ format: ## Fix code style
 	uv run ruff check --fix .
 	uv run ruff format .
 
-db-migrate: ## Apply SQL migrations to Supabase (needs SUPABASE_DB_URL)
-	@set -a; [ -f .env ] && . ./.env; set +a; \
-	test -n "$$SUPABASE_DB_URL" || { echo "Set SUPABASE_DB_URL in .env first"; exit 1; }; \
-	for f in db/migrations/*.sql; do echo "-> $$f"; psql "$$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f $$f || exit 1; done
+db-migrate: ## Apply new SQL migrations to Supabase (safe to run any time)
+	uv run --group db python db/migrate.py
 
 wikidata: ## Pull filming locations, productions and cast from Wikidata
 	uv run python -m data_pipeline.wikidata
@@ -93,12 +91,10 @@ api-run: api-image ## Run the API image like production (2 CPUs) on port 7860
 	docker run --rm --cpus=2 --memory=4g -p 7860:7860 shotspot-api:local
 
 gcp-setup: ## One-time Google Cloud setup (needs GCP_PROJECT in .env and gcloud sign-in)
-	@set -a; . ./.env; set +a; ./infra/gcp_setup.sh
+	GCP_PROJECT="$$(uv run python -m api.release project)" ./infra/gcp_setup.sh
 
 gcp-secrets: ## Copy the Supabase service key from .env into Secret Manager (never printed)
-	@set -a; . ./.env; set +a; \
-	test -n "$$SUPABASE_SERVICE_ROLE_KEY" || { echo "SUPABASE_SERVICE_ROLE_KEY is empty in .env"; exit 1; }; \
-	printf '%s' "$$SUPABASE_SERVICE_ROLE_KEY" | gcloud secrets versions add shotspot-supabase-service-key --project "$$GCP_PROJECT" --data-file=- >/dev/null && echo "Stored a new version of the Supabase service key ✓"
+	uv run python -m api.release store-secret
 
 upload-bundle: ## Copy a tested model bundle to the private bundles bucket
 	uv run python -m api.release upload-bundle --bundle $(BUNDLE)

@@ -14,6 +14,14 @@ import httpx
 log = logging.getLogger(__name__)
 
 
+def auth_headers(key: str) -> dict[str, str]:
+    """Supabase's newer keys (sb_secret_..., sb_publishable_...) go in the apikey
+    header only; legacy JWT keys also go in Authorization: Bearer."""
+    if key.startswith("eyJ"):
+        return {"apikey": key, "Authorization": f"Bearer {key}"}
+    return {"apikey": key}
+
+
 class UploadLog:
     def __init__(
         self, supabase_url: str, service_key: str, transport: httpx.AsyncBaseTransport | None = None
@@ -23,8 +31,7 @@ class UploadLog:
             httpx.AsyncClient(
                 base_url=f"{supabase_url.rstrip('/')}/rest/v1",
                 headers={
-                    "apikey": service_key,
-                    "Authorization": f"Bearer {service_key}",
+                    **auth_headers(service_key),
                     "Content-Type": "application/json",
                     "Prefer": "return=minimal",
                 },
