@@ -65,7 +65,7 @@ jobs:
 
       - name: Catalogue of the live model bundle (for the index check)
         run: |
-          gcloud storage cp --quiet "gs://${BUNDLES_BUCKET}/$(cat api/BUNDLE_VERSION)/catalog.json" build/catalog.json \
+          gcloud storage cp --quiet "gs://${BUNDLES_BUCKET}/bundles/$(cat api/BUNDLE_VERSION)/catalog.json" build/catalog.json \
             || echo "::warning::Live catalogue not found; the index check will be skipped."
 
       - name: Keys from Secret Manager (masked in every log)

@@ -132,9 +132,19 @@ class PoliteClient:
             path = self._cache_path(method, url, params, data)
             if path.exists():
                 return json.loads(path.read_text())
-        resp = self.request(method, url, params=params, data=data)
-        # strict=False: some Wikidata labels contain raw control characters
-        payload = json.loads(resp.text, strict=False)
+        for attempt in range(self.max_retries + 1):
+            resp = self.request(method, url, params=params, data=data)
+            try:
+                # strict=False: some Wikidata labels contain raw control characters
+                payload = json.loads(resp.text, strict=False)
+                break
+            except json.JSONDecodeError:
+                # Wikidata cuts long answers off mid-way when a query runs out
+                # of time, still with status 200. Ask again; never cache it.
+                if attempt == self.max_retries:
+                    raise
+                log.warning("Got a cut-off answer from %s, asking again", httpx.URL(url).host)
+                time.sleep(self.backoff_base_s * 3**attempt)
         if path is not None:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(json.dumps(payload))
