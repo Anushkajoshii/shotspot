@@ -167,10 +167,17 @@ def test_feed_filters_by_kind_and_checks_it(db):
 def test_feed_shows_shots_first_when_added_together(db):
     # SEED adds everything in one transaction, so most rows share added_at.
     rows = call(db, "select * from feed(14)")
-    same_time = [r["item_kind"] for r in rows if r["added_at"] == rows[0]["added_at"]]
+    assert rows[0]["item_kind"] == "shot"
     order = ["shot", "event", "production", "place"]
-    assert same_time == sorted(same_time, key=order.index)
-    assert same_time[0] == "shot"
+    for city in ("Mumbai", "Jaipur"):
+        kinds = [r["item_kind"] for r in rows if (r["subtitle"] or "").endswith(city)]
+        assert kinds == sorted(kinds, key=order.index)
+
+
+def test_feed_lets_cities_take_turns(db):
+    # Mumbai has two new shots and Jaipur one: Jaipur must not wait behind Mumbai.
+    shots = [r["subtitle"] for r in call(db, "select * from feed(14, 'shot')")]
+    assert {shots[0].split(", ")[-1], shots[1].split(", ")[-1]} == {"Mumbai", "Jaipur"}
 
 
 def test_feed_city_level_shot_names_the_country(db):

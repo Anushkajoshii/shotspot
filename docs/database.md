@@ -13,6 +13,7 @@ files it hasn't applied before.
 | `0004_role_grants.sql` | table access for Supabase's API roles |
 | `0005_feed_explore_trails.sql` | the read functions below |
 | `0006_feed_tie_order.sql` | feed shows shots first when many things arrive together; city-level shots name the country |
+| `0007_feed_cities_take_turns.sql` | when many things arrive together, cities take turns in the feed |
 
 ## Filling it: the catalogue loader
 

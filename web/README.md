@@ -18,8 +18,10 @@ Settings live in `web/.env.local` (git ignores it):
 |---|---|---|
 | `NEXT_PUBLIC_SHOTSPOT_API` | The model API's address | `http://localhost:7860` |
 | `NEXT_PUBLIC_SITE_URL` | This site's address (for links and previews) | `http://localhost:3000` |
+| `NEXT_PUBLIC_SUPABASE_URL` | Your Supabase project's address (feed, Explore) | none: the feed says it's unavailable |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase's **publishable** key (`sb_publishable_…`), never the secret one | none |
 
-Both are public: anything named `NEXT_PUBLIC_…` is visible in the browser. Never put a secret key in one.
+All are public: anything named `NEXT_PUBLIC_…` is visible in the browser. Never put a secret key in one. The Supabase publishable key is made to be public; Row Level Security decides what it can read.
 
 ## Checks
 

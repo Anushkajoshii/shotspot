@@ -89,5 +89,32 @@
   "footer": {
     "tagline": "Find where scenes were shot.",
     "data": "Data from Wikidata, Wikimedia Commons and OpenStreetMap contributors."
+  },
+  "feed": {
+    "title": "New on ShotSpot",
+    "subtitle": "Filming spots, titles and places added in the last two weeks.",
+    "filtersLabel": "Show only",
+    "filters": {
+      "all": "All",
+      "film": "Films",
+      "series": "Series",
+      "music_video": "Music videos",
+      "youtube": "YouTube",
+      "place": "Places",
+      "event": "Events"
+    },
+    "kinds": {
+      "shot": "Filmed here",
+      "production": "New title",
+      "place": "New place",
+      "event": "Event"
+    },
+    "added": "Added {date}",
+    "map": "Map",
+    "source": "Source",
+    "showMore": "Show more",
+    "empty": "Nothing new in the last two weeks. Check back soon.",
+    "unavailable": "The feed is taking a break. Please try again in a little while.",
+    "noMatches": "Nothing of this kind yet. Try another filter."
   }
 }
