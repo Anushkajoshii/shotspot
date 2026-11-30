@@ -12,6 +12,26 @@ files it hasn't applied before.
 | `0003_upload_log_place_key.sql` | the model's place key on each upload log row |
 | `0004_role_grants.sql` | table access for Supabase's API roles |
 | `0005_feed_explore_trails.sql` | the read functions below |
+| `0006_feed_tie_order.sql` | feed shows shots first when many things arrive together; city-level shots name the country |
+
+## Filling it: the catalogue loader
+
+`make db-load` copies the pipeline's output (places, productions, people,
+credits, shots and photo credits) into these tables. It is safe to run any time:
+
+- It checks every record first and skips anything that doesn't link up (a
+  shot at an unknown place, a credit for an unknown person), printing how
+  many and why. Nothing is guessed.
+- It runs as **one transaction**: a run lands fully or not at all.
+- It updates rows by their Wikidata or Commons ID instead of duplicating
+  them, and never changes `added_at`, so the feed only shows what is new.
+- Only people credited on a loaded production are stored.
+
+`make db-load ARGS=--dry-run` checks the files without touching the database.
+
+**Today's data is mostly city-level.** Wikidata often records only "filmed in
+Mumbai", so Near Me finds few exact spots yet. The TMDB and article
+extraction steps of the weekly pipeline add exact spots.
 
 ## Functions the website calls
 

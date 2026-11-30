@@ -71,12 +71,12 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
-      - name: Test the database functions as a website visitor
+      - name: Test the database functions and the catalogue loader
         env:
           SHOTSPOT_TEST_DB_URL: postgresql://postgres@localhost:5432/postgres
         run: |
           uv sync --frozen --group db
-          uv run pytest tests/test_db_functions.py -v
+          uv run pytest tests/test_db_functions.py tests/test_load.py -v
 
   docker-smoke:
     # Build the real API image with a tiny stand-in model and call it,
