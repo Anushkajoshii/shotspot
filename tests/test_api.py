@@ -315,3 +315,26 @@ def test_calibrated_confidence_never_claims_certainty():
     r = make_recogniser(lambda: CENTRES[[0]])
     r.calibrator, r.threshold = cal, cal.threshold
     assert r.recognise(Image.new("RGB", (8, 8))).score == MAX_CONFIDENCE
+
+
+def test_cors_allows_only_your_own_preview_sites():
+    settings = Settings(
+        SHOTSPOT_ALLOWED_ORIGINS="https://shotspot.vercel.app",
+        SHOTSPOT_ALLOWED_ORIGIN_REGEX=r"^https://shotspot-[a-z0-9-]+-myteam\.vercel\.app$",
+        SUPABASE_URL="",
+        SUPABASE_SERVICE_ROLE_KEY="",
+    )
+    app = create_app(
+        settings, recogniser=make_recogniser(lambda: CENTRES[[0]]), upload_log=UploadLog("", "")
+    )
+    with TestClient(app) as c:
+
+        def allowed(origin):
+            r = c.get("/health", headers={"Origin": origin})
+            return r.headers.get("access-control-allow-origin") == origin
+
+        assert allowed("https://shotspot.vercel.app")
+        assert allowed("https://shotspot-abc123-myteam.vercel.app")  # a preview
+        assert not allowed("https://shotspot-abc123-otherteam.vercel.app")  # someone else's
+        assert not allowed("https://evil.example/https://shotspot-x-myteam.vercel.app")
+        assert not allowed("https://shotspot-x-myteam.vercel.app.evil.com")
