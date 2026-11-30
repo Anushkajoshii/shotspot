@@ -17,7 +17,7 @@ from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from urllib.parse import unquote
 
-from data_pipeline.config import CITIES, PROCESSED_DIR, City, city_by_slug
+from data_pipeline.config import CACHE_DIR, CITIES, PROCESSED_DIR, City, city_by_slug
 from data_pipeline.http import PoliteClient
 from data_pipeline.io import write_jsonl
 from data_pipeline.models import Credit, Person, Place, Precision, Production, Shot
@@ -285,11 +285,14 @@ def fetch_credits(
     return list(people.values()), credits
 
 
-def run(cities: Sequence[City], with_credits: bool = True) -> dict[str, int]:
+def run(cities: Sequence[City], with_credits: bool = True, fresh: bool = False) -> dict[str, int]:
     places: dict[str, Place] = {}
     productions: dict[str, Production] = {}
     shots: dict[tuple[str, str], Shot] = {}
-    with PoliteClient(min_interval_s=1.0) as client:
+    # fresh=True asks Wikidata again instead of reusing saved answers (weekly runs).
+    with PoliteClient(
+        min_interval_s=1.0, cache_dir=None if fresh else CACHE_DIR / "http"
+    ) as client:
         for city in cities:
             result = fetch_city(client, city)
             for pl in result["places"]:
@@ -324,10 +327,13 @@ def main(argv: Sequence[str] | None = None) -> None:
         "--city", action="append", help="City slug; repeat for more. Default: all cities."
     )
     parser.add_argument("--no-credits", action="store_true", help="Skip cast and crew.")
+    parser.add_argument(
+        "--fresh", action="store_true", help="Ask Wikidata again; ignore saved answers."
+    )
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     cities = [city_by_slug(s) for s in args.city] if args.city else CITIES
-    counts = run(cities, with_credits=not args.no_credits)
+    counts = run(cities, with_credits=not args.no_credits, fresh=args.fresh)
     print("Saved:", ", ".join(f"{v} {k}" for k, v in counts.items()))
 
 

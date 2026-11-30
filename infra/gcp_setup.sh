@@ -10,6 +10,8 @@
 #   - deploy service account, usable ONLY by GitHub Actions on
 #     Anushkajoshii/shotspot's main branch, through Workload Identity
 #     Federation. No key file is ever created.
+#   - weekly pipeline service account: its own private bucket and three
+#     secrets (Supabase DB URL, TMDB, Groq), main branch only
 #   - a monthly budget with email alerts at 50%, 90% and 100%
 set -euo pipefail
 
@@ -126,6 +128,31 @@ retry gcloud iam service-accounts add-iam-policy-binding "$CI_SA" \
   --role roles/iam.workloadIdentityUser --quiet \
   --member "principalSet://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/${CI_POOL}/attribute.repository/${REPO}"
 
+echo "   Weekly pipeline identity (main branch only): its own bucket and three secrets, nothing else"
+WEEKLY_SA="shotspot-weekly@${GCP_PROJECT}.iam.gserviceaccount.com"
+PIPE_BUCKET="${GCP_PIPELINE_BUCKET:-${GCP_PROJECT}-shotspot-pipeline}"
+gcloud iam service-accounts describe "$WEEKLY_SA" >/dev/null 2>&1 || \
+  gcloud iam service-accounts create shotspot-weekly --display-name "ShotSpot weekly pipeline"
+gcloud storage buckets describe "gs://$PIPE_BUCKET" >/dev/null 2>&1 || \
+  gcloud storage buckets create "gs://$PIPE_BUCKET" --location "$REGION" \
+    --uniform-bucket-level-access --public-access-prevention
+# Reads and writes its own working files; reads (never writes) the live bundle's catalogue.
+retry gcloud storage buckets add-iam-policy-binding "gs://$PIPE_BUCKET" \
+  --member "serviceAccount:$WEEKLY_SA" --role roles/storage.objectAdmin --quiet
+retry gcloud storage buckets add-iam-policy-binding "gs://$BUCKET" \
+  --member "serviceAccount:$WEEKLY_SA" --role roles/storage.objectViewer --quiet
+for SECRET in shotspot-weekly-db-url shotspot-weekly-tmdb-token shotspot-weekly-groq-key; do
+  gcloud secrets describe "$SECRET" >/dev/null 2>&1 || \
+    gcloud secrets create "$SECRET" --replication-policy automatic >/dev/null
+  retry gcloud secrets add-iam-policy-binding "$SECRET" \
+    --member "serviceAccount:$WEEKLY_SA" --role roles/secretmanager.secretAccessor --quiet
+done
+# Same main-branch-only pool as the deployer: pull requests can never use it.
+retry gcloud iam service-accounts add-iam-policy-binding "$WEEKLY_SA" \
+  --role roles/iam.workloadIdentityUser --quiet \
+  --member "principalSet://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/${POOL}/attribute.repository/${REPO}"
+echo "   Put the weekly keys in Secret Manager with: make gcp-weekly-secrets"
+
 echo "6/6 Budget alert (${BUDGET} a month)"
 BILLING=$(gcloud billing projects describe "$GCP_PROJECT" --format='value(billingAccountName)' | sed 's#billingAccounts/##')
 if [ -z "$BILLING" ]; then
@@ -155,4 +182,6 @@ Set them as GitHub repository variables:
   gh variable set GCP_RUNTIME_SA --body "$RUNTIME_SA"
   gh variable set GCP_CI_WIF_PROVIDER --body "projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/${CI_POOL}/providers/${CI_PROVIDER}"
   gh variable set GCP_CI_READER_SA --body "$CI_SA"
+  gh variable set GCP_WEEKLY_SA --body "$WEEKLY_SA"
+  gh variable set GCP_PIPELINE_BUCKET --body "$PIPE_BUCKET"
 OUT

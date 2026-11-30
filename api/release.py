@@ -125,6 +125,33 @@ def store_secret() -> None:
     print("Stored a new version of the Supabase service key in Secret Manager.")
 
 
+# .env name -> Secret Manager secret the weekly job reads (infra/gcp_setup.sh
+# lets ONLY the weekly identity read these, and only from the main branch).
+WEEKLY_SECRETS = {
+    "SUPABASE_DB_URL": "shotspot-weekly-db-url",
+    "TMDB_API_KEY": "shotspot-weekly-tmdb-token",
+    "GROQ_API_KEY": "shotspot-weekly-groq-key",
+}
+
+
+def store_weekly_secrets() -> None:
+    """Send the weekly job's three keys from .env to Secret Manager over stdin (never printed)."""
+    from dotenv import dotenv_values
+
+    env = dotenv_values(ROOT / ".env")
+    missing = [name for name in WEEKLY_SECRETS if not env.get(name)]
+    if missing:
+        raise SystemExit(f"Empty in .env: {', '.join(missing)}")
+    for name, secret in WEEKLY_SECRETS.items():
+        subprocess.run(
+            ["gcloud", "secrets", "versions", "add", secret, "--data-file=-"],
+            input=(env[name] or "").encode(),
+            check=True,
+            capture_output=True,
+        )
+        print(f"Stored a new version of {secret} (from {name}).")
+
+
 def main(argv: Sequence[str] | None = None) -> None:
     from dotenv import load_dotenv
 
@@ -136,6 +163,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     u = sub.add_parser("upload-bundle")
     u.add_argument("--bundle", type=Path, required=True)
     sub.add_parser("store-secret")
+    sub.add_parser("store-weekly-secrets")
     sub.add_parser("project", help="print GCP_PROJECT from .env")
     f = sub.add_parser("fetch-bundle")
     f.add_argument("--out", type=Path, default=ROOT / "build" / "bundle")
@@ -144,6 +172,8 @@ def main(argv: Sequence[str] | None = None) -> None:
         print("Staged at", stage(args.bundle))
     elif args.cmd == "store-secret":
         store_secret()
+    elif args.cmd == "store-weekly-secrets":
+        store_weekly_secrets()
     elif args.cmd == "project":
         print(os.environ.get("GCP_PROJECT", ""))
     elif args.cmd == "upload-bundle":
