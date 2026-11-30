@@ -4,11 +4,13 @@ import { getDictionary } from "@/i18n/dictionaries";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { Recognise } from "@/components/Recognise";
+import { Feed } from "@/components/Feed";
+import { getFeed } from "@/lib/supabase";
 
 export default async function Home({ params }: PageProps<"/[lang]">) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
-  const dict = await getDictionary(lang);
+  const [dict, feed] = await Promise.all([getDictionary(lang), getFeed()]);
 
   return (
     <>
@@ -24,6 +26,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
         <div className="mx-auto max-w-4xl">
           <Recognise dict={dict} />
         </div>
+        <Feed items={feed} text={{ ...dict.feed, types: dict.types }} lang={lang} />
       </main>
       <Footer lang={lang} dict={dict} />
     </>

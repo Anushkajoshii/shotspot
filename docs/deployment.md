@@ -81,9 +81,11 @@ The web app (`web/`) runs on Vercel's free tier, with its server code in Mumbai 
 3. **Root Directory:** `web`. Vercel detects Next.js.
 4. **Environment Variables:** add these, for Production and Preview:
    - `NEXT_PUBLIC_SHOTSPOT_API` = the API's address (`https://shotspot-api-….asia-south1.run.app`)
-   - `NEXT_PUBLIC_SITE_URL` = the site's own address, e.g. `https://shotspot.vercel.app` (fill it in after the first deploy and redeploy once)
+   - `NEXT_PUBLIC_SITE_URL` = the site's own address, e.g. `https://shotspot-by-aj.vercel.app` (fill it in after the first deploy and redeploy once)
+   - `NEXT_PUBLIC_SUPABASE_URL` = the same value as `SUPABASE_URL` in your `.env`
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY` = the same value as `SUPABASE_ANON_KEY` in your `.env` (the **publishable** key, `sb_publishable_…`; never the secret or service-role key)
 
-   Both are public values (anything named `NEXT_PUBLIC_…` reaches the browser). Never add a secret here.
+   All are public values (anything named `NEXT_PUBLIC_…` reaches the browser). Never add a secret here.
 5. **Deploy.**
 6. Let the API accept calls from the site:
    ```bash
