@@ -96,3 +96,31 @@ Promoting a bundle to production requires its full test-set results:
 - and the smoke gate.
 
 Only then is it registered in the **MLflow model registry on DagsHub** (`shotspot-recognition`, with the `production` alias), and `api/BUNDLE_VERSION` is set for a PR. Checked: the off-the-shelf model is refused (Recall@5 43.9% against a floor of 46.9%), and the live model is registered as v1.
+
+## 7. Live numbers and failed queries
+
+The test set says how the model *should* do; the upload log says how it
+*does*. Every search writes one row to Supabase's `upload_log`: the model
+version, the place it answered (or "not a known spot"), its confidence and
+latency. Under each result the website asks **"Is this the right place?
+👍 / 👎"**, and the answer is stored on that same row (once per result).
+No photo, location or IP address is ever kept (ADR-010).
+
+```bash
+make live-report                  # last 30 days
+make live-report ARGS="--days 7"
+```
+
+It writes to `build/live/` (not in git):
+
+| File | What's in it |
+|---|---|
+| `report.md` | Per model version: searches, answered, "not a known spot", rated, thumbs-up rate, p50/p95 latency |
+| `failed_queries.csv` | Every search to look at: thumbs down, "not a known spot", or an answer below 65% confidence |
+| `retrain_priorities.csv` | Places ranked by need: thumbs down count twice, low-confidence answers once |
+
+**Retraining loop:** the top places in `retrain_priorities.csv` get more
+reference photos first (`make photos`), then the next model goes through the
+normal gated release (full eval, smoke gate, `make promote`). Because photos
+are never kept, the export can't contain them; it points at *places*, not
+pictures.

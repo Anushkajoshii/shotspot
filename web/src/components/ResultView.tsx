@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { ListLink } from "./ListLink";
+import { FeedbackButtons } from "./FeedbackButtons";
 import { usePathname } from "next/navigation";
 import { confidenceLabel, type RecogniseResult } from "@/lib/api";
 import type { Dictionary } from "@/i18n/dictionaries";
@@ -46,6 +47,7 @@ export function ResultView({ dict, result, preview, onReset }: {
             <div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
           </div>
           {result.used_gps && <p className="mt-2 text-xs text-teal">{dict.result.usedGps}</p>}
+          <FeedbackButtons uploadId={result.upload_id} text={dict.feedback} />
         </div>
 
         <div className="mt-6 grid gap-4 sm:grid-cols-2">

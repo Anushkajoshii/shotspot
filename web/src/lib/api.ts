@@ -105,3 +105,22 @@ export function confidenceLabel(probability: number): "strong" | "good" | "possi
   if (probability >= 0.65) return "good";
   return "possible";
 }
+
+/**
+ * Thumbs up / down on a result. Stored only next to that search's log row
+ * (model version, answer, confidence): never the photo, never who sent it.
+ * Returns true when it was saved; feedback is best-effort and never throws.
+ */
+export async function sendFeedback(uploadId: string, correct: boolean, fetchImpl: typeof fetch = fetch): Promise<boolean> {
+  try {
+    const res = await fetchImpl(`${API_URL}/feedback`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ upload_id: uploadId, correct }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    return res.status === 204;
+  } catch {
+    return false;
+  }
+}
