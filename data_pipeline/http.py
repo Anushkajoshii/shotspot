@@ -40,7 +40,14 @@ class PoliteClient:
         transport: httpx.BaseTransport | None = None,
         timeout_s: float = 60.0,
         headers: dict[str, str] | None = None,
+        auth_host: str | None = None,
     ) -> None:
+        # Secret headers (API tokens) go ONLY to `auth_host`. Any other host,
+        # e.g. Wikipedia when the client is also used for Groq, never sees them.
+        if headers and not auth_host:
+            raise ValueError("Secret headers need auth_host: the one host allowed to receive them.")
+        self._auth_headers = dict(headers or {})
+        self._auth_host = auth_host
         self.min_interval_s = min_interval_s
         self.max_retries = max_retries
         self.backoff_base_s = backoff_base_s
@@ -48,9 +55,7 @@ class PoliteClient:
         self._last_call = 0.0
         self.blocked_until: dict[str, float] = {}  # host -> time we may ask again
         self._client = httpx.Client(
-            # Extra headers (e.g. an API token) are sent but never part of the
-            # cache key, so cached answers and logs never contain secrets.
-            headers={"User-Agent": get_settings().shotspot_user_agent, **(headers or {})},
+            headers={"User-Agent": get_settings().shotspot_user_agent},
             timeout=timeout_s,
             follow_redirects=True,
             transport=transport,
@@ -89,6 +94,9 @@ class PoliteClient:
         for attempt in range(self.max_retries + 1):
             self._wait_turn()
             try:
+                if self._auth_headers and host == self._auth_host:
+                    # Per request, never part of the cache key or the logs.
+                    kwargs["headers"] = {**kwargs.get("headers", {}), **self._auth_headers}
                 resp = self._client.request(method, url, **kwargs)
             except httpx.TransportError as err:
                 if attempt == self.max_retries:

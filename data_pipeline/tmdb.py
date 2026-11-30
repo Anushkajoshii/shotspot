@@ -201,7 +201,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         for r in read_jsonl(PROCESSED_DIR / "wikidata" / "productions.jsonl")
     ]
     # TMDB allows about 50 requests a second; we stay well under that.
-    with PoliteClient(min_interval_s=0.05, headers={"Authorization": f"Bearer {token}"}) as client:
+    with PoliteClient(
+        min_interval_s=0.05,
+        headers={"Authorization": f"Bearer {token}"},
+        auth_host="api.themoviedb.org",
+    ) as client:
         counts = run(client, prods)
     print(
         f"TMDB: {counts['matches']} of {len(prods)} titles matched, {counts['people']} people, "

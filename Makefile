@@ -5,7 +5,7 @@ MODEL ?= dinov2-small
 # project's dependency tree free of DVC's transitive packages).
 DVC := uvx --from "dvc[s3]==3.67.1" dvc
 BUNDLE ?= bundles/$(shell cat api/BUNDLE_VERSION)
-.PHONY: promote smoke-check smoke-baseline quantize bundle-release rerank-eval data-push data-pull web scan-staged export-onnx bundle api-image api-run gcp-setup gcp-secrets upload-bundle baseline help setup dev test lint format scan db-migrate db-load tmdb wikidata landmarks places commons data splits embed index eval train pipeline deploy
+.PHONY: promote smoke-check smoke-baseline quantize bundle-release rerank-eval data-push data-pull web scan-staged export-onnx bundle api-image api-run gcp-setup gcp-secrets upload-bundle baseline help setup dev test lint format scan db-migrate db-load tmdb extract wikidata landmarks places commons data splits embed index eval train pipeline deploy
 
 help: ## Show this list
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -42,6 +42,9 @@ db-migrate: ## Apply new SQL migrations to Supabase (safe to run any time)
 
 db-load: ## Load or refresh the catalogue in Supabase (safe to run any time; ARGS=--dry-run to check)
 	uv run --group db python -m data_pipeline.load $(ARGS)
+
+extract: ## Find filming spots in Wikipedia articles with Groq (needs GROQ_API_KEY; ARGS="--limit 10")
+	uv run python -m data_pipeline.extract $(ARGS)
 
 tmdb: ## Posters, cast and new releases from TMDB (needs TMDB_API_KEY, the read access token)
 	uv run python -m data_pipeline.tmdb

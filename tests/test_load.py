@@ -297,3 +297,55 @@ def test_same_name_on_a_different_title_is_not_merged(db, with_tmdb):
         "select name, tmdb_id from people where lower(name) = 'star one' order by 2"
     ).fetchall()
     assert names == [("star one", 900), ("Star One", None)]  # two different people, kept apart
+
+
+# ---- Spots found in articles (data_pipeline/extract.py) ------------------------------------
+
+
+@pytest.fixture
+def with_articles(processed: Path) -> Path:
+    # Wikidata already knows Film A at Q1 and Q2, and Series B at Q1.
+    url = "https://en.wikipedia.org/wiki/Series_B"
+    write(
+        processed / "extract" / "shots.jsonl",
+        [
+            {"production_qid": "Q200", "place_key": "Q2", "confidence": 0.6,
+             "status": "pending_review", "scene_note": "rooftop chase",
+             "source": "wikipedia+groq", "source_url": url},
+            {"production_qid": "Q200", "place_key": "Q2", "confidence": 0.95, "status": "live",
+             "source": "wikipedia+groq"},  # same pair again
+            {"production_qid": "Q100", "place_key": "Q2", "confidence": 0.9, "status": "live",
+             "source": "wikipedia+groq"},  # Wikidata already has it
+            {"production_qid": "Q404", "place_key": "Q2", "confidence": 0.9, "status": "live",
+             "source": "wikipedia+groq"},  # unknown title
+        ],
+    )  # fmt: skip
+    return processed
+
+
+def test_read_catalog_adds_article_spots_without_duplicates(with_articles):
+    c = read_catalog(with_articles)
+    article = [s for s in c.shots if s.source == "wikipedia+groq"]
+    assert [(s.production_qid, s.place_key, s.status) for s in article] == [
+        ("Q200", "Q2", "pending_review")
+    ]
+    assert c.dropped["article shots: already known"] == 2
+    assert c.dropped["article shots: unknown place or title"] == 1
+
+
+@needs_db
+def test_pending_article_spots_stay_hidden_from_visitors(db, with_articles):
+    load(db, read_catalog(with_articles))
+    row = db.execute(
+        "select s.status, s.scene_note from shots s join productions pr on pr.id = s.production_id "
+        "join places p on p.id = s.place_id where pr.title = 'Series B' and p.wikidata_qid = 'Q2'"
+    ).fetchone()
+    assert row == ("pending_review", "rooftop chase")
+    db.execute("set local role anon")
+    near_q2 = [
+        r[0] for r in db.execute("select title from nearby(18.9440, 72.8230, 100)").fetchall()
+    ]
+    assert near_q2 == ["Film A"]  # Series B's spot there waits for review
+    assert (
+        db.execute("select count(*) from shots where status = 'pending_review'").fetchone()[0] == 0
+    )
