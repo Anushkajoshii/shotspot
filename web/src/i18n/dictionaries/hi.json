@@ -89,7 +89,8 @@
   },
   "footer": {
     "tagline": "पता लगाएँ कि सीन कहाँ शूट हुए।",
-    "data": "डेटा: Wikidata, Wikimedia Commons और OpenStreetMap योगदानकर्ता।"
+    "data": "डेटा: Wikidata, Wikimedia Commons, TMDB और OpenStreetMap योगदानकर्ता।",
+    "tmdb": "This product uses the TMDB API but is not endorsed or certified by TMDB."
   },
   "feed": {
     "title": "ShotSpot पर नया",

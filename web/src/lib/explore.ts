@@ -55,6 +55,13 @@ export function safeUrl(url: unknown): string | null {
   return typeof url === "string" && /^https:\/\/[^\s"'<>]+$/.test(url) ? url : null;
 }
 
+/** A TMDB poster at the size wanted, or null if it isn't one of TMDB's image links. */
+export function posterUrl(url: unknown, size: "w154" | "w342" = "w342"): string | null {
+  const safe = safeUrl(url);
+  const m = safe && /^https:\/\/image\.tmdb\.org\/t\/p\/w\d+(\/[A-Za-z0-9_-]+\.(?:jpg|png|webp))$/.exec(safe);
+  return m ? `https://image.tmdb.org/t/p/${size}${m[1]}` : null;
+}
+
 // ---- Data shapes (from db/migrations/0005 and 0008) -------------------------------
 
 export interface CitySummary {

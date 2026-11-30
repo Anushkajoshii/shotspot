@@ -137,7 +137,11 @@ def db():
 @needs_db
 def test_load_fills_every_table_and_links_them(db, processed):
     counts = load(db, read_catalog(processed))
-    assert {t: n["added"] for t, n in counts.items()} == {
+    added = {t: n["added"] for t, n in counts.items()}
+    assert {
+        t: added[t]
+        for t in ("places", "productions", "people", "production_people", "shots", "photos")
+    } == {
         "places": 2,
         "productions": 2,
         "people": 1,
@@ -175,3 +179,121 @@ def test_changed_records_are_updated_not_duplicated(db, processed):
     assert again["places"] == {"added": 0, "updated": 1}
     assert db.execute("select popularity from places where wikidata_qid = 'Q1'").fetchone()[0] == 99
     assert db.execute("select count(*) from places").fetchone()[0] == 2
+
+
+# ---- TMDB (posters, releases, cast) -------------------------------------------
+
+
+@pytest.fixture
+def with_tmdb(processed: Path) -> Path:
+    t = processed / "tmdb"
+    write(
+        t / "matches.jsonl",
+        [
+            {
+                "production_qid": "Q100",
+                "tmdb_id": 10,
+                "poster_url": "https://image.tmdb.org/t/p/w342/a.jpg",
+            },
+            {"production_qid": "Q200", "tmdb_id": 10},  # series: different kind, so allowed
+            {"production_qid": "Q999", "tmdb_id": 11},  # unknown title
+        ],
+    )
+    write(
+        t / "releases.jsonl",
+        [
+            {"title": "Brand New", "type": "film", "year": 2026, "tmdb_id": 50, "source": "tmdb",
+             "poster_url": "https://image.tmdb.org/t/p/w342/n.jpg"},
+            {"title": "Film A again", "type": "film", "tmdb_id": 10, "source": "tmdb"},  # taken
+        ],
+    )  # fmt: skip
+    write(
+        t / "people.jsonl",
+        [
+            {"tmdb_id": 900, "name": "star one"},  # same person as Wikidata's "Star One"
+            {"tmdb_id": 901, "name": "New Face"},
+            {"tmdb_id": 902, "name": "Never Credited"},
+        ],
+    )
+    write(
+        t / "credits.jsonl",
+        [
+            {
+                "production_type": "film",
+                "production_tmdb_id": 10,
+                "person_tmdb_id": 900,
+                "role": "actor",
+            },
+            {
+                "production_type": "film",
+                "production_tmdb_id": 10,
+                "person_tmdb_id": 901,
+                "role": "director",
+            },
+            {
+                "production_type": "film",
+                "production_tmdb_id": 50,
+                "person_tmdb_id": 901,
+                "role": "actor",
+            },
+            {
+                "production_type": "film",
+                "production_tmdb_id": 77,
+                "person_tmdb_id": 901,
+                "role": "actor",
+            },
+        ],
+    )
+    return processed
+
+
+def test_read_catalog_adds_posters_releases_and_tmdb_cast(with_tmdb):
+    c = read_catalog(with_tmdb)
+    by_qid = {p.wikidata_qid: p for p in c.productions}
+    assert (by_qid["Q100"].tmdb_id, by_qid["Q100"].poster_url) == (
+        10,
+        "https://image.tmdb.org/t/p/w342/a.jpg",
+    )
+    assert by_qid["Q200"].tmdb_id == 10
+    assert [r.title for r in c.releases] == ["Brand New"]
+    assert [p.tmdb_id for p in c.tmdb_people] == [900, 901]  # 902 credited nowhere
+    assert len(c.tmdb_credits) == 3
+    assert c.dropped["tmdb: match for an unknown title"] == 1
+    assert c.dropped["tmdb: release already matched"] == 1
+    assert c.dropped["tmdb credits: unknown title or person"] == 1
+
+
+@needs_db
+def test_load_links_tmdb_people_only_on_the_same_title(db, with_tmdb):
+    counts = load(db, read_catalog(with_tmdb))
+    assert counts["releases"] == {"added": 1, "updated": 0}
+    assert counts["people_tmdb_linked"] == {"added": 0, "updated": 1}
+    poster = db.execute(
+        "select poster_url from productions where wikidata_qid = 'Q100'"
+    ).fetchone()[0]
+    assert poster.endswith("/a.jpg")
+    # "Star One" (Wikidata) and "star one" (TMDB) are credited on Film A: one person.
+    assert db.execute("select tmdb_id from people where name = 'Star One'").fetchone()[0] == 900
+    assert db.execute("select count(*) from people where tmdb_id = 900").fetchone()[0] == 1
+    # The new face is added, with credits on Film A and on the new release.
+    roles = db.execute(
+        "select pr.title, pp.role from production_people pp "
+        "join people pe on pe.id = pp.person_id join productions pr on pr.id = pp.production_id "
+        "where pe.tmdb_id = 901 order by 1"
+    ).fetchall()
+    assert roles == [("Brand New", "actor"), ("Film A", "director")]
+    again = load(db, read_catalog(with_tmdb))
+    assert all(n == {"added": 0, "updated": 0} for n in again.values())
+
+
+@needs_db
+def test_same_name_on_a_different_title_is_not_merged(db, with_tmdb):
+    # Make the TMDB "star one" credited only on the new release, not on Film A.
+    rows = [json.loads(x) for x in (with_tmdb / "tmdb" / "credits.jsonl").read_text().splitlines()]
+    rows[0]["production_tmdb_id"] = 50
+    write(with_tmdb / "tmdb" / "credits.jsonl", rows)
+    load(db, read_catalog(with_tmdb))
+    names = db.execute(
+        "select name, tmdb_id from people where lower(name) = 'star one' order by 2"
+    ).fetchall()
+    assert names == [("star one", 900), ("Star One", None)]  # two different people, kept apart

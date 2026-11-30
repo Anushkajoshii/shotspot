@@ -39,6 +39,7 @@ class PoliteClient:
         cache_dir: Path | None = CACHE_DIR / "http",
         transport: httpx.BaseTransport | None = None,
         timeout_s: float = 60.0,
+        headers: dict[str, str] | None = None,
     ) -> None:
         self.min_interval_s = min_interval_s
         self.max_retries = max_retries
@@ -47,7 +48,9 @@ class PoliteClient:
         self._last_call = 0.0
         self.blocked_until: dict[str, float] = {}  # host -> time we may ask again
         self._client = httpx.Client(
-            headers={"User-Agent": get_settings().shotspot_user_agent},
+            # Extra headers (e.g. an API token) are sent but never part of the
+            # cache key, so cached answers and logs never contain secrets.
+            headers={"User-Agent": get_settings().shotspot_user_agent, **(headers or {})},
             timeout=timeout_s,
             follow_redirects=True,
             transport=transport,

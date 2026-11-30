@@ -5,7 +5,7 @@ import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
 import { ExploreFrame, Panel, fill } from "@/components/ExploreParts";
 import { TrailMapLazy } from "@/components/TrailMapLazy";
-import { idFromSlug, placePath, safeUrl, starPath, titlePath, trailPoints } from "@/lib/explore";
+import { idFromSlug, placePath, posterUrl, safeUrl, starPath, titlePath, trailPoints } from "@/lib/explore";
 import { pageMeta } from "@/lib/meta";
 import { getProduction, getProductionTrail } from "@/lib/supabase";
 
@@ -31,10 +31,23 @@ export default async function Title({ params }: PageProps<"/[lang]/title/[slug]"
   const stops = trail ?? [];
   const points = trailPoints(stops);
   const path = titlePath(lang, prod.id, prod.title).slice(lang.length + 1);
+  const poster = posterUrl(prod.poster_url);
 
   return (
     <ExploreFrame lang={lang} dict={dict} path={path} back={{ href: `/${lang}/explore`, label: e.allCities }}>
-      <section className="pt-4 pb-6">
+      <section className="flex gap-5 pt-4 pb-6">
+        {poster && (
+          // eslint-disable-next-line @next/next/no-img-element -- TMDB poster, linked not copied (ADR-011)
+          <img
+            src={poster}
+            alt={prod.title}
+            width={120}
+            height={180}
+            referrerPolicy="no-referrer"
+            className="h-44 w-[7.5rem] shrink-0 rounded-2xl border border-line bg-surface-2 object-cover shadow-card sm:h-56 sm:w-36"
+          />
+        )}
+        <div className="min-w-0">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">
           {dict.types[prod.type] ?? prod.type}{prod.year ? ` · ${prod.year}` : ""}
         </p>
@@ -46,6 +59,7 @@ export default async function Title({ params }: PageProps<"/[lang]/title/[slug]"
           {safeUrl(prod.source_url) && (
             <a href={safeUrl(prod.source_url)!} rel="noopener noreferrer" className="text-muted hover:text-text">{e.moreInfo} ↗</a>
           )}
+        </div>
         </div>
       </section>
 

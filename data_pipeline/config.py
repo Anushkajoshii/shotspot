@@ -90,6 +90,8 @@ class Settings(BaseSettings):
     shotspot_user_agent: str = "ShotSpot/0.1 (github.com/Anushkajoshii/shotspot)"
     supabase_url: str = ""
     supabase_service_role_key: str = ""
+    # TMDB "API Read Access Token" (starts with eyJ); sent as a Bearer header.
+    tmdb_api_key: str = ""
 
 
 @lru_cache
