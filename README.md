@@ -9,6 +9,9 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-261230.svg)](https://github.com/astral-sh/ruff)
 ![Status](https://img.shields.io/badge/status-in%20active%20development-orange)
+[![Live](https://img.shields.io/badge/try%20it-live-brightgreen)](https://shotspot-by-aj.vercel.app)
+
+**▶ Try it live: [shotspot-by-aj.vercel.app](https://shotspot-by-aj.vercel.app)** (English and हिन्दी)
 
 [How it works](#how-it-works) · [Features](#features) · [Tech stack](#tech-stack) · [Evaluation](#evaluation) · [Run it](#run-it-locally) · [Roadmap](#roadmap)
 
