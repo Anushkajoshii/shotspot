@@ -69,6 +69,10 @@ Measured with 40 real photos, one at a time, in the production image limited to 
 - **Model threads capped at the real CPU count** (`SHOTSPOT_MODEL_THREADS=2`). The default made p50 three times slower.
 - After the API has been idle, the first request also pays a cold start of a few seconds (startup CPU boost is on).
 
+## Faster model option (int8)
+
+An int8 version of the live model is built and uploaded: `dinov2-small-ft-film-int8-20261130-cal-all`. It's 1.8× faster, uses half the memory, and costs about one point of accuracy (ADR-007). To switch, set it in `api/BUNDLE_VERSION` in a PR. To make a new one: `make quantize`, `make index eval MODEL=<model>-int8`, then `make bundle-release MODEL=<model>-int8`.
+
 ## Costs and guardrails
 
 - Scale-to-zero, at most 3 instances, 30 s timeout.

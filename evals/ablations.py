@@ -21,7 +21,7 @@ STEPS = [
     ("+ fine-tuned (Multi-Similarity)", "dinov2-small-ft-ms"),
     ("+ film-look augmentations", "dinov2-small-ft-film"),
     ("+ keypoint re-ranking (not shipped, see ADR-017)", "dinov2-small-ft-film-rerank"),
-    ("+ int8 quantised", None),
+    ("+ int8 quantised (ready, not shipped, see ADR-007)", "dinov2-small-ft-film-int8"),
 ]
 
 
@@ -144,6 +144,26 @@ def build() -> str:
             lines.append(
                 f"| {label} | {lat['latency_p50_ms']:.0f} ms | {lat['latency_p95_ms']:.0f} ms |"
             )
+    quant = RESULTS / "quantization.json"
+    if quant.exists():
+        q = json.loads(quant.read_text())
+        prod = q.get("production_image_2_cpus", {})
+        if prod:
+            f32, i8 = prod["fp32"], prod["int8"]
+            lines += [
+                "",
+                "## int8 vs fp32 in the production image (2 CPUs)",
+                "",
+                "| | fp32 | int8 |",
+                "|---|---|---|",
+                f"| Time per photo, p50 / p95 | {f32['p50_ms']} / {f32['p95_ms']} ms "
+                f"| {i8['p50_ms']} / {i8['p95_ms']} ms |",
+                f"| Memory in use | {f32['memory_mb']} MB | {i8['memory_mb']} MB |",
+                f"| Model bundle | {f32['bundle_mb']} MB | {i8['bundle_mb']} MB |",
+                f"| fp32 vs int8 embeddings, mean cosine | | {q['agreement']['mean_cosine']:.3f} |",
+                "",
+                f"Decision: {q.get('decision', '')}.",
+            ]
     lines.append("")
     return "\n".join(lines)
 
