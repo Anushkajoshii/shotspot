@@ -195,6 +195,7 @@ shotspot/
 - **Tested:** unit tests for every loader, and database migrations checked against PostGIS in CI.
 - **Secure by default:** every commit and PR is scanned for secrets, and no keys live in the repo. The API validates uploads, rate-limits clients without storing IPs, and runs as a non-root user.
 - **Production-like CI:** every PR builds the real Docker image and calls its endpoints. Merges to `main` deploy automatically.
+- **Quality gates:** every PR runs a 60-photo smoke eval through the API's own code, and CI blocks it if Recall@5 drops more than 3 points. Promoting a model needs its full test-set results and registers it in the MLflow model registry.
 - **Polite to open data:** the pipeline identifies itself, rate-limits itself and caches every response.
 
 ## Roadmap
@@ -205,7 +206,7 @@ shotspot/
 | 2 | Baseline model, FAISS index, test set v1, MLflow | ✅ Done |
 | 3 | Model API and deployment | ✅ Done |
 | 4 | Web app: upload, result card, map, English + Hindi (done); sign-in next | 🚧 In progress |
-| 5 | Fine-tuning ✅, film-look augmentations ✅, re-ranking ✅ (measured, not shipped), calibration ✅, int8 ✅ (ready, not shipped), eval gate | 🚧 In progress |
+| 5 | Fine-tuning, film-look augmentations, re-ranking (measured, not shipped), calibration, int8 (ready, not shipped), eval gate | ✅ Done |
 | 6 | Explore, home feed, weekly pipeline, Ask | 📋 |
 | 7 | Add-a-spot, review queue, feedback loop | 📋 |
 | 8 | Near Me, camera view, Wrapped | 📋 |

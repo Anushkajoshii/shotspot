@@ -82,15 +82,23 @@ class Index:
         return len(set(self.place_keys))
 
     def search(
-        self, queries: np.ndarray, k_photos: int = 50, allowed_places: set[str] | None = None
+        self,
+        queries: np.ndarray,
+        k_photos: int = 50,
+        allowed_places: set[str] | None = None,
+        exclude_photo_ids: set[int] | None = None,
     ) -> list[list[PlaceHit]]:
         """For each query, places ranked by their best-matching photo.
 
         allowed_places limits the answer to those places (used when GPS
         narrows the search, ADR-005). We then search deeper so enough
         allowed photos come back.
+
+        exclude_photo_ids leaves those photos out ("leave-one-out"), so a
+        photo that is itself in the index can be scored fairly (CI smoke eval).
         """
-        k = min(self.size, k_photos if allowed_places is None else max(k_photos * 10, 500))
+        deep = allowed_places is not None or bool(exclude_photo_ids)
+        k = min(self.size, max(k_photos * 10, 500) if deep else k_photos)
         scores, rows = self.faiss_index.search(np.ascontiguousarray(queries, np.float32), k)
         results = []
         for s_row, r_row in zip(scores, rows, strict=True):
@@ -98,6 +106,8 @@ class Index:
             seen = 0
             for score, row in zip(s_row, r_row, strict=True):
                 if row < 0 or seen >= k_photos:
+                    continue
+                if exclude_photo_ids and self.photo_ids[row] in exclude_photo_ids:
                     continue
                 key = self.place_keys[row]
                 if allowed_places is not None and key not in allowed_places:

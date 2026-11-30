@@ -7,7 +7,7 @@ The model API runs as a Docker container on **Google Cloud Run** in Mumbai (`asi
 | What | How | When |
 |---|---|---|
 | **API code** | `.github/workflows/deploy.yml` builds, deploys and health-checks | Automatically after CI passes on `main` |
-| **Model** | `make bundle-release`, then `make upload-bundle`, then a PR changing `api/BUNDLE_VERSION` | When a new model's evaluation looks good |
+| **Model** | `make bundle-release`, `make upload-bundle`, then **`make promote`** (full-eval and smoke gates, registers it in MLflow, sets `api/BUNDLE_VERSION`), then a PR | When a new model passes the gates |
 
 Each deploy bakes the code and the bundle named in `api/BUNDLE_VERSION` into one image, and checks that `/health` reports that model. So which code and which model are live is always recorded in git (ADR-014).
 

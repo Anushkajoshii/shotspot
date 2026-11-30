@@ -103,6 +103,29 @@ fi
 retry gcloud run services add-iam-policy-binding shotspot-api --region "$REGION" \
   --member allUsers --role roles/run.invoker --quiet >/dev/null
 
+echo "   Read-only CI identity for the smoke eval (separate pool: can never deploy)"
+CI_POOL="github-ci"
+CI_PROVIDER="shotspot-ci"
+CI_SA="shotspot-ci-reader@${GCP_PROJECT}.iam.gserviceaccount.com"
+gcloud iam service-accounts describe "$CI_SA" >/dev/null 2>&1 || \
+  gcloud iam service-accounts create shotspot-ci-reader --display-name "ShotSpot CI (read bundles only)"
+retry gcloud storage buckets add-iam-policy-binding "gs://$BUCKET" \
+  --member "serviceAccount:$CI_SA" --role roles/storage.objectViewer --quiet
+# A separate pool, so pull-request tokens can never be used for the deployer,
+# whose access is granted to the main-branch-only pool above.
+gcloud iam workload-identity-pools describe "$CI_POOL" --location global >/dev/null 2>&1 || \
+  gcloud iam workload-identity-pools create "$CI_POOL" --location global --display-name "GitHub CI (read-only)"
+gcloud iam workload-identity-pools providers describe "$CI_PROVIDER" --location global \
+  --workload-identity-pool "$CI_POOL" >/dev/null 2>&1 || \
+  gcloud iam workload-identity-pools providers create-oidc "$CI_PROVIDER" --location global \
+    --workload-identity-pool "$CI_POOL" --display-name "ShotSpot CI read-only" \
+    --issuer-uri "https://token.actions.githubusercontent.com" \
+    --attribute-mapping "google.subject=assertion.sub,attribute.repository=assertion.repository" \
+    --attribute-condition "assertion.repository == '${REPO}'"
+retry gcloud iam service-accounts add-iam-policy-binding "$CI_SA" \
+  --role roles/iam.workloadIdentityUser --quiet \
+  --member "principalSet://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/${CI_POOL}/attribute.repository/${REPO}"
+
 echo "6/6 Budget alert (${BUDGET} a month)"
 BILLING=$(gcloud billing projects describe "$GCP_PROJECT" --format='value(billingAccountName)' | sed 's#billingAccounts/##')
 if [ -z "$BILLING" ]; then
@@ -130,4 +153,6 @@ Set them as GitHub repository variables:
   gh variable set GCP_WIF_PROVIDER --body "projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/${POOL}/providers/${PROVIDER}"
   gh variable set GCP_DEPLOY_SA --body "$DEPLOY_SA"
   gh variable set GCP_RUNTIME_SA --body "$RUNTIME_SA"
+  gh variable set GCP_CI_WIF_PROVIDER --body "projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/${CI_POOL}/providers/${CI_PROVIDER}"
+  gh variable set GCP_CI_READER_SA --body "$CI_SA"
 OUT
