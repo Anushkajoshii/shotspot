@@ -164,6 +164,29 @@ def test_feed_filters_by_kind_and_checks_it(db):
         call(db, "select * from feed(14, 'users')")
 
 
+def test_feed_shows_shots_first_when_added_together(db):
+    # SEED adds everything in one transaction, so most rows share added_at.
+    rows = call(db, "select * from feed(14)")
+    same_time = [r["item_kind"] for r in rows if r["added_at"] == rows[0]["added_at"]]
+    order = ["shot", "event", "production", "place"]
+    assert same_time == sorted(same_time, key=order.index)
+    assert same_time[0] == "shot"
+
+
+def test_feed_city_level_shot_names_the_country(db):
+    with db.transaction():
+        db.execute("set local role postgres")
+        db.execute("""
+            insert into places (name, city, country, geom, source)
+            values ('Seoul', 'Seoul', 'South Korea', 'SRID=4326;POINT(126.98 37.57)', 'test');
+            insert into shots (production_id, place_id, source)
+            select pr.id, p.id, 'test' from productions pr, places p
+            where pr.title = 'Film A' and p.name = 'Seoul';
+        """)
+    rows = call(db, "select * from feed(14, 'shot')")
+    assert "Seoul, South Korea" in {r["subtitle"] for r in rows}
+
+
 def test_feed_caps_the_window_at_90_days(db):
     rows = call(db, "select * from feed(100000)")
     assert ("place", "Hawa Mahal") in {(r["item_kind"], r["title"]) for r in rows}
