@@ -16,6 +16,7 @@ files it hasn't applied before.
 | `0007_feed_cities_take_turns.sql` | when many things arrive together, cities take turns in the feed |
 | `0008_detail_pages.sql` | the functions behind the Explore, place, title and star pages |
 | `0009_ask_search.sql` | `ask_search`, the database half of `POST /ask`: live spots matching a title, person, place, city or type |
+| `0010_least_privilege.sql` | takes away rights the public roles never need (TRUNCATE, REFERENCES, TRIGGER) and blocks writes to PostGIS's reference tables (see below) |
 
 ## Filling it: the catalogue loader
 
@@ -95,6 +96,18 @@ For the Explore pages (`0008`):
 | `place_detail(p_place_id)` | One place as JSON: details, a credited photo, everything filmed there, and up to 6 popular places within 5 km. `null` if unknown. | Up to 200 productions. |
 | `production_detail(p_production_id)` | One film, series or video as JSON, with up to 24 credited people (directors first). `null` if unknown. | |
 | `person_detail(p_person_id)` | One person as JSON with up to 100 productions, newest first. `null` if unknown. | |
+
+### PostGIS reference tables
+
+PostGIS creates `spatial_ref_sys` (the coordinate systems every map query
+uses) in the `public` schema, owned by a Supabase-managed role, without Row
+Level Security. Through the data API the public key could change or delete
+its rows. Because ShotSpot's migrations can't change that table's rights,
+`0010` installs a **request guard**, `api_guard()`: the data API runs it
+before every request, and it refuses anything except reads of
+`spatial_ref_sys`, `geometry_columns` and `geography_columns`. Every other
+request passes straight through. A test calls the guard with each request
+method, and it was checked end to end against PostgREST.
 
 ### Why they are safe to expose
 

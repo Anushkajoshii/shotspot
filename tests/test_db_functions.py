@@ -276,3 +276,59 @@ def test_ask_search_needs_a_real_filter_and_escapes_wildcards(db):
     assert call(db, "select * from ask_search(p_production => %s)", "_ilm") == []  # literal _
     with pytest.raises(psycopg.errors.InvalidParameterValue):
         call(db, "select * from ask_search(p_city => 'Mumbai', p_type => 'podcast')")
+
+
+# ---- Least privilege (0010) -------------------------------------------------------------
+
+
+def test_public_roles_hold_no_dangerous_table_rights(db):
+    rows = db.execute(
+        """
+        select table_name, privilege_type from information_schema.role_table_grants
+        where table_schema = 'public' and grantee in ('anon', 'authenticated')
+          and privilege_type in ('TRUNCATE', 'REFERENCES', 'TRIGGER')
+        """
+    ).fetchall()
+    assert rows == []
+
+
+def test_spatial_ref_sys_is_read_only_for_visitors(db):
+    writes = db.execute(
+        """
+        select privilege_type from information_schema.role_table_grants
+        where table_name in ('spatial_ref_sys', 'geometry_columns', 'geography_columns')
+          and grantee in ('anon', 'authenticated')
+          and privilege_type in ('INSERT', 'UPDATE', 'DELETE', 'TRUNCATE')
+        """
+    ).fetchall()
+    assert writes == []
+
+
+def _guard(db, method, path):
+    import psycopg
+
+    try:
+        with db.transaction():  # a savepoint: a refusal rolls back only this
+            db.execute("select set_config('request.method', %s, true)", (method,))
+            db.execute("select set_config('request.path', %s, true)", (path,))
+            db.execute("select public.api_guard()")
+        return "allowed"
+    except psycopg.errors.InsufficientPrivilege:
+        return "refused"
+
+
+def test_api_guard_refuses_writes_to_postgis_tables_only(db):
+    for method in ("POST", "PATCH", "DELETE", "PUT"):
+        assert _guard(db, method, "/spatial_ref_sys") == "refused"
+        assert _guard(db, method, "/geometry_columns") == "refused"
+    assert _guard(db, "PATCH", "/rest/v1/spatial_ref_sys") == "refused"
+    assert _guard(db, "GET", "/spatial_ref_sys") == "allowed"
+    # Everything else passes straight through.
+    assert _guard(db, "POST", "/rpc/feed") == "allowed"
+    assert _guard(db, "POST", "/submissions") == "allowed"
+    assert _guard(db, "GET", "/places") == "allowed"
+    assert _guard(db, "POST", "/spatial_ref_sys_notes") == "allowed"  # whole names only
+
+
+def test_api_guard_with_no_request_settings_allows(db):
+    db.execute("select public.api_guard()")  # e.g. called outside the data API
