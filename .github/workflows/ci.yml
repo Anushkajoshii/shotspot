@@ -68,6 +68,15 @@ jobs:
             grep -v "create extension if not exists vector" "$f" \
               | psql -h localhost -U postgres -v ON_ERROR_STOP=1
           done
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+      - name: Test the database functions as a website visitor
+        env:
+          SHOTSPOT_TEST_DB_URL: postgresql://postgres@localhost:5432/postgres
+        run: |
+          uv sync --frozen
+          uv run pytest tests/test_db_functions.py -v
 
   docker-smoke:
     # Build the real API image with a tiny stand-in model and call it,
