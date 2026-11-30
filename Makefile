@@ -5,7 +5,7 @@ MODEL ?= dinov2-small
 # project's dependency tree free of DVC's transitive packages).
 DVC := uvx --from "dvc[s3]==3.67.1" dvc
 BUNDLE ?= bundles/$(shell cat api/BUNDLE_VERSION)
-.PHONY: promote smoke-check smoke-baseline quantize bundle-release rerank-eval data-push data-pull web scan-staged export-onnx bundle api-image api-run gcp-setup gcp-secrets upload-bundle baseline help setup dev test lint format scan db-migrate db-load tmdb extract wikidata landmarks places commons data splits embed index eval train pipeline deploy
+.PHONY: promote smoke-check smoke-baseline quantize bundle-release rerank-eval data-push data-pull web scan-staged export-onnx bundle api-image api-run gcp-setup gcp-secrets gcp-weekly-secrets weekly-seed upload-bundle baseline help setup dev test lint format scan db-migrate db-load tmdb extract wikidata landmarks places commons data splits embed index eval train pipeline deploy
 
 help: ## Show this list
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -83,8 +83,8 @@ baseline: splits embed index eval ## Splits -> embed -> index -> eval, in one go
 train: ## Fine-tune the embedding model with ArcFace (laptop GPU/CPU; see docs/training.md)
 	uv run --group ml python -m ml.train
 
-pipeline: ## Run the weekly update pipeline (ready in Part 6)
-	@echo "The weekly pipeline arrives in Part 6."
+pipeline: ## Run the weekly update (Wikidata, TMDB, articles, Supabase load, index check)
+	uv run --group db python -m data_pipeline.weekly --catalog $(BUNDLE)/catalog.json $(ARGS)
 
 export-onnx: ## Export the model to ONNX and check it matches PyTorch
 	uv run --group ml python -m ml.export_onnx --model $(MODEL)
@@ -122,6 +122,13 @@ gcp-setup: ## One-time Google Cloud setup (needs GCP_PROJECT in .env and gcloud 
 
 gcp-secrets: ## Copy the Supabase service key from .env into Secret Manager (never printed)
 	uv run python -m api.release store-secret
+
+gcp-weekly-secrets: ## Copy the weekly job's keys (Supabase DB URL, TMDB, Groq) from .env into Secret Manager (never printed)
+	uv run python -m api.release store-weekly-secrets
+
+weekly-seed: ## One time: upload this computer's data and caches as the weekly job's starting point
+	gcloud storage rsync --recursive --quiet data/processed gs://shotspot-516120-shotspot-pipeline/state/processed
+	gcloud storage rsync --recursive --quiet data/cache gs://shotspot-516120-shotspot-pipeline/state/cache
 
 upload-bundle: ## Copy a tested model bundle to the private bundles bucket
 	uv run python -m api.release upload-bundle --bundle $(BUNDLE)

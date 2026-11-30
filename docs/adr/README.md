@@ -22,3 +22,4 @@ Short notes on the big choices behind ShotSpot: what we chose and why.
 | [016](0016-nextjs-for-the-web-app.md) | Next.js for the web app |
 | [017](0017-keypoint-reranking-not-shipped-yet.md) | Keypoint re-ranking is built and measured, but not switched on yet |
 | [018](0018-calibrated-not-a-known-spot.md) | Calibrated "not a known spot" |
+| [019](0019-weekly-job-reports-index-changes.md) | The weekly job refreshes data, not the model's index |
