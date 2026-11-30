@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { ListLink } from "@/components/ListLink";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
@@ -63,15 +63,15 @@ export default async function Star({ params }: PageProps<"/[lang]/star/[slug]">)
               <ul className="divide-y divide-line">
                 {stops.map((s, i) => (
                   <li key={`${s.kind}-${s.place_id}-${s.production_id ?? s.event_date}-${i}`} className="py-2.5">
-                    <Link href={placePath(lang, s.place_id, s.place_name)} className="block truncate font-medium hover:text-accent">
+                    <ListLink href={placePath(lang, s.place_id, s.place_name)} className="block truncate font-medium hover:text-accent">
                       {s.place_name}
-                    </Link>
+                    </ListLink>
                     <span className="text-xs text-muted">
                       {s.city}
                       {s.kind === "shot" && s.production_id && s.title ? (
                         <>
                           {" · "}
-                          <Link href={titlePath(lang, s.production_id, s.title)} className="hover:text-text">{s.title}</Link>
+                          <ListLink href={titlePath(lang, s.production_id, s.title)} className="hover:text-text">{s.title}</ListLink>
                         </>
                       ) : null}
                       {s.kind && s.kind !== "shot" ? ` · ${e.events[s.kind as keyof typeof e.events] ?? s.kind}${s.event_date ? ` · ${s.event_date}` : ""}` : ""}

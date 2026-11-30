@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { ListLink } from "@/components/ListLink";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
@@ -78,14 +78,14 @@ export default async function Title({ params }: PageProps<"/[lang]/title/[slug]"
               <ul className="divide-y divide-line">
                 {stops.map((s, i) => (
                   <li key={`${s.place_id}-${i}`}>
-                    <Link href={placePath(lang, s.place_id, s.place_name)} className="block py-2.5 hover:text-accent">
+                    <ListLink href={placePath(lang, s.place_id, s.place_name)} className="block py-2.5 hover:text-accent">
                       <span className="block truncate font-medium">{s.place_name}</span>
                       <span className="text-xs text-muted">
                         {s.city}, {s.country}
                         {s.episode ? ` · ${s.episode}` : ""}
                         {s.scene_note ? ` · ${s.scene_note}` : ""}
                       </span>
-                    </Link>
+                    </ListLink>
                   </li>
                 ))}
               </ul>
@@ -100,10 +100,10 @@ export default async function Title({ params }: PageProps<"/[lang]/title/[slug]"
               <ul className="flex flex-wrap gap-2">
                 {prod.people.map((p) => (
                   <li key={`${p.id}-${p.role}`}>
-                    <Link href={starPath(lang, p.id, p.name)} className="inline-block rounded-full border border-line px-3 py-1.5 text-sm hover:border-accent">
+                    <ListLink href={starPath(lang, p.id, p.name)} className="inline-block rounded-full border border-line px-3 py-1.5 text-sm hover:border-accent">
                       {p.name}
                       <span className="ml-1 text-xs text-muted">{e.roles[p.role] ?? p.role}</span>
-                    </Link>
+                    </ListLink>
                   </li>
                 ))}
               </ul>

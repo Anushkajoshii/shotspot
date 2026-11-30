@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { ListLink } from "@/components/ListLink";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
@@ -77,10 +77,10 @@ export default async function Place({ params }: PageProps<"/[lang]/place/[slug]"
               <ul className="divide-y divide-line">
                 {place.nearby.map((n) => (
                   <li key={n.id}>
-                    <Link href={placePath(lang, n.id, n.name)} className="flex items-center justify-between gap-3 py-2.5 hover:text-accent">
+                    <ListLink href={placePath(lang, n.id, n.name)} className="flex items-center justify-between gap-3 py-2.5 hover:text-accent">
                       <span className="truncate">{n.name}</span>
                       <span className="shrink-0 text-xs tabular-nums text-muted">{formatDistance(n.distance_m)}</span>
-                    </Link>
+                    </ListLink>
                   </li>
                 ))}
               </ul>
