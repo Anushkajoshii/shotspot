@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { ListLink } from "@/components/ListLink";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
@@ -61,7 +61,7 @@ export default async function City({ params }: PageProps<"/[lang]/explore/[city]
           <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {sorted.map((p) => (
               <li key={p.place_id}>
-                <Link
+                <ListLink
                   href={placePath(lang, p.place_id, p.name)}
                   className="block h-full rounded-2xl border border-line bg-surface p-4 shadow-card hover:border-accent"
                 >
@@ -71,7 +71,7 @@ export default async function City({ params }: PageProps<"/[lang]/explore/[city]
                       ? p.productions.slice(0, 3).map((x) => x.title).join(" · ")
                       : e.nothingFilmed}
                   </p>
-                </Link>
+                </ListLink>
               </li>
             ))}
           </ul>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Header } from "./Header";
+import { ListLink } from "./ListLink";
 import { Footer } from "./Footer";
 import { titlePath, type ProductionRef } from "@/lib/explore";
 import type { Locale } from "@/i18n/config";
@@ -51,7 +52,7 @@ export function ProductionList({ items, lang, dict, empty }: {
     <ul className="divide-y divide-line">
       {items.map((p) => (
         <li key={p.id} className="py-2.5">
-          <Link href={titlePath(lang, p.id, p.title)} className="group block">
+          <ListLink href={titlePath(lang, p.id, p.title)} className="group block">
             <span className="block truncate font-medium group-hover:text-accent">{p.title}</span>
             <span className="text-xs text-muted">
               {dict.types[p.type] ?? p.type}
@@ -59,7 +60,7 @@ export function ProductionList({ items, lang, dict, empty }: {
               {p.role ? ` · ${roleLabel(p.role, dict)}` : ""}
               {p.scene_note ? ` · ${p.scene_note}` : ""}
             </span>
-          </Link>
+          </ListLink>
         </li>
       ))}
     </ul>

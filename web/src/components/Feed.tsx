@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { ListLink } from "@/components/ListLink";
 import { useMemo, useState } from "react";
 import { availableFilters, mapUrl, matches, type FeedItem, type Filter } from "@/lib/feed";
 import { placePath, posterUrl, titlePath } from "@/lib/explore";
@@ -152,9 +152,9 @@ function FeedCard({ item, text, date, lang }: { item: FeedItem; text: FeedText; 
         </div>
         <h3 className="mt-1.5 truncate font-semibold" title={item.title}>
           {titleHref ? (
-            <Link href={titleHref} className="hover:text-accent">
+            <ListLink href={titleHref} className="hover:text-accent">
               {item.title}
-            </Link>
+            </ListLink>
           ) : (
             item.title
           )}
@@ -162,9 +162,9 @@ function FeedCard({ item, text, date, lang }: { item: FeedItem; text: FeedText; 
         {item.subtitle && (
           <p className="truncate text-sm text-muted">
             {placeHref ? (
-              <Link href={placeHref} className="hover:text-text">
+              <ListLink href={placeHref} className="hover:text-text">
                 {item.subtitle}
-              </Link>
+              </ListLink>
             ) : (
               item.subtitle
             )}
