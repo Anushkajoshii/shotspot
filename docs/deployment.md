@@ -69,6 +69,30 @@ Measured with 40 real photos, one at a time, in the production image limited to 
 - **Model threads capped at the real CPU count** (`SHOTSPOT_MODEL_THREADS=2`). The default made p50 three times slower.
 - After the API has been idle, the first request also pays a cold start of a few seconds (startup CPU boost is on).
 
+## The website (Vercel)
+
+The web app (`web/`) runs on Vercel's free tier, with its server code in Mumbai (`bom1`, set in `web/vercel.json`).
+- **Production:** every merge to `main` deploys `https://<project>.vercel.app`.
+- **Previews:** every pull request gets its own preview website. Vercel posts the link on the PR.
+
+### One-time setup
+1. At https://vercel.com, sign up or log in **with GitHub**.
+2. **Add New → Project**, pick `Anushkajoshii/shotspot`, then **Import**.
+3. **Root Directory:** `web`. Vercel detects Next.js.
+4. **Environment Variables:** add these, for Production and Preview:
+   - `NEXT_PUBLIC_SHOTSPOT_API` = the API's address (`https://shotspot-api-….asia-south1.run.app`)
+   - `NEXT_PUBLIC_SITE_URL` = the site's own address, e.g. `https://shotspot.vercel.app` (fill it in after the first deploy and redeploy once)
+
+   Both are public values (anything named `NEXT_PUBLIC_…` reaches the browser). Never add a secret here.
+5. **Deploy.**
+6. Let the API accept calls from the site:
+   ```bash
+   gh variable set SHOTSPOT_ALLOWED_ORIGINS --body "https://<your-site>.vercel.app,http://localhost:3000"
+   gh variable set SHOTSPOT_ALLOWED_ORIGIN_REGEX --body '^https://shotspot-[a-z0-9-]+-<your-team-slug>\.vercel\.app$'
+   gh workflow run deploy.yml --ref main
+   ```
+   The pattern lets your preview sites call the API. It must be anchored (`^…$`) and include your team slug, so nobody else's `.vercel.app` site matches.
+
 ## Faster model option (int8)
 
 An int8 version of the live model is built and uploaded: `dinov2-small-ft-film-int8-20261130-cal-all`. It's 1.8× faster, uses half the memory, and costs about one point of accuracy (ADR-007). To switch, set it in `api/BUNDLE_VERSION` in a PR. To make a new one: `make quantize`, `make index eval MODEL=<model>-int8`, then `make bundle-release MODEL=<model>-int8`.

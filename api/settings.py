@@ -19,6 +19,11 @@ class Settings(BaseSettings):
     allowed_origins: str = Field(
         default="http://localhost:3000,http://localhost:5173", alias="SHOTSPOT_ALLOWED_ORIGINS"
     )
+    # Optional pattern for preview websites (each Vercel preview has its own
+    # address). Must be anchored and include your own team slug, e.g.
+    # ^https://shotspot-[a-z0-9-]+-yourteam\.vercel\.app$ , so only YOUR
+    # previews match, never someone else's .vercel.app site. Empty = off.
+    allowed_origin_regex: str = Field(default="", alias="SHOTSPOT_ALLOWED_ORIGIN_REGEX")
     max_upload_mb: float = Field(default=8.0, alias="SHOTSPOT_MAX_UPLOAD_MB")
     rate_limit_per_minute: int = Field(default=20, alias="SHOTSPOT_RATE_LIMIT_PER_MINUTE")
     gps_radius_m: float = Field(default=2000.0, alias="SHOTSPOT_GPS_RADIUS_M")

@@ -83,6 +83,9 @@ jobs:
           # (SHOTSPOT_ALLOWED_ORIGINS lists several websites).
           ENVS="^;^SHOTSPOT_PROXY_HOPS=1;SHOTSPOT_MODEL_THREADS=2"
           ENVS="$ENVS;SHOTSPOT_ALLOWED_ORIGINS=${{ vars.SHOTSPOT_ALLOWED_ORIGINS || 'http://localhost:3000' }}"
+          if [ -n "${{ vars.SHOTSPOT_ALLOWED_ORIGIN_REGEX }}" ]; then
+            ENVS="$ENVS;SHOTSPOT_ALLOWED_ORIGIN_REGEX=${{ vars.SHOTSPOT_ALLOWED_ORIGIN_REGEX }}"
+          fi
           SECRETS=()
           if [ -n "${{ vars.SUPABASE_URL }}" ]; then
             ENVS="$ENVS;SUPABASE_URL=${{ vars.SUPABASE_URL }}"
