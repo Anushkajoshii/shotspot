@@ -44,6 +44,7 @@ CI runs all of these, plus a dependency audit, on every pull request.
 | `src/app/[lang]/explore/` | Explore: all cities, then one city's spots on a map (`/en/explore/mumbai`) |
 | `src/app/[lang]/place/`, `title/`, `star/` | A place, a film or series, and a person's filming trail. Addresses look like `/en/place/12-gateway-of-india`; only the number matters |
 | `src/app/[lang]/near/`, `src/app/api/nearby/` | Near me: asks for location only when tapped (or a city instead); the server rounds it to about 100 m, searches once and stores nothing |
+| `src/app/[lang]/camera/`, `src/lib/compass.ts` | Camera view: labels over the live camera for exact spots in the direction you face. Compass readings are smoothed as unit vectors (so 359° and 1° average to 0°); a figure-8 tip appears when iOS says the compass is unsure. The picture never leaves the phone |
 | `src/app/sitemap.ts`, `robots.ts` | Search engine files; the sitemap lists every place and title in both languages |
 | `src/lib/supabase.ts` | Server-only calls to the database functions in [docs/database.md](../docs/database.md), cached for 5 to 60 minutes |
 | `src/lib/feed.ts`, `src/lib/explore.ts` | Data shapes, page addresses, city order and link safety (only `https` links render) |
