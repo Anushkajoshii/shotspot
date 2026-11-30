@@ -15,6 +15,7 @@ files it hasn't applied before.
 | `0006_feed_tie_order.sql` | feed shows shots first when many things arrive together; city-level shots name the country |
 | `0007_feed_cities_take_turns.sql` | when many things arrive together, cities take turns in the feed |
 | `0008_detail_pages.sql` | the functions behind the Explore, place, title and star pages |
+| `0009_ask_search.sql` | `ask_search`, the database half of `POST /ask`: live spots matching a title, person, place, city or type |
 
 ## Filling it: the catalogue loader
 

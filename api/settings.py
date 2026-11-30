@@ -37,6 +37,12 @@ class Settings(BaseSettings):
     proxy_hops: int = Field(default=1, ge=0, le=5, alias="SHOTSPOT_PROXY_HOPS")
 
     supabase_url: str = Field(default="", alias="SUPABASE_URL")
+    # Public (publishable) key: /ask searches with it, so Row Level Security applies.
+    supabase_anon_key: str = Field(default="", alias="SUPABASE_ANON_KEY")
+    # /ask: Groq turns questions into search filters. Empty = /ask is off.
+    groq_api_key: str = Field(default="", alias="GROQ_API_KEY")
+    ask_per_minute: int = Field(default=6, alias="SHOTSPOT_ASK_PER_MINUTE")
+    ask_daily_cap: int = Field(default=1000, alias="SHOTSPOT_ASK_DAILY_CAP")
     supabase_service_role_key: str = Field(default="", alias="SUPABASE_SERVICE_ROLE_KEY")
 
     @property

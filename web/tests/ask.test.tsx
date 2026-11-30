@@ -1,0 +1,81 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { AskBox } from "@/components/AskBox";
+import en from "@/i18n/dictionaries/en.json";
+import hi from "@/i18n/dictionaries/hi.json";
+
+const ROW = {
+  production_id: 7, title: "Squid Game", type: "series", year: 2021, place_id: 3,
+  place_name: "Seoul", city: "Seoul", country: "South Korea", precision: "city",
+  scene_note: null, person_name: null,
+};
+
+function answer(status: number, body: unknown) {
+  return vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status }));
+}
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+function ask(question: string) {
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: question } });
+  fireEvent.click(screen.getByRole("button", { name: en.ask.button }));
+}
+
+describe("Ask ShotSpot", () => {
+  it("lists the spots the database returned, linking to their pages", async () => {
+    const fetch = answer(200, { status: "answered", results: [ROW] });
+    vi.stubGlobal("fetch", fetch);
+    render(<AskBox text={en.ask} lang="en" />);
+    ask("Where was Squid Game shot?");
+    const title = await screen.findByRole("link", { name: "Squid Game (2021)" });
+    expect(title.getAttribute("href")).toBe("/en/title/7-squid-game");
+    expect(screen.getByRole("link", { name: "Seoul, South Korea" }).getAttribute("href")).toBe("/en/place/3-seoul");
+    expect(screen.getByText(en.ask.fromDatabase)).toBeTruthy();
+    const [url, init] = fetch.mock.calls[0];
+    expect(url).toMatch(/\/ask$/);
+    expect(JSON.parse(init.body)).toEqual({ question: "Where was Squid Game shot?" });
+  });
+
+  it("says when it isn't in ShotSpot yet", async () => {
+    vi.stubGlobal("fetch", answer(200, { status: "not_in_shotspot", results: [] }));
+    render(<AskBox text={en.ask} lang="en" />);
+    ask("Where was Unknown Film shot?");
+    expect(await screen.findByText(en.ask.notFound)).toBeTruthy();
+  });
+
+  it("explains rate limits and outages", async () => {
+    vi.stubGlobal("fetch", answer(429, { error: "too_many_requests" }));
+    render(<AskBox text={en.ask} lang="en" />);
+    ask("Where was it shot?");
+    expect(await screen.findByText(en.ask.tooFast)).toBeTruthy();
+    vi.stubGlobal("fetch", answer(503, { error: "ask_unavailable" }));
+    ask("Where was it shot again?");
+    expect(await screen.findByText(en.ask.unavailable)).toBeTruthy();
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("offline")));
+    ask("Where was it shot now?");
+    expect(await screen.findByText(en.ask.unavailable)).toBeTruthy();
+  });
+
+  it("doesn't send an empty question", () => {
+    const fetch = vi.fn();
+    vi.stubGlobal("fetch", fetch);
+    render(<AskBox text={en.ask} lang="en" />);
+    ask("  ");
+    expect(screen.getByText(en.ask.tooShort)).toBeTruthy();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("example questions ask straight away, in Hindi too", async () => {
+    const fetch = answer(200, { status: "answered", results: [ROW] });
+    vi.stubGlobal("fetch", fetch);
+    render(<AskBox text={hi.ask} lang="hi" />);
+    fireEvent.click(screen.getByRole("button", { name: hi.ask.examples[0] }));
+    expect((await screen.findByRole("link", { name: "Squid Game (2021)" })).getAttribute("href")).toBe(
+      "/hi/title/7-squid-game",
+    );
+    expect(JSON.parse(fetch.mock.calls[0][1].body).question).toBe(hi.ask.examples[0]);
+  });
+});
