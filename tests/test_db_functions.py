@@ -332,3 +332,28 @@ def test_api_guard_refuses_writes_to_postgis_tables_only(db):
 
 def test_api_guard_with_no_request_settings_allows(db):
     db.execute("select public.api_guard()")  # e.g. called outside the data API
+
+
+# ---- Submissions (0011) ----------------------------------------------------------------
+
+
+def test_visitors_cannot_write_submissions_directly(db):
+    import psycopg
+
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        db.execute(
+            "insert into submissions (production_text, place_text) values ('Film A', 'Somewhere')"
+        )
+
+
+def test_article_mentions_are_queued_once(db):
+    import psycopg
+
+    with db.transaction():
+        db.execute("set local role postgres")
+        sql = ("insert into submissions (production_text, place_text, city, origin) "
+               "values (%s, %s, 'Los Angeles', 'article')")  # fmt: skip
+        db.execute(sql, ("Cliff Booth", "Highland Theatre"))
+        with pytest.raises(psycopg.errors.UniqueViolation), db.transaction():
+            db.execute(sql, ("CLIFF BOOTH", "highland theatre"))
+        db.execute("set local role anon")

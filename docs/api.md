@@ -84,6 +84,28 @@ questions a day go to the model (`SHOTSPOT_ASK_DAILY_CAP`); repeated questions
 are answered from memory. When `/ask` isn't set up, the cap is reached or a
 service is down, it answers `503 {"error": "ask_unavailable"}`.
 
+## `POST /submit`
+
+A visitor suggests a filming spot. It waits for review (`make review`) and
+appears only once a person approves it.
+
+```json
+{"production": "Kantaar", "place": "Palolem Beach", "city": "Goa",
+ "link": "https://example.org/story", "note": "The beach song.", "website": ""}
+```
+
+Answer: `201 {"status": "received"}`.
+
+- `production` and `place` are required (2 to 200 characters); `city` up to
+  60; `note` up to 1,000; `link` must start with `https://`. Plain text only:
+  markup is refused, control characters are removed.
+- `website` is a hidden decoy field. People never see it; bots fill it in,
+  and their suggestions get the same reply but are never stored.
+- Each visitor may send 3 every 10 minutes; at most 300 are accepted a day.
+  The database refuses direct inserts with the public key (migration 0011),
+  so these limits can't be skipped.
+- Stored: the suggestion and when it arrived. Never a name or IP address.
+
 ## `POST /feedback`
 
 Thumbs up or down on a result. Each result can be rated once.

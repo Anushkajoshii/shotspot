@@ -8,7 +8,8 @@
     "privacy": "Privacy",
     "github": "Source code",
     "language": "Language",
-    "explore": "Explore"
+    "explore": "Explore",
+    "add": "Add a spot"
   },
   "hero": {
     "eyebrow": "Mumbai · Jaipur · Goa · Los Angeles · Seoul",
@@ -38,7 +39,7 @@
     "productionsTitle": "Filmed here",
     "productionsMore": "and {n} more",
     "noProductions": "No productions linked to this spot yet.",
-    "addHint": "Know one? Adding spots is coming soon.",
+    "addHint": "Know one?",
     "alternatives": "Could also be",
     "openMap": "Open in maps",
     "yourPhoto": "Your photo",
@@ -82,6 +83,7 @@
       "If you choose to use the photo's location, only the coordinates are sent with that one search. They are never stored.",
       "For each search we keep only: which model answered, the top place, how confident it was, how long it took, and your thumbs up or down if you give one. No image, no location, no IP address.",
       "ShotSpot only recognises famous public filming locations. It never estimates where an unknown photo was taken, so it can't be used to find homes or people.",
+      "If you suggest a filming spot, we keep only what you write in the form and when it arrived, never your name or IP address. A person checks every suggestion before it appears.",
       "We use no advertising and no tracking cookies."
     ],
     "credits": "Place photos come from Wikimedia Commons and are shown with their author and licence. Map data © OpenStreetMap contributors.",
@@ -177,5 +179,27 @@
     "tooFast": "You're asking a bit fast. Please wait a minute and try again.",
     "tooShort": "Please type a question, for example a title or a place.",
     "fromDatabase": "Answers come only from ShotSpot's database, never made up."
+  },
+  "add": {
+    "title": "Add a spot",
+    "subtitle": "Know where a film, series or music video was shot? Tell us. Every suggestion is checked by a person before it appears.",
+    "production": "Title",
+    "productionHint": "e.g. Dil Chahta Hai",
+    "place": "Where it was filmed",
+    "placeHint": "e.g. Chapora Fort",
+    "city": "City",
+    "cityOther": "Another city",
+    "link": "Source (optional)",
+    "linkHint": "A news story, interview or video that shows it. Links must start with https://",
+    "note": "Anything else (optional)",
+    "send": "Send suggestion",
+    "sending": "Sending…",
+    "thanks": "Thank you! Your suggestion will appear once it has been checked.",
+    "another": "Suggest another spot",
+    "tooFast": "You've sent a few already. Please wait a few minutes and try again.",
+    "unavailable": "Suggestions can't be sent right now. Please try again later.",
+    "invalid": "Please check the fields: plain text only, and links must start with https://",
+    "privacy": "We store only what you write here and when it arrived: no name, no IP address.",
+    "cta": "Know one? Add a spot"
   }
 }
