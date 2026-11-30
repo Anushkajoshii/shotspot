@@ -2,6 +2,7 @@ import "server-only";
 import { cleanFeed, diversify, type FeedItem } from "./feed";
 import type {
   CityPlace,
+  NearbyPlace,
   CitySummary,
   PersonDetail,
   PlaceDetail,
@@ -63,10 +64,15 @@ const PAGE_REVALIDATE = 3600;
  * Call a function for a page. Returns null on any failure (the page then
  * shows "not found" or an unavailable note instead of crashing).
  */
-async function forPage<T>(name: string, args: Record<string, unknown>, check: (x: unknown) => boolean): Promise<T | null> {
+async function forPage<T>(
+  name: string,
+  args: Record<string, unknown>,
+  check: (x: unknown) => boolean,
+  revalidate = PAGE_REVALIDATE,
+): Promise<T | null> {
   if (!supabaseConfigured()) return null;
   try {
-    const data = await rpc(name, args, PAGE_REVALIDATE);
+    const data = await rpc(name, args, revalidate);
     return check(data) ? (data as T) : null;
   } catch (err) {
     console.error(`${name} unavailable:`, err instanceof Error ? err.name : "unknown");
@@ -113,3 +119,15 @@ export async function listAll<T>(table: "places" | "productions", select: string
   }
   return out;
 }
+
+/**
+ * Places with live filming spots near a point (Near Me). The caller rounds the
+ * point first; answers are reused for 5 minutes per rounded point.
+ */
+export const getNearby = (lat: number, lon: number, radiusM: number) =>
+  forPage<NearbyPlace[]>(
+    "nearby_places",
+    { p_lat: lat, p_lon: lon, radius_m: radiusM, max_results: 100 },
+    isList,
+    REVALIDATE_SECONDS,
+  );

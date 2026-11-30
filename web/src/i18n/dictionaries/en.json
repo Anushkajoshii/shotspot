@@ -9,7 +9,8 @@
     "github": "Source code",
     "language": "Language",
     "explore": "Explore",
-    "add": "Add a spot"
+    "add": "Add a spot",
+    "near": "Near me"
   },
   "hero": {
     "eyebrow": "Mumbai · Jaipur · Goa · Los Angeles · Seoul",
@@ -208,5 +209,25 @@
     "no": "No",
     "thanks": "Thanks! This helps ShotSpot get better.",
     "failed": "Couldn't save that. No worries."
+  },
+  "near": {
+    "title": "Near me",
+    "subtitle": "Filming spots around you: what was shot just down the road.",
+    "useLocation": "Use my location",
+    "locating": "Finding you…",
+    "searching": "Looking around…",
+    "radius": "How far",
+    "orPick": "Or look around a city:",
+    "spots": "Filming spots",
+    "aroundCity": "Filmed around the city",
+    "aroundCityNote": "We only know these were filmed somewhere in the city, not the exact spot.",
+    "none": "No filming spots this close yet. Try a wider circle, or pick a city.",
+    "denied": "Location is switched off for ShotSpot. Allow it in your browser, or pick a city instead.",
+    "noGps": "We couldn't get your location. Pick a city instead.",
+    "unavailable": "Near me isn't available right now. Please try again in a moment.",
+    "privacy": "Your location is rounded to about 100 m, used for this search only, and never stored.",
+    "mapLabel": "Map of filming spots near you",
+    "you": "You are here",
+    "scenes": "{n} titles"
   }
 }

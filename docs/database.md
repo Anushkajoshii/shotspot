@@ -16,6 +16,7 @@ files it hasn't applied before.
 | `0007_feed_cities_take_turns.sql` | when many things arrive together, cities take turns in the feed |
 | `0008_detail_pages.sql` | the functions behind the Explore, place, title and star pages |
 | `0009_ask_search.sql` | `ask_search`, the database half of `POST /ask`: live spots matching a title, person, place, city or type |
+| `0012_near_me.sql` | `nearby_places`: places with live filming spots around a point, exact spots first and city-level ones after, for the Near me page |
 | `0011_submissions_review.sql` | add-a-spot: submissions get a city, an origin (visitor or article) and review fields; only the API may insert them |
 | `0010_least_privilege.sql` | takes away rights the public roles never need (TRUNCATE, REFERENCES, TRIGGER) and blocks writes to PostGIS's reference tables (see below) |
 

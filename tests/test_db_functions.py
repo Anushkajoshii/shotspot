@@ -357,3 +357,43 @@ def test_article_mentions_are_queued_once(db):
         with pytest.raises(psycopg.errors.UniqueViolation), db.transaction():
             db.execute(sql, ("CLIFF BOOTH", "highland theatre"))
         db.execute("set local role anon")
+
+
+# ---- Near Me (0012) ---------------------------------------------------------------------
+
+
+def test_nearby_places_spots_first_city_level_after(db):
+    with db.transaction():
+        db.execute("set local role postgres")
+        db.execute("""
+            insert into places (name, city, country, geom, precision, source)
+            values ('Mumbai', 'Mumbai', 'India', 'SRID=4326;POINT(72.83 18.93)', 'city', 'test');
+            insert into shots (production_id, place_id, source)
+            select pr.id, p.id, 'test' from productions pr, places p
+            where pr.title = 'Series B' and p.name = 'Mumbai';
+        """)
+        db.execute("set local role anon")
+    rows = call(db, "select * from nearby_places(%s, %s, 5000)", *GATEWAY)
+    assert [(r["name"], r["precision"]) for r in rows] == [
+        ("Gateway of India", "spot"),
+        ("Marine Drive", "spot"),
+        ("Mumbai", "city"),
+    ]
+    assert rows[0]["distance_m"] < 1
+    assert [p["title"] for p in rows[0]["productions"]] == ["Film A"]  # pending one hidden
+
+
+def test_nearby_places_only_lists_places_with_live_shots_and_checks_input(db):
+    import psycopg
+
+    with db.transaction():
+        db.execute("set local role postgres")
+        db.execute(
+            "insert into places (name, city, country, geom, source) values "
+            "('Empty Cafe', 'Mumbai', 'India', 'SRID=4326;POINT(72.8348 18.9221)', 'test')"
+        )
+        db.execute("set local role anon")
+    names = {r["name"] for r in call(db, "select * from nearby_places(%s, %s, 1000)", *GATEWAY)}
+    assert "Empty Cafe" not in names
+    with pytest.raises(psycopg.errors.InvalidParameterValue):
+        call(db, "select * from nearby_places(%s, %s)", 91.0, 72.8)
