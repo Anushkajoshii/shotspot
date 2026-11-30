@@ -84,3 +84,15 @@ describe("roles", () => {
     expect(roleLabel("producer", en)).toBe("producer");
   });
 });
+
+describe("posters", () => {
+  it("accepts only TMDB poster links and picks the size", async () => {
+    const { posterUrl } = await import("@/lib/explore");
+    const url = "https://image.tmdb.org/t/p/w342/6WBeq4fCfn7AN0o21W9qNcRF2l9.jpg";
+    expect(posterUrl(url)).toBe(url);
+    expect(posterUrl(url, "w154")).toBe("https://image.tmdb.org/t/p/w154/6WBeq4fCfn7AN0o21W9qNcRF2l9.jpg");
+    expect(posterUrl("https://evil.example/t/p/w342/a.jpg")).toBeNull();
+    expect(posterUrl("https://image.tmdb.org/t/p/w342/../a.jpg")).toBeNull();
+    expect(posterUrl(null)).toBeNull();
+  });
+});

@@ -36,6 +36,7 @@ class Production(BaseModel):
     wikidata_qid: str | None = None
     tmdb_id: int | None = None
     imdb_id: str | None = None
+    poster_url: str | None = None
     source: str
     source_url: str | None = None
 
@@ -75,3 +76,25 @@ class Photo(BaseModel):
     width: int | None = None
     height: int | None = None
     local_path: str | None = None
+
+
+class TmdbMatch(BaseModel):
+    """One of our productions found on TMDB."""
+
+    production_qid: str
+    tmdb_id: int
+    poster_url: str | None = None
+
+
+class TmdbPerson(BaseModel):
+    tmdb_id: int
+    name: str
+
+
+class TmdbCredit(BaseModel):
+    """A TMDB person credited on a production, which is keyed by its TMDB id."""
+
+    production_type: Literal["film", "series"]
+    production_tmdb_id: int
+    person_tmdb_id: int
+    role: Literal["actor", "director"]

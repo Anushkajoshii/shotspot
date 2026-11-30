@@ -1,0 +1,214 @@
+"""TMDB: posters, cast and new releases.
+
+    make tmdb
+
+1. MATCH: finds each of our productions on TMDB by its IMDb id (or Wikidata
+   id). A film only matches a TMDB movie and a series only a TMDB TV show,
+   so the wrong kind of title can never be linked.
+2. POSTERS: stores a link to TMDB's image server (never a copy, ADR-011).
+3. CAST: the top-billed actors and the directors of each matched title.
+4. NEW RELEASES: films now in cinemas in India and Korea, which become
+   "New title" items in the feed (the weekly run looks for their filming
+   spots later).
+
+Output (data/processed/tmdb/): matches, people, credits, releases (.jsonl).
+`make db-load` then puts them into Supabase.
+
+The API token (TMDB_API_KEY in .env, the "API Read Access Token") is sent
+as a header, so it never appears in a URL, the cache or the logs. Answers
+are cached on disk, so a rerun only asks about new titles. The website
+shows TMDB's required notice.
+"""
+
+from __future__ import annotations
+
+import argparse
+import logging
+import sys
+from collections.abc import Iterable, Sequence
+from datetime import date, timedelta
+from typing import Any
+
+from data_pipeline.config import PROCESSED_DIR, get_settings
+from data_pipeline.http import PoliteClient
+from data_pipeline.io import read_jsonl, write_jsonl
+from data_pipeline.models import Production, TmdbCredit, TmdbMatch, TmdbPerson
+
+log = logging.getLogger(__name__)
+
+API = "https://api.themoviedb.org/3"
+POSTER_BASE = "https://image.tmdb.org/t/p/w342"
+OUT_DIR = PROCESSED_DIR / "tmdb"
+MAX_CAST = 10
+MAX_DIRECTORS = 3
+RELEASE_REGIONS = ("IN", "KR")
+RELEASE_PAGES = 2
+RELEASE_MAX_AGE_DAYS = 60
+
+# Our production type -> the only TMDB kind it may match.
+KIND = {"film": "movie", "series": "tv"}
+
+
+def poster_url(path: Any) -> str | None:
+    """'/abc.jpg' -> full https URL on TMDB's image server; anything else -> None."""
+    if isinstance(path, str) and path.startswith("/") and "/" not in path[1:] and ".." not in path:
+        return POSTER_BASE + path
+    return None
+
+
+def pick(found: dict, kind: str) -> dict | None:
+    """The first result of the right kind from a /find answer."""
+    results = found.get(f"{kind}_results") or []
+    return results[0] if results else None
+
+
+def find(client: PoliteClient, prod: Production) -> TmdbMatch | None:
+    kind = KIND.get(prod.type)
+    if not kind or not prod.wikidata_qid:
+        return None
+    lookups = []
+    if prod.imdb_id and prod.imdb_id.startswith("tt"):
+        lookups.append((prod.imdb_id, "imdb_id"))
+    lookups.append((prod.wikidata_qid, "wikidata_id"))
+    for ext_id, source in lookups:
+        hit = pick(client.get_json(f"{API}/find/{ext_id}", {"external_source": source}), kind)
+        if hit and isinstance(hit.get("id"), int):
+            return TmdbMatch(
+                production_qid=prod.wikidata_qid,
+                tmdb_id=hit["id"],
+                poster_url=poster_url(hit.get("poster_path")),
+            )
+    return None
+
+
+def credits_from(
+    answer: dict, prod_type: str, tmdb_id: int
+) -> tuple[list[TmdbPerson], list[TmdbCredit]]:
+    """Top-billed cast and directors from a /credits or /aggregate_credits answer."""
+    people: dict[int, TmdbPerson] = {}
+    credits: list[TmdbCredit] = []
+
+    def add(person: dict, role: str) -> None:
+        pid, name = person.get("id"), (person.get("name") or "").strip()
+        if not isinstance(pid, int) or not name:
+            return
+        people[pid] = TmdbPerson(tmdb_id=pid, name=name)
+        credits.append(
+            TmdbCredit(
+                production_type=prod_type,  # type: ignore[arg-type]
+                production_tmdb_id=tmdb_id,
+                person_tmdb_id=pid,
+                role=role,  # type: ignore[arg-type]
+            )
+        )
+
+    cast = sorted(answer.get("cast") or [], key=lambda c: c.get("order", 999))
+    for c in cast[:MAX_CAST]:
+        add(c, "actor")
+    directors = []
+    for c in answer.get("crew") or []:
+        jobs = [c.get("job")] + [j.get("job") for j in c.get("jobs") or []]
+        if "Director" in jobs and c.get("id") not in {d.get("id") for d in directors}:
+            directors.append(c)
+    for d in directors[:MAX_DIRECTORS]:
+        add(d, "director")
+    return list(people.values()), credits
+
+
+def fetch_credits(client: PoliteClient, prod_type: str, tmdb_id: int):
+    path = (
+        f"/movie/{tmdb_id}/credits" if prod_type == "film" else f"/tv/{tmdb_id}/aggregate_credits"
+    )
+    return credits_from(client.get_json(API + path), prod_type, tmdb_id)
+
+
+def new_releases(client: PoliteClient, today: date | None = None) -> list[Production]:
+    """Films now in cinemas in our regions, released in the last 60 days."""
+    today = today or date.today()
+    oldest = today - timedelta(days=RELEASE_MAX_AGE_DAYS)
+    seen: dict[int, Production] = {}
+    for region in RELEASE_REGIONS:
+        for page in range(1, RELEASE_PAGES + 1):
+            # Not cached: "now playing" changes every week.
+            answer = client.get_json(
+                f"{API}/movie/now_playing", {"region": region, "page": page}, use_cache=False
+            )
+            for m in answer.get("results") or []:
+                tid, title = m.get("id"), (m.get("title") or "").strip()
+                try:
+                    released = date.fromisoformat(m.get("release_date") or "")
+                except ValueError:
+                    continue
+                if not isinstance(tid, int) or not title or tid in seen or released < oldest:
+                    continue
+                ids = client.get_json(f"{API}/movie/{tid}/external_ids")
+                seen[tid] = Production(
+                    title=title,
+                    type="film",
+                    year=released.year,
+                    tmdb_id=tid,
+                    wikidata_qid=ids.get("wikidata_id") or None,
+                    imdb_id=ids.get("imdb_id") or None,
+                    poster_url=poster_url(m.get("poster_path")),
+                    source="tmdb",
+                    source_url=f"https://www.themoviedb.org/movie/{tid}",
+                )
+    return list(seen.values())
+
+
+def run(client: PoliteClient, productions: Iterable[Production]) -> dict[str, int]:
+    matches: list[TmdbMatch] = []
+    people: dict[int, TmdbPerson] = {}
+    credits: list[TmdbCredit] = []
+    prods = list(productions)
+    for i, prod in enumerate(prods, 1):
+        m = find(client, prod)
+        if m:
+            matches.append(m)
+            ps, cs = fetch_credits(client, prod.type, m.tmdb_id)
+            people.update({p.tmdb_id: p for p in ps})
+            credits.extend(cs)
+        if i % 250 == 0:
+            log.info("  %d / %d titles checked, %d found", i, len(prods), len(matches))
+
+    releases = new_releases(client)
+    for r in releases:
+        ps, cs = fetch_credits(client, "film", r.tmdb_id)  # type: ignore[arg-type]
+        people.update({p.tmdb_id: p for p in ps})
+        credits.extend(cs)
+
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    return {
+        "matches": write_jsonl(OUT_DIR / "matches.jsonl", matches),
+        "people": write_jsonl(
+            OUT_DIR / "people.jsonl", sorted(people.values(), key=lambda p: p.tmdb_id)
+        ),
+        "credits": write_jsonl(OUT_DIR / "credits.jsonl", credits),
+        "releases": write_jsonl(OUT_DIR / "releases.jsonl", releases),
+    }
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.parse_args(argv)
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    token = get_settings().tmdb_api_key
+    if not token.startswith("eyJ"):
+        print("Set TMDB_API_KEY in .env to your TMDB 'API Read Access Token' (it starts with eyJ).")
+        return 1
+    prods = [
+        Production.model_validate(r)
+        for r in read_jsonl(PROCESSED_DIR / "wikidata" / "productions.jsonl")
+    ]
+    # TMDB allows about 50 requests a second; we stay well under that.
+    with PoliteClient(min_interval_s=0.05, headers={"Authorization": f"Bearer {token}"}) as client:
+        counts = run(client, prods)
+    print(
+        f"TMDB: {counts['matches']} of {len(prods)} titles matched, {counts['people']} people, "
+        f"{counts['credits']} credits, {counts['releases']} new releases -> {OUT_DIR}"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

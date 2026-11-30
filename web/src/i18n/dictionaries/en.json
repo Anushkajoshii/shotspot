@@ -89,7 +89,8 @@
   },
   "footer": {
     "tagline": "Find where scenes were shot.",
-    "data": "Data from Wikidata, Wikimedia Commons and OpenStreetMap contributors."
+    "data": "Data from Wikidata, Wikimedia Commons, TMDB and OpenStreetMap contributors.",
+    "tmdb": "This product uses the TMDB API but is not endorsed or certified by TMDB."
   },
   "feed": {
     "title": "New on ShotSpot",

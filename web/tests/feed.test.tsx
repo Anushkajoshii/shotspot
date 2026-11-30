@@ -131,6 +131,32 @@ describe("search engine files", () => {
   });
 });
 
+describe("posters and credits", () => {
+  it("shows a small TMDB poster when there is one, a letter tile otherwise", () => {
+    const { container } = render(
+      <Feed
+        items={[
+          item({ poster_url: "https://image.tmdb.org/t/p/w342/p.jpg" }),
+          item({ item_id: 2, title: "Zed", subtitle: "Elsewhere" }),
+        ]}
+        text={text}
+        lang="en"
+      />,
+    );
+    const imgs = container.querySelectorAll("img");
+    expect(imgs).toHaveLength(1);
+    expect(imgs[0].getAttribute("src")).toBe("https://image.tmdb.org/t/p/w154/p.jpg");
+    expect(screen.getByText("Z")).toBeTruthy();
+  });
+
+  it("the footer carries TMDB's notice in both languages", () => {
+    expect(en.footer.tmdb).toBe("This product uses the TMDB API but is not endorsed or certified by TMDB.");
+    expect(hi.footer.tmdb).toBe(en.footer.tmdb);
+    expect(en.footer.data).toContain("TMDB");
+    expect(hi.footer.data).toContain("TMDB");
+  });
+});
+
 describe("feed cards link to the Explore pages", () => {
   it("title goes to the film, place line to the place", () => {
     render(<Feed items={[item({ production_id: 7, place_id: 9 })]} text={text} lang="en" />);

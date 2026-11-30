@@ -31,6 +31,23 @@ credits, shots and photo credits) into these tables. It is safe to run any time:
 
 `make db-load ARGS=--dry-run` checks the files without touching the database.
 
+**Posters, cast and new releases (TMDB).** Run `make tmdb` before
+`make db-load` and the loader also brings in:
+
+- a TMDB id and poster link for every title it could match (by IMDb or
+  Wikidata id; a film only matches a TMDB movie, a series only a TMDB show).
+  Posters are links to TMDB's image server, never copies (ADR-011);
+- films now in cinemas in India and Korea that Wikidata doesn't know yet,
+  which show up in the feed as "New title";
+- the top-billed cast and the directors. A TMDB person is treated as one of
+  ours **only** when the name matches *and* both are credited on the same
+  title; otherwise they're kept as separate people. Same name alone is
+  never enough.
+
+The token (`TMDB_API_KEY`, TMDB's "API Read Access Token") is sent as a
+header, so it never appears in a URL, the cache or the logs. The website
+shows TMDB's required notice in the footer.
+
 **Today's data is mostly city-level.** Wikidata often records only "filmed in
 Mumbai", so Near Me finds few exact spots yet. The TMDB and article
 extraction steps of the weekly pipeline add exact spots.

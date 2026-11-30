@@ -17,6 +17,11 @@ export function Footer({ lang, dict }: { lang: Locale; dict: Dictionary }) {
         </div>
       </div>
       <p className="mt-3 text-xs">{dict.footer.data}</p>
+      <p className="mt-1 text-xs">
+        <a href="https://www.themoviedb.org" rel="noopener noreferrer" className="hover:text-text">
+          {dict.footer.tmdb}
+        </a>
+      </p>
     </footer>
   );
 }

@@ -38,7 +38,7 @@ export function contentSecurityPolicy(nonce: string, isDev = false): string {
     "script-src": ["'self'", `'nonce-${nonce}'`, "'strict-dynamic'", ...(isDev ? ["'unsafe-eval'"] : [])],
     // Inline style attributes are set by the map library; no inline <style> needs to run code.
     "style-src": ["'self'", "'unsafe-inline'"],
-    "img-src": ["'self'", "blob:", "data:", "https://upload.wikimedia.org", "https://thumb.wikimedia.org", "https://tiles.openfreemap.org"],
+    "img-src": ["'self'", "blob:", "data:", "https://upload.wikimedia.org", "https://thumb.wikimedia.org", "https://tiles.openfreemap.org", "https://image.tmdb.org"],
     "font-src": ["'self'"],
     "connect-src": ["'self'", apiOrigin, "https://tiles.openfreemap.org", ...(isDev ? ["ws:"] : [])],
     "worker-src": ["'self'", "blob:"],

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { availableFilters, mapUrl, matches, type FeedItem, type Filter } from "@/lib/feed";
-import { placePath, titlePath } from "@/lib/explore";
+import { placePath, posterUrl, titlePath } from "@/lib/explore";
 import type { Locale } from "@/i18n/config";
 
 /** The words the feed needs; a slice of the page dictionary. */
@@ -106,6 +106,7 @@ export function Feed({ items, text, lang }: { items: FeedItem[] | null; text: Fe
 
 function FeedCard({ item, text, date, lang }: { item: FeedItem; text: FeedText; date: Intl.DateTimeFormat; lang: Locale }) {
   const map = mapUrl(item);
+  const poster = posterUrl(item.poster_url, "w154");
   // Where the title and the place line lead.
   const titleHref =
     item.production_id != null
@@ -121,12 +122,25 @@ function FeedCard({ item, text, date, lang }: { item: FeedItem; text: FeedText; 
   const typeLabel = item.production_type ? text.types[item.production_type] : null;
   return (
     <li className="flex gap-3 rounded-2xl border border-line bg-surface p-3 shadow-card">
-      <div
-        aria-hidden="true"
-        className="flex h-20 w-14 shrink-0 items-center justify-center rounded-lg bg-surface-2 font-display text-xl font-semibold text-accent"
-      >
-        {item.title.trim().charAt(0).toUpperCase()}
-      </div>
+      {poster ? (
+        // eslint-disable-next-line @next/next/no-img-element -- TMDB poster, linked not copied (ADR-011)
+        <img
+          src={poster}
+          alt=""
+          width={56}
+          height={80}
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          className="h-20 w-14 shrink-0 rounded-lg bg-surface-2 object-cover"
+        />
+      ) : (
+        <div
+          aria-hidden="true"
+          className="flex h-20 w-14 shrink-0 items-center justify-center rounded-lg bg-surface-2 font-display text-xl font-semibold text-accent"
+        >
+          {item.title.trim().charAt(0).toUpperCase()}
+        </div>
+      )}
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-accent">
