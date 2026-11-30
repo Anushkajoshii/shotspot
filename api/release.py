@@ -110,7 +110,8 @@ def fetch_bundle(out: Path) -> Path:
 
 
 def store_secret() -> None:
-    """Send the Supabase service key from .env to Secret Manager over stdin (never printed)."""
+    """Send the Supabase service key (and the Groq key for /ask) from .env to Secret Manager
+    over stdin (never printed)."""
     from dotenv import dotenv_values
 
     key = dotenv_values(ROOT / ".env").get("SUPABASE_SERVICE_ROLE_KEY") or ""
@@ -123,6 +124,15 @@ def store_secret() -> None:
         capture_output=True,
     )
     print("Stored a new version of the Supabase service key in Secret Manager.")
+    groq = dotenv_values(ROOT / ".env").get("GROQ_API_KEY") or ""
+    if groq:
+        subprocess.run(
+            ["gcloud", "secrets", "versions", "add", "shotspot-api-groq-key", "--data-file=-"],
+            input=groq.encode(),
+            check=True,
+            capture_output=True,
+        )
+        print("Stored a new version of the Groq key for /ask in Secret Manager.")
 
 
 # .env name -> Secret Manager secret the weekly job reads (infra/gcp_setup.sh

@@ -6,7 +6,8 @@
 # Creates, with least privilege:
 #   - Artifact Registry repo "shotspot" for API images
 #   - private bucket <project>-shotspot-bundles for model bundles
-#   - runtime service account: can read ONE secret (the Supabase service key), nothing else
+#   - runtime service account: can read TWO secrets (the Supabase service key and
+#     the Groq key for /ask), nothing else
 #   - deploy service account, usable ONLY by GitHub Actions on
 #     Anushkajoshii/shotspot's main branch, through Workload Identity
 #     Federation. No key file is ever created.
@@ -80,6 +81,12 @@ echo "   Secret for the Supabase service key (value is added separately: make gc
 gcloud secrets describe shotspot-supabase-service-key >/dev/null 2>&1 || \
   gcloud secrets create shotspot-supabase-service-key --replication-policy automatic >/dev/null
 retry gcloud secrets add-iam-policy-binding shotspot-supabase-service-key \
+  --member "serviceAccount:$RUNTIME_SA" --role roles/secretmanager.secretAccessor --quiet >/dev/null
+
+echo "   Secret for the Groq key that /ask uses (value: make gcp-secrets)"
+gcloud secrets describe shotspot-api-groq-key >/dev/null 2>&1 || \
+  gcloud secrets create shotspot-api-groq-key --replication-policy automatic >/dev/null
+retry gcloud secrets add-iam-policy-binding shotspot-api-groq-key \
   --member "serviceAccount:$RUNTIME_SA" --role roles/secretmanager.secretAccessor --quiet >/dev/null
 
 echo "5/6 Keyless GitHub access (Workload Identity Federation)"

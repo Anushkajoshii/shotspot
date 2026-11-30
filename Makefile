@@ -120,7 +120,7 @@ api-run: api-image ## Run the API image like production (2 CPUs) on port 7860
 gcp-setup: ## One-time Google Cloud setup (needs GCP_PROJECT in .env and gcloud sign-in)
 	GCP_PROJECT="$$(uv run python -m api.release project)" ./infra/gcp_setup.sh
 
-gcp-secrets: ## Copy the Supabase service key from .env into Secret Manager (never printed)
+gcp-secrets: ## Copy the API's keys (Supabase service key, Groq for /ask) from .env into Secret Manager (never printed)
 	uv run python -m api.release store-secret
 
 gcp-weekly-secrets: ## Copy the weekly job's keys (Supabase DB URL, TMDB, Groq) from .env into Secret Manager (never printed)

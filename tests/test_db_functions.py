@@ -243,3 +243,36 @@ def test_production_and_person_detail(db):
     assert p["people"] == [{"id": star, "name": "Star One", "role": "actor", "ord": 2}]
     person = call(db, "select person_detail(%s) as d", star)[0]["d"]
     assert {x["title"] for x in person["productions"]} == {"Film A", "Secret C"}
+
+
+# ---- /ask search (0009) ---------------------------------------------------------------
+
+
+def test_ask_search_by_title_place_city_and_type(db):
+    rows = call(db, "select * from ask_search(p_production => %s)", "film a")
+    assert {r["place_name"] for r in rows} == {"Gateway of India", "Marine Drive"}
+    assert call(db, "select * from ask_search(p_place => %s)", "hawa")[0]["title"] == "Series B"
+    assert {r["title"] for r in call(db, "select * from ask_search(p_city => %s)", "MUMBAI")} == {
+        "Film A"
+    }
+    assert call(db, "select * from ask_search(p_city => 'Mumbai', p_type => 'series')") == []
+
+
+def test_ask_search_by_person_names_them(db):
+    rows = call(db, "select * from ask_search(p_person => %s)", "star")
+    assert {(r["title"], r["person_name"]) for r in rows} == {("Film A", "Star One")}
+
+
+def test_ask_search_never_shows_pending_spots(db):
+    assert call(db, "select * from ask_search(p_production => %s)", "secret") == []
+
+
+def test_ask_search_needs_a_real_filter_and_escapes_wildcards(db):
+    import psycopg
+
+    assert call(db, "select * from ask_search()") == []
+    assert call(db, "select * from ask_search(p_production => %s)", "%") == []  # too short
+    assert call(db, "select * from ask_search(p_production => %s)", "%%%") == []  # literal %
+    assert call(db, "select * from ask_search(p_production => %s)", "_ilm") == []  # literal _
+    with pytest.raises(psycopg.errors.InvalidParameterValue):
+        call(db, "select * from ask_search(p_city => 'Mumbai', p_type => 'podcast')")

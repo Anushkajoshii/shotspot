@@ -44,6 +44,46 @@ curl -F image=@gateway.jpg -F lat=18.922 -F lon=72.835 $SHOTSPOT_API/recognise
 
 When the photo doesn't look like any known spot, `status` is `"not_known"`, and `place`, `alternatives` and `productions` are empty. ShotSpot never guesses where an unknown photo was taken (ADR-004).
 
+## `POST /ask`
+
+A question about filming locations, answered **only from the database**.
+
+```json
+{"question": "Where was Squid Game shot?"}
+```
+
+```json
+{
+  "status": "answered",
+  "understood": {"production": "Squid Game", "person": null, "place": null, "city": null, "type": "series"},
+  "results": [
+    {"production_id": 7, "title": "Squid Game", "type": "series", "year": 2021,
+     "place_id": 3, "place_name": "Seoul", "city": "Seoul", "country": "South Korea",
+     "lat": 37.5, "lon": 126.9, "precision": "city", "scene_note": null,
+     "person_name": null, "source_url": "https://www.wikidata.org/wiki/..."}
+  ]
+}
+```
+
+`status` is `not_in_shotspot` (with no results) when nothing matches.
+
+How it works (ADR-009):
+
+1. A Groq model (`openai/gpt-oss-20b`) turns the question into filters: a
+   title, a person, a place, one of the five cities and a type. The question
+   is sent as quoted data, and the answer must match a strict JSON schema;
+   links and markup are dropped. The model never writes the answer and never
+   sees any data, so it can't invent a location or leak anything.
+2. `ask_search` in Supabase (`db/migrations/0009`) finds matching **live**
+   spots. The API calls it with the **public** key, so Row Level Security
+   applies, exactly as for a website visitor.
+
+Limits: a question is 3 to 200 characters; each visitor may ask 6 a minute
+(`SHOTSPOT_ASK_PER_MINUTE`) on top of the general limit; at most 1,000
+questions a day go to the model (`SHOTSPOT_ASK_DAILY_CAP`); repeated questions
+are answered from memory. When `/ask` isn't set up, the cap is reached or a
+service is down, it answers `503 {"error": "ask_unavailable"}`.
+
 ## `POST /feedback`
 
 Thumbs up or down on a result. Each result can be rated once.

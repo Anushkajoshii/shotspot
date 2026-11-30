@@ -86,12 +86,20 @@ jobs:
           if [ -n "${{ vars.SHOTSPOT_ALLOWED_ORIGIN_REGEX }}" ]; then
             ENVS="$ENVS;SHOTSPOT_ALLOWED_ORIGIN_REGEX=${{ vars.SHOTSPOT_ALLOWED_ORIGIN_REGEX }}"
           fi
-          SECRETS=()
+          SECRET_LIST=""
           if [ -n "${{ vars.SUPABASE_URL }}" ]; then
             ENVS="$ENVS;SUPABASE_URL=${{ vars.SUPABASE_URL }}"
             # The service key comes from Secret Manager; it never appears here or in logs.
-            SECRETS=(--set-secrets "SUPABASE_SERVICE_ROLE_KEY=shotspot-supabase-service-key:latest")
+            SECRET_LIST="SUPABASE_SERVICE_ROLE_KEY=shotspot-supabase-service-key:latest"
           fi
+          # /ask: the PUBLIC Supabase key (searches go through Row Level Security)
+          # and the Groq key from Secret Manager. Off until SHOTSPOT_ASK is "on".
+          if [ "${{ vars.SHOTSPOT_ASK }}" = "on" ] && [ -n "${{ vars.SUPABASE_ANON_KEY }}" ]; then
+            ENVS="$ENVS;SUPABASE_ANON_KEY=${{ vars.SUPABASE_ANON_KEY }}"
+            SECRET_LIST="${SECRET_LIST:+$SECRET_LIST,}GROQ_API_KEY=shotspot-api-groq-key:latest"
+          fi
+          SECRETS=()
+          if [ -n "$SECRET_LIST" ]; then SECRETS=(--set-secrets "$SECRET_LIST"); fi
           gcloud run deploy "$SERVICE" \
             --image "${{ steps.image.outputs.image }}" \
             --region "${{ vars.GCP_REGION }}" \

@@ -1,6 +1,7 @@
 """ShotSpot model API.
 
     POST /recognise   photo (+ optional lat/lon) -> spot, productions, or "not a known spot"
+    POST /ask         a question about filming locations, answered only from the database
     POST /feedback    thumbs up / down on a result
     GET  /health      model and index versions, places indexed
 
@@ -23,6 +24,7 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from api.ask import Asker, AskIn, AskOut, AskUnavailableError
 from api.ratelimit import RateLimiter
 from api.recognise import Recogniser
 from api.settings import Settings, get_settings
@@ -128,6 +130,7 @@ def create_app(
     settings: Settings | None = None,
     recogniser: Recogniser | None = None,
     upload_log: UploadLog | None = None,
+    asker: Asker | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
 
@@ -140,6 +143,13 @@ def create_app(
             settings.supabase_url, settings.supabase_service_role_key
         )
         app.state.limiter = RateLimiter(settings.rate_limit_per_minute)
+        app.state.ask_limiter = RateLimiter(settings.ask_per_minute)
+        app.state.asker = asker or Asker(
+            settings.groq_api_key,
+            settings.supabase_url,
+            settings.supabase_anon_key,
+            daily_cap=settings.ask_daily_cap,
+        )
         log.info(
             "Ready: model %s, %d places indexed, upload log %s",
             app.state.recogniser.version,
@@ -148,6 +158,7 @@ def create_app(
         )
         yield
         await app.state.upload_log.close()
+        await app.state.asker.close()
 
     app = FastAPI(
         title="ShotSpot API",
@@ -302,6 +313,21 @@ def create_app(
                 if h.place_key in r.catalog
             ]
         return out
+
+    @app.post("/ask", response_model=AskOut)
+    async def ask(request: Request, body: AskIn) -> AskOut:
+        """A question about filming locations, answered only from the database."""
+        enforce_rate_limit(request)
+        ok, retry = request.app.state.ask_limiter.check(client_id(request))
+        if not ok:
+            raise HTTPException(
+                status_code=429, detail="too_many_requests", headers={"Retry-After": str(retry)}
+            )
+        try:
+            return await request.app.state.asker.ask(body.question)
+        except AskUnavailableError as err:
+            log.info("ask unavailable: %s", err)
+            raise HTTPException(status_code=503, detail="ask_unavailable") from err
 
     @app.post("/feedback", status_code=204)
     async def feedback(request: Request, body: FeedbackIn) -> None:

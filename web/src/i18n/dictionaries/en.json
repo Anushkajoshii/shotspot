@@ -160,5 +160,22 @@
     "titleMeta": "Every filming location of {title}.",
     "starMeta": "Filming locations from {name}'s films and series.",
     "watchOn": "IMDb"
+  },
+  "ask": {
+    "title": "Ask ShotSpot",
+    "subtitle": "Ask where something was filmed, or what was filmed somewhere.",
+    "placeholder": "Where was Squid Game shot?",
+    "button": "Ask",
+    "asking": "Looking…",
+    "examples": [
+      "Where was Squid Game shot?",
+      "Films shot at the Gateway of India",
+      "Series filmed in Mumbai"
+    ],
+    "notFound": "That's not in ShotSpot yet. Try another title, star or place.",
+    "unavailable": "Asking isn't available right now. Please try again later.",
+    "tooFast": "You're asking a bit fast. Please wait a minute and try again.",
+    "tooShort": "Please type a question, for example a title or a place.",
+    "fromDatabase": "Answers come only from ShotSpot's database, never made up."
   }
 }

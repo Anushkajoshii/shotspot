@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
 import { ExploreFrame, fill } from "@/components/ExploreParts";
+import { AskBox } from "@/components/AskBox";
 import { cityPath, sortCities } from "@/lib/explore";
 import { pageMeta } from "@/lib/meta";
 import { getCities } from "@/lib/supabase";
@@ -27,6 +28,7 @@ export default async function Explore({ params }: PageProps<"/[lang]/explore">) 
         <h1 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl">{e.title}</h1>
         <p className="mt-3 max-w-2xl text-lg text-muted">{e.subtitle}</p>
       </section>
+      <AskBox text={dict.ask} lang={lang} />
       {cities === null ? (
         <p className="rounded-xl border border-line p-5 text-sm text-muted">{e.unavailable}</p>
       ) : (
