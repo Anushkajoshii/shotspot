@@ -21,7 +21,7 @@ ShotSpot has two halves: a **model API** that recognises photos, and a **databas
 5. **Decide.** If the calibrated confidence is too low, the answer is "not a known spot".
 6. The image is deleted. One row goes into `upload_log` (model version, top answer, confidence, latency), with no image and no GPS.
 
-Near Me, Explore, trails and Wrapped don't touch the model at all. They call SQL functions in Supabase directly from the browser, protected by row-level security.
+Near Me, Explore, trails and Wrapped don't touch the model at all. They call SQL functions in Supabase directly from the browser, protected by row-level security (see [database.md](database.md)).
 
 ## Data flow
 

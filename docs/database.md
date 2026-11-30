@@ -1,0 +1,63 @@
+# Database
+
+ShotSpot's catalogue lives in Supabase (Postgres with PostGIS). The tables are
+created by the files in [`db/migrations`](../db/migrations), applied in order
+by `make db-migrate`. That command is safe to run any time: it only applies
+files it hasn't applied before.
+
+| File | What it adds |
+|---|---|
+| `0001_core_tables.sql` | places, productions, people, shots, public events, photos, submissions, upload log, saves, follows |
+| `0002_row_level_security.sql` | who can read or write which rows |
+| `0003_upload_log_place_key.sql` | the model's place key on each upload log row |
+| `0004_role_grants.sql` | table access for Supabase's API roles |
+| `0005_feed_explore_trails.sql` | the read functions below |
+
+## Functions the website calls
+
+Near Me, Explore, trails and the "New on ShotSpot" feed don't need the model,
+so the website calls these functions straight through Supabase with its
+public key:
+
+```js
+const { data, error } = await supabase.rpc("nearby", { lat: 18.922, lon: 72.8347, radius_m: 2000 });
+```
+
+| Function | Returns | Limits |
+|---|---|---|
+| `nearby(lat, lon, radius_m = 2000, max_results = 50)` | Live shots within the radius, nearest first, then most popular. Each row has the place, distance in metres, and the production. | Radius 1 m to 50 km, at most 200 rows. Bad coordinates are an error. |
+| `explore_area(min_lon, min_lat, max_lon, max_lat, max_results = 200)` | Places inside a map box, most popular first, each with up to 20 productions (`productions` is a JSON list). | At most 500 rows. The box must be the right way round. |
+| `explore_city(city_name, max_results = 200)` | Same as above for one city. Letter case and outer spaces don't matter. | At most 500 rows. |
+| `production_trail(p_production_id)` | Every live spot a film, series or video was shot at. | At most 500 rows. |
+| `person_trail(p_person_id)` | Spots from a star's productions, plus their public events (premieres, concerts, festivals). | Events only once they are **at least 30 days old**. At most 500 rows. |
+| `feed(days = 14, kind = null, max_results = 100)` | Everything added in the last `days` days, newest first: places, productions, live shots and old-enough events. `kind` picks one of `place`, `production`, `shot`, `event`. | 1 to 90 days, at most 200 rows. An unknown `kind` is an error. |
+
+### Why they are safe to expose
+
+- **They run as the caller.** The website's visitor role still goes through
+  Row Level Security, so shots waiting for review never show up, and events
+  under 30 days old are hidden twice over: by the rules in `0002` and by the
+  functions themselves.
+- **Every input is checked and every answer is capped,** so nobody can ask
+  for the whole database in one call.
+- **The `search_path` is fixed,** so a function can't be tricked into
+  calling someone else's look-alike function.
+- **No personal data comes back.** The upload log, submissions and saves are
+  not reachable through these functions.
+
+### Tests
+
+[`tests/test_db_functions.py`](../tests/test_db_functions.py) loads a few
+sample spots into a real PostGIS database, calls each function as the
+visitor role, and checks the order, the limits and the privacy rules. CI
+runs it on every pull request. To run it on your machine:
+
+```bash
+docker run -d --name shotspot-pg -e POSTGRES_HOST_AUTH_METHOD=trust -p 127.0.0.1:55432:5432 postgis/postgis:16-3.4
+```
+
+Then apply the migrations as the CI `migrations` job does, and run:
+
+```bash
+SHOTSPOT_TEST_DB_URL=postgresql://postgres@127.0.0.1:55432/postgres uv run pytest tests/test_db_functions.py
+```

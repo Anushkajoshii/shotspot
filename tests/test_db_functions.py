@@ -1,0 +1,170 @@
+"""The website's database functions (db/migrations/0005), against a real PostGIS.
+
+Runs only when SHOTSPOT_TEST_DB_URL points at a throwaway database with the
+migrations applied (CI's `migrations` job does this). Each test seeds a few
+places, productions and events inside a transaction that is rolled back, and
+calls the functions as the `anon` role, exactly like a website visitor.
+
+    SHOTSPOT_TEST_DB_URL=postgresql://postgres@127.0.0.1:55432/postgres \
+        uv run pytest tests/test_db_functions.py
+"""
+
+from __future__ import annotations
+
+import os
+
+import pytest
+
+URL = os.environ.get("SHOTSPOT_TEST_DB_URL")
+pytestmark = pytest.mark.skipif(not URL, reason="set SHOTSPOT_TEST_DB_URL to run")
+
+GATEWAY = (18.9220, 72.8347)  # Gateway of India, Mumbai (lat, lon)
+
+SEED = """
+insert into places (name, city, country, geom, popularity, source, added_at) values
+  ('Gateway of India', 'Mumbai', 'India', 'SRID=4326;POINT(72.8347 18.9220)', 50, 'test', now()),
+  ('Marine Drive',     'Mumbai', 'India', 'SRID=4326;POINT(72.8230 18.9440)', 90, 'test', now()),
+  ('Hawa Mahal',       'Jaipur', 'India', 'SRID=4326;POINT(75.8267 26.9239)', 70, 'test',
+   now() - interval '40 days');
+
+insert into productions (title, type, year, source, added_at) values
+  ('Film A',   'film',   2019, 'test', now()),
+  ('Series B', 'series', 2023, 'test', now() - interval '40 days'),
+  ('Secret C', 'film',   2024, 'test', now());
+
+insert into people (name, source) values ('Star One', 'test');
+
+insert into production_people (production_id, person_id, role)
+select pr.id, pe.id, 'actor' from productions pr, people pe
+where pr.title in ('Film A', 'Secret C');
+
+-- Film A: Gateway + Marine Drive (live). Series B: Hawa Mahal (live).
+-- Secret C: Gateway, still pending review, so it must never show.
+insert into shots (production_id, place_id, scene_note, status, source)
+select pr.id, p.id, pr.title || ' @ ' || p.name,
+       case when pr.title = 'Secret C' then 'pending_review' else 'live' end, 'test'
+from productions pr join places p on
+  (pr.title = 'Film A'   and p.name in ('Gateway of India', 'Marine Drive')) or
+  (pr.title = 'Series B' and p.name = 'Hawa Mahal') or
+  (pr.title = 'Secret C' and p.name = 'Gateway of India');
+
+-- One old event (shown) and one recent event (hidden: under 30 days old).
+insert into public_events (person_id, place_id, event_type, event_date, source)
+select pe.id, p.id, 'premiere', current_date - 60, 'test'
+from people pe, places p where p.name = 'Marine Drive';
+insert into public_events (person_id, place_id, event_type, event_date, source)
+select pe.id, p.id, 'concert', current_date - 10, 'test'
+from people pe, places p where p.name = 'Hawa Mahal';
+"""
+
+
+@pytest.fixture
+def db():
+    # A database was given, so a missing driver is an error, never a silent skip.
+    import psycopg
+    from psycopg.rows import dict_row
+
+    with (
+        psycopg.connect(URL, row_factory=dict_row) as conn,
+        conn.transaction(force_rollback=True),
+    ):
+        conn.execute(SEED)
+        conn.execute("set local role anon")  # call like a website visitor
+        yield conn
+
+
+def call(db, sql: str, *args) -> list[dict]:
+    return db.execute(sql, args).fetchall()
+
+
+def ids_of(db, table: str, column: str, name: str) -> int:
+    # productions and people are public, so the visitor role can look them up
+    return db.execute(f"select id from {table} where {column} = %s", (name,)).fetchone()["id"]
+
+
+def test_nearby_is_nearest_first_and_only_live(db):
+    rows = call(db, "select * from nearby(%s, %s, 5000)", *GATEWAY)
+    assert [r["place_name"] for r in rows] == ["Gateway of India", "Marine Drive"]
+    assert rows[0]["distance_m"] < 1
+    assert 2000 < rows[1]["distance_m"] < 3500
+    assert {r["title"] for r in rows} == {"Film A"}  # pending "Secret C" never shows
+
+
+def test_nearby_caps_radius_at_50_km(db):
+    rows = call(db, "select * from nearby(%s, %s, 5000000)", *GATEWAY)
+    assert "Hawa Mahal" not in {r["place_name"] for r in rows}  # ~900 km away
+
+
+def test_nearby_rejects_bad_coordinates(db):
+    import psycopg
+
+    with pytest.raises(psycopg.errors.InvalidParameterValue):
+        call(db, "select * from nearby(%s, %s)", 123.0, 72.8)
+
+
+def test_explore_area_most_popular_first_with_live_productions(db):
+    rows = call(db, "select * from explore_area(72.7, 18.8, 73.0, 19.1)")
+    assert [r["name"] for r in rows] == ["Marine Drive", "Gateway of India"]
+    gateway = rows[1]
+    assert [p["title"] for p in gateway["productions"]] == ["Film A"]
+    assert gateway["precision"] == "spot"
+
+
+def test_explore_area_rejects_an_upside_down_box(db):
+    import psycopg
+
+    with pytest.raises(psycopg.errors.InvalidParameterValue):
+        call(db, "select * from explore_area(73.0, 18.8, 72.7, 19.1)")
+
+
+def test_explore_city_ignores_letter_case(db):
+    rows = call(db, "select * from explore_city(%s)", "  mumbai ")
+    assert {r["name"] for r in rows} == {"Gateway of India", "Marine Drive"}
+
+
+def test_production_trail_lists_only_live_spots(db):
+    film_a = ids_of(db, "productions", "title", "Film A")
+    secret = ids_of(db, "productions", "title", "Secret C")
+    trail = call(db, "select * from production_trail(%s)", film_a)
+    assert {r["place_name"] for r in trail} == {"Gateway of India", "Marine Drive"}
+    assert call(db, "select * from production_trail(%s)", secret) == []
+
+
+def test_person_trail_hides_events_under_30_days_old(db):
+    star = ids_of(db, "people", "name", "Star One")
+    rows = call(db, "select * from person_trail(%s)", star)
+    kinds = sorted((r["kind"], r["place_name"]) for r in rows)
+    assert kinds == [
+        ("premiere", "Marine Drive"),
+        ("shot", "Gateway of India"),
+        ("shot", "Marine Drive"),
+    ]  # no concert (10 days old), no pending "Secret C" shot
+
+
+def test_feed_is_newest_first_within_the_window(db):
+    rows = call(db, "select * from feed(14)")
+    kinds = {(r["item_kind"], r["title"]) for r in rows}
+    assert ("place", "Gateway of India") in kinds
+    assert ("shot", "Film A") in kinds
+    assert ("place", "Hawa Mahal") not in kinds  # added 40 days ago
+    assert ("production", "Series B") not in kinds
+    assert all(r["title"] != "Secret C" or r["item_kind"] == "production" for r in rows)
+    events = [r["subtitle"] for r in rows if r["item_kind"] == "event"]
+    assert events == ["premiere at Marine Drive"]  # the 10-day-old concert stays hidden
+    times = [r["added_at"] for r in rows]
+    assert times == sorted(times, reverse=True)
+
+
+def test_feed_filters_by_kind_and_checks_it(db):
+    import psycopg
+
+    rows = call(db, "select * from feed(14, 'place')")
+    assert rows and {r["item_kind"] for r in rows} == {"place"}
+    with pytest.raises(psycopg.errors.InvalidParameterValue):
+        call(db, "select * from feed(14, 'users')")
+
+
+def test_feed_caps_the_window_at_90_days(db):
+    rows = call(db, "select * from feed(100000)")
+    assert ("place", "Hawa Mahal") in {(r["item_kind"], r["title"]) for r in rows}
+    assert len(rows) <= 200
