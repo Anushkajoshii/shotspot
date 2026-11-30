@@ -1,0 +1,46 @@
+{
+  "model": "dinov2-small-ft-film",
+  "size": {
+    "fp32_mb": 88.431891,
+    "int8_mb": 25.018867
+  },
+  "agreement": {
+    "min_cosine": 0.9173778295516968,
+    "mean_cosine": 0.9857827425003052,
+    "n": 64
+  },
+  "speed_onnx_2_threads": {
+    "fp32": {
+      "p50_ms": 81.51716700012912,
+      "p95_ms": 88.58491185001185,
+      "threads": 2,
+      "n": 60
+    },
+    "int8": {
+      "p50_ms": 46.038687500185915,
+      "p95_ms": 53.29937915139451,
+      "threads": 2,
+      "n": 60
+    }
+  },
+  "production_image_2_cpus": {
+    "note": "Production Docker image, --cpus=2 --memory=2g, 40 photos one at a time, API-reported latency",
+    "fp32": {
+      "bundle": "dinov2-small-ft-film-20261129-cal-all",
+      "p50_ms": 81,
+      "p95_ms": 88,
+      "memory_mb": 327,
+      "image_mb": 505,
+      "bundle_mb": 107
+    },
+    "int8": {
+      "bundle": "dinov2-small-ft-film-int8-20261130-cal-all",
+      "p50_ms": 45,
+      "p95_ms": 49,
+      "memory_mb": 159,
+      "image_mb": 442,
+      "bundle_mb": 47
+    }
+  },
+  "decision": "fp32 stays in production; int8 bundle built, checked and uploaded, ready to switch (ADR-007)"
+}

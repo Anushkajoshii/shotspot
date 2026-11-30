@@ -87,6 +87,45 @@ EMBEDDERS = {"dinov2-small": "facebook/dinov2-small", "dinov2-base": "facebook/d
 MODELS_DIR = Path(__file__).resolve().parent.parent / "models"
 
 
+class OnnxEmbedder:
+    """Runs an exported ONNX model (fp32 or int8) with our NumPy preprocessing,
+    exactly like the API does. Used for models that only exist as ONNX."""
+
+    def __init__(self, model_path: Path, threads: int | None = None):
+        import onnxruntime as ort
+
+        from ml import preprocess
+
+        self.preprocess = preprocess
+        opts = ort.SessionOptions()
+        if threads:
+            opts.intra_op_num_threads = threads
+            opts.inter_op_num_threads = 1
+        self.session = ort.InferenceSession(
+            str(model_path), opts, providers=["CPUExecutionProvider"]
+        )
+        self.model_id = str(model_path)
+        self.name = Path(model_path).parent.name
+        self.device = "cpu (onnxruntime)"
+        self.dim = int(self.session.get_outputs()[0].shape[-1] or 768)
+
+    def embed_images(self, images: list) -> np.ndarray:
+        out = self.session.run(None, {"pixel_values": self.preprocess.batch(images)})[0]
+        return l2_normalise(out)
+
+    def embed_paths(self, paths: Sequence[Path], batch_size: int = 32) -> np.ndarray:
+        from PIL import Image, ImageOps
+
+        out = []
+        for i in range(0, len(paths), batch_size):
+            imgs = []
+            for p in paths[i : i + batch_size]:
+                with Image.open(p) as im:
+                    imgs.append(ImageOps.exif_transpose(im).convert("RGB"))
+            out.append(self.embed_images(imgs))
+        return np.concatenate(out) if out else np.zeros((0, self.dim), np.float32)
+
+
 def resolve_model(name: str) -> str:
     """A base model name ("dinov2-small") or a fine-tuned one saved by ml.train
     (models/<name>/hf/). Returns what transformers' from_pretrained needs."""
@@ -102,6 +141,9 @@ def resolve_model(name: str) -> str:
 
 
 def load_embedder(name: str, device: str | None = None) -> Embedder:
+    onnx_only = MODELS_DIR / name / "model.onnx"
+    if onnx_only.exists() and not (MODELS_DIR / name / "hf" / "config.json").exists():
+        return OnnxEmbedder(onnx_only)  # e.g. the int8 model: ONNX is its only form
     emb = DinoV2Embedder(resolve_model(name), device=device)
     emb.name = name
     return emb
