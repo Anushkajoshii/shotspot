@@ -36,6 +36,8 @@ jobs:
     env:
       PIPE_BUCKET: ${{ vars.GCP_PIPELINE_BUCKET }}
       BUNDLES_BUCKET: ${{ vars.GCP_PROJECT }}-shotspot-bundles
+      # Model-experiment files (keypoints, film-look frames) aren't needed weekly.
+      SKIP: "^(aliked|film_look)/"
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
@@ -54,7 +56,7 @@ jobs:
         run: |
           mkdir -p data/processed data/cache build
           if gcloud storage ls "gs://${PIPE_BUCKET}/state/" >/dev/null 2>&1; then
-            gcloud storage rsync --recursive --quiet "gs://${PIPE_BUCKET}/state/processed" data/processed
+            gcloud storage rsync --recursive --quiet --exclude "$SKIP" "gs://${PIPE_BUCKET}/state/processed" data/processed
             gcloud storage rsync --recursive --quiet "gs://${PIPE_BUCKET}/state/cache" data/cache
           else
             echo "::error::No working files in gs://${PIPE_BUCKET}/state yet. Seed them once (docs/weekly.md)."
@@ -84,7 +86,7 @@ jobs:
       - name: Save working files (even after a failure, so progress isn't lost)
         if: always()
         run: |
-          gcloud storage rsync --recursive --quiet data/processed "gs://${PIPE_BUCKET}/state/processed"
+          gcloud storage rsync --recursive --quiet --exclude "$SKIP" data/processed "gs://${PIPE_BUCKET}/state/processed"
           gcloud storage rsync --recursive --quiet data/cache "gs://${PIPE_BUCKET}/state/cache"
 
       - name: Track places waiting for the next model release

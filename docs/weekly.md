@@ -65,7 +65,8 @@ make weekly-seed
 
 The first command is safe to run again; it only adds what's missing. The
 second copies the three keys from `.env` into Secret Manager without printing
-them. The last uploads this computer's data and caches as the job's starting
+them. The last uploads this computer's data and caches (about 180 MB; the
+model-experiment folders `aliked/` and `film_look/` are skipped) as the job's starting
 point, so the first weekly run continues from here instead of starting over.
 
 When a key changes (for example after rotating it), update `.env` and run

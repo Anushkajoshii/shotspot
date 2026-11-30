@@ -127,7 +127,7 @@ gcp-weekly-secrets: ## Copy the weekly job's keys (Supabase DB URL, TMDB, Groq) 
 	uv run python -m api.release store-weekly-secrets
 
 weekly-seed: ## One time: upload this computer's data and caches as the weekly job's starting point
-	gcloud storage rsync --recursive --quiet data/processed gs://shotspot-516120-shotspot-pipeline/state/processed
+	gcloud storage rsync --recursive --quiet --exclude "^(aliked|film_look)/" data/processed gs://shotspot-516120-shotspot-pipeline/state/processed
 	gcloud storage rsync --recursive --quiet data/cache gs://shotspot-516120-shotspot-pipeline/state/cache
 
 upload-bundle: ## Copy a tested model bundle to the private bundles bucket
