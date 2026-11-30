@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { Feed } from "@/components/Feed";
 import { availableFilters, cleanFeed, diversify, mapUrl, type FeedItem } from "@/lib/feed";
@@ -25,6 +25,9 @@ function item(over: Partial<FeedItem> = {}): FeedItem {
     ...over,
   };
 }
+
+// The sitemap reads the database on the server; in tests we are the server.
+vi.mock("server-only", () => ({}));
 
 const text = { ...en.feed, types: en.types };
 
@@ -93,7 +96,9 @@ describe("feed section", () => {
 
   it("opens outside links safely", () => {
     render(<Feed items={[item()]} text={text} lang="en" />);
-    for (const link of screen.getAllByRole("link")) {
+    const outside = screen.getAllByRole("link").filter((l) => !l.getAttribute("href")!.startsWith("/"));
+    expect(outside.length).toBe(2); // Map and Source
+    for (const link of outside) {
       expect(link.getAttribute("rel")).toBe("noopener noreferrer");
       expect(link.getAttribute("href")).toMatch(/^https:\/\//);
     }
@@ -120,8 +125,29 @@ describe("search engine files", () => {
     expect(r.rules).toEqual([{ userAgent: "*", allow: "/" }]);
   });
 
-  it("the sitemap lists every page in both languages", () => {
-    const urls = sitemap().map((e) => new URL(e.url).pathname);
-    expect(urls.sort()).toEqual(["/en", "/en/privacy", "/hi", "/hi/privacy"]);
+  it("the sitemap lists every page in both languages (database unreachable: fixed pages only)", async () => {
+    const urls = (await sitemap()).map((e) => new URL(e.url).pathname);
+    expect(urls.sort()).toEqual(["/en", "/en/explore", "/en/privacy", "/hi", "/hi/explore", "/hi/privacy"]);
+  });
+});
+
+describe("feed cards link to the Explore pages", () => {
+  it("title goes to the film, place line to the place", () => {
+    render(<Feed items={[item({ production_id: 7, place_id: 9 })]} text={text} lang="en" />);
+    expect(screen.getByRole("link", { name: "Film A" }).getAttribute("href")).toBe("/en/title/7-film-a");
+    expect(screen.getByRole("link", { name: "Gateway of India, Mumbai" }).getAttribute("href")).toBe(
+      "/en/place/9-gateway-of-india",
+    );
+  });
+
+  it("a new place links to its own page", () => {
+    render(
+      <Feed
+        items={[item({ item_kind: "place", title: "Hawa Mahal", production_id: null, production_type: null, place_id: 3 })]}
+        text={text}
+        lang="hi"
+      />,
+    );
+    expect(screen.getByRole("link", { name: "Hawa Mahal" }).getAttribute("href")).toBe("/hi/place/3-hawa-mahal");
   });
 });

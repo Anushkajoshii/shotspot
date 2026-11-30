@@ -1,16 +1,37 @@
 import type { MetadataRoute } from "next";
 import { locales } from "@/i18n/config";
+import { cityPath, placePath, sortCities, titlePath } from "@/lib/explore";
 import { SITE_URL } from "@/lib/site";
+import { getCities, listAll } from "@/lib/supabase";
 
-/** Pages that exist in every language. Explore pages will be added as they ship. */
-const PAGES = [
-  { path: "", changeFrequency: "daily", priority: 1 },
-  { path: "/privacy", changeFrequency: "yearly", priority: 0.3 },
-] as const;
+/** Rebuild the sitemap at most once an hour. */
+export const revalidate = 3600;
 
-/** /sitemap.xml: every page in English and Hindi, each pointing at the other. */
-export default function sitemap(): MetadataRoute.Sitemap {
-  return PAGES.flatMap(({ path, changeFrequency, priority }) =>
+type Entry = { path: string; changeFrequency: "daily" | "weekly" | "monthly" | "yearly"; priority: number };
+
+/** Path without the language, e.g. "/place/12-gateway-of-india". */
+const strip = (localized: string) => localized.replace(/^\/en/, "");
+
+/**
+ * /sitemap.xml: every page in English and Hindi, each pointing at the other.
+ * Explore, city, place and title pages come from the database; if it can't be
+ * reached, the fixed pages are still listed.
+ */
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const [cities, places, titles] = await Promise.all([
+    getCities(),
+    listAll<{ id: number; name: string }>("places", "id,name"),
+    listAll<{ id: number; title: string }>("productions", "id,title"),
+  ]);
+  const pages: Entry[] = [
+    { path: "", changeFrequency: "daily", priority: 1 },
+    { path: "/explore", changeFrequency: "weekly", priority: 0.8 },
+    { path: "/privacy", changeFrequency: "yearly", priority: 0.3 },
+    ...sortCities(cities ?? []).map((c) => ({ path: strip(cityPath("en", c.city)), changeFrequency: "weekly" as const, priority: 0.7 })),
+    ...places.map((p) => ({ path: strip(placePath("en", p.id, p.name)), changeFrequency: "monthly" as const, priority: 0.6 })),
+    ...titles.map((t) => ({ path: strip(titlePath("en", t.id, t.title)), changeFrequency: "monthly" as const, priority: 0.5 })),
+  ];
+  return pages.flatMap(({ path, changeFrequency, priority }) =>
     locales.map((lang) => ({
       url: `${SITE_URL}/${lang}${path}`,
       changeFrequency,

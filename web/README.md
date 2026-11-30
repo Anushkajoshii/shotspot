@@ -40,7 +40,13 @@ CI runs all of these, plus a dependency audit, on every pull request.
 |---|---|
 | `src/proxy.ts` | Sends `/` to `/en` or `/hi`, and sets a strict Content-Security-Policy with a fresh nonce per request |
 | `src/i18n/` | Language config and the English and Hindi texts (a test checks both have the same keys) |
-| `src/app/[lang]/` | Pages: home (upload and result) and privacy |
+| `src/app/[lang]/` | Pages: home (upload, result and the "New on ShotSpot" feed) and privacy |
+| `src/app/[lang]/explore/` | Explore: all cities, then one city's spots on a map (`/en/explore/mumbai`) |
+| `src/app/[lang]/place/`, `title/`, `star/` | A place, a film or series, and a person's filming trail. Addresses look like `/en/place/12-gateway-of-india`; only the number matters |
+| `src/app/sitemap.ts`, `robots.ts` | Search engine files; the sitemap lists every place and title in both languages |
+| `src/lib/supabase.ts` | Server-only calls to the database functions in [docs/database.md](../docs/database.md), cached for 5 to 60 minutes |
+| `src/lib/feed.ts`, `src/lib/explore.ts` | Data shapes, page addresses, city order and link safety (only `https` links render) |
+| `src/components/TrailMap.tsx` | A map with many pins; pin labels are built from text, never HTML |
 | `src/components/Recognise.tsx` | The upload → search → result flow |
 | `src/lib/image.ts` | Shrinks photos in the browser and strips their hidden metadata |
 | `src/lib/exif.ts` | Reads a photo's location on the device, only if the person asks |

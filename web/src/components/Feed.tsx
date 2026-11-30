@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { availableFilters, mapUrl, matches, type FeedItem, type Filter } from "@/lib/feed";
+import { placePath, titlePath } from "@/lib/explore";
 import type { Locale } from "@/i18n/config";
 
 /** The words the feed needs; a slice of the page dictionary. */
@@ -80,7 +82,7 @@ export function Feed({ items, text, lang }: { items: FeedItem[] | null; text: Fe
           ) : (
             <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {visible.slice(0, shown).map((item) => (
-                <FeedCard key={`${item.item_kind}-${item.item_id}`} item={item} text={text} date={date} />
+                <FeedCard key={`${item.item_kind}-${item.item_id}`} item={item} text={text} date={date} lang={lang} />
               ))}
             </ul>
           )}
@@ -102,8 +104,20 @@ export function Feed({ items, text, lang }: { items: FeedItem[] | null; text: Fe
   );
 }
 
-function FeedCard({ item, text, date }: { item: FeedItem; text: FeedText; date: Intl.DateTimeFormat }) {
+function FeedCard({ item, text, date, lang }: { item: FeedItem; text: FeedText; date: Intl.DateTimeFormat; lang: Locale }) {
   const map = mapUrl(item);
+  // Where the title and the place line lead.
+  const titleHref =
+    item.production_id != null
+      ? titlePath(lang, item.production_id, item.title)
+      : item.item_kind === "place" && item.place_id != null
+        ? placePath(lang, item.place_id, item.title)
+        : null;
+  const placeName = item.subtitle?.split(", ")[0] ?? "";
+  const placeHref =
+    item.item_kind !== "place" && item.item_kind !== "production" && item.place_id != null
+      ? placePath(lang, item.place_id, placeName)
+      : null;
   const typeLabel = item.production_type ? text.types[item.production_type] : null;
   return (
     <li className="flex gap-3 rounded-2xl border border-line bg-surface p-3 shadow-card">
@@ -123,9 +137,25 @@ function FeedCard({ item, text, date }: { item: FeedItem; text: FeedText; date: 
           )}
         </div>
         <h3 className="mt-1.5 truncate font-semibold" title={item.title}>
-          {item.title}
+          {titleHref ? (
+            <Link href={titleHref} className="hover:text-accent">
+              {item.title}
+            </Link>
+          ) : (
+            item.title
+          )}
         </h3>
-        {item.subtitle && <p className="truncate text-sm text-muted">{item.subtitle}</p>}
+        {item.subtitle && (
+          <p className="truncate text-sm text-muted">
+            {placeHref ? (
+              <Link href={placeHref} className="hover:text-text">
+                {item.subtitle}
+              </Link>
+            ) : (
+              item.subtitle
+            )}
+          </p>
+        )}
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
           <span>{text.added.replace("{date}", date.format(new Date(item.added_at)))}</span>
           {map && (

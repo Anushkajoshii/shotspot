@@ -14,6 +14,7 @@ files it hasn't applied before.
 | `0005_feed_explore_trails.sql` | the read functions below |
 | `0006_feed_tie_order.sql` | feed shows shots first when many things arrive together; city-level shots name the country |
 | `0007_feed_cities_take_turns.sql` | when many things arrive together, cities take turns in the feed |
+| `0008_detail_pages.sql` | the functions behind the Explore, place, title and star pages |
 
 ## Filling it: the catalogue loader
 
@@ -52,6 +53,15 @@ const { data, error } = await supabase.rpc("nearby", { lat: 18.922, lon: 72.8347
 | `production_trail(p_production_id)` | Every live spot a film, series or video was shot at. | At most 500 rows. |
 | `person_trail(p_person_id)` | Spots from a star's productions, plus their public events (premieres, concerts, festivals). | Events only once they are **at least 30 days old**. At most 500 rows. |
 | `feed(days = 14, kind = null, max_results = 100)` | Everything added in the last `days` days, newest first: places, productions, live shots and old-enough events. `kind` picks one of `place`, `production`, `shot`, `event`. | 1 to 90 days, at most 200 rows. An unknown `kind` is an error. |
+
+For the Explore pages (`0008`):
+
+| Function | Returns | Limits |
+|---|---|---|
+| `explore_cities()` | Every city with its number of places and live scenes, and a centre point. | At most 100 cities. |
+| `place_detail(p_place_id)` | One place as JSON: details, a credited photo, everything filmed there, and up to 6 popular places within 5 km. `null` if unknown. | Up to 200 productions. |
+| `production_detail(p_production_id)` | One film, series or video as JSON, with up to 24 credited people (directors first). `null` if unknown. | |
+| `person_detail(p_person_id)` | One person as JSON with up to 100 productions, newest first. `null` if unknown. | |
 
 ### Why they are safe to expose
 

@@ -1,0 +1,86 @@
+import { describe, expect, it } from "vitest";
+import {
+  cityPath,
+  formatDistance,
+  idFromSlug,
+  placePath,
+  safeUrl,
+  slugify,
+  sortCities,
+  starPath,
+  titlePath,
+  trailPoints,
+} from "@/lib/explore";
+
+describe("page addresses", () => {
+  it("makes readable slugs", () => {
+    expect(slugify("Gateway of India")).toBe("gateway-of-india");
+    expect(slugify("Café Mondegar & Co.")).toBe("cafe-mondegar-co");
+    expect(slugify("हवा महल")).toBe("");
+    expect(slugify("a".repeat(80))).toHaveLength(60);
+  });
+
+  it("builds paths for every page type", () => {
+    expect(placePath("en", 12, "Gateway of India")).toBe("/en/place/12-gateway-of-india");
+    expect(titlePath("hi", 5, "Squid Game")).toBe("/hi/title/5-squid-game");
+    expect(starPath("en", 9, "हवा")).toBe("/en/star/9");
+    expect(cityPath("en", "Los Angeles")).toBe("/en/explore/los-angeles");
+  });
+
+  it("reads the id back, and rejects anything else", () => {
+    expect(idFromSlug("12-gateway-of-india")).toBe(12);
+    expect(idFromSlug("12")).toBe(12);
+    expect(idFromSlug("12abc")).toBeNull();
+    expect(idFromSlug("gateway")).toBeNull();
+    expect(idFromSlug("0")).toBeNull();
+    expect(idFromSlug("-1")).toBeNull();
+    expect(idFromSlug("1".repeat(20))).toBeNull();
+  });
+});
+
+describe("cities", () => {
+  it("puts the India-first cities first, then the rest by scenes", () => {
+    const cities = [
+      { city: "Los Angeles", shots: 2534 },
+      { city: "Paris", shots: 3 },
+      { city: "Seoul", shots: 76 },
+      { city: "Mumbai", shots: 51 },
+      { city: "Berlin", shots: 9 },
+    ];
+    expect(sortCities(cities).map((c) => c.city)).toEqual(["Mumbai", "Los Angeles", "Seoul", "Berlin", "Paris"]);
+  });
+});
+
+describe("safety and formatting", () => {
+  it("lets only https links through", () => {
+    expect(safeUrl("https://upload.wikimedia.org/a.jpg")).toBe("https://upload.wikimedia.org/a.jpg");
+    expect(safeUrl("http://example.com")).toBeNull();
+    expect(safeUrl("javascript:alert(1)")).toBeNull();
+    expect(safeUrl('https://x.org/"onerror=')).toBeNull();
+    expect(safeUrl(null)).toBeNull();
+  });
+
+  it("groups trail stops by place", () => {
+    const stop = (place_id: number) => ({ place_id, place_name: `P${place_id}`, city: "Seoul", country: "South Korea", lat: 1, lon: 2 });
+    expect(trailPoints([stop(1), stop(2), stop(1)])).toEqual([
+      { id: 1, name: "P1", lat: 1, lon: 2, count: 2 },
+      { id: 2, name: "P2", lat: 1, lon: 2, count: 1 },
+    ]);
+  });
+
+  it("formats distances", () => {
+    expect(formatDistance(457)).toBe("460 m");
+    expect(formatDistance(2831)).toBe("2.8 km");
+  });
+});
+
+describe("roles", () => {
+  it("translates each role of someone with several", async () => {
+    const { roleLabel } = await import("@/components/ExploreParts");
+    const en = (await import("@/i18n/dictionaries/en.json")).default;
+    const hi = (await import("@/i18n/dictionaries/hi.json")).default;
+    expect(roleLabel("actor, director", en)).toBe("Actor, Director");
+    expect(roleLabel("actor, director", hi)).toBe("अभिनेता, निर्देशक");
+    expect(roleLabel("producer", en)).toBe("producer");
+  });
+});

@@ -7,7 +7,8 @@
     "home": "Find a spot",
     "privacy": "Privacy",
     "github": "Source code",
-    "language": "Language"
+    "language": "Language",
+    "explore": "Explore"
   },
   "hero": {
     "eyebrow": "Mumbai · Jaipur · Goa · Los Angeles · Seoul",
@@ -116,5 +117,47 @@
     "empty": "Nothing new in the last two weeks. Check back soon.",
     "unavailable": "The feed is taking a break. Please try again in a little while.",
     "noMatches": "Nothing of this kind yet. Try another filter."
+  },
+  "explore": {
+    "title": "Explore filming spots",
+    "subtitle": "Pick a city to see where films, series and music videos were shot.",
+    "places": "{n} places",
+    "scenes": "{n} scenes",
+    "cityTitle": "Filming spots in {city}",
+    "citySubtitle": "{places} places · {shots} scenes",
+    "noPlaces": "No places in this city yet.",
+    "mapOf": "Map of {name}",
+    "filmedHere": "Filmed here",
+    "nothingFilmed": "No productions linked to this place yet.",
+    "nearby": "Nearby spots",
+    "photoBy": "Photo: {author}",
+    "openMap": "Open in maps",
+    "moreInfo": "More on Wikidata",
+    "cityLevel": "Location known to the city only",
+    "areaLevel": "Location known to the area only",
+    "allCities": "All cities",
+    "trailTitle": "Where it was shot",
+    "trailEmpty": "No filming spots for this title yet.",
+    "people": "Cast and crew",
+    "noPeople": "No cast listed yet.",
+    "roles": {
+      "actor": "Actor",
+      "singer": "Singer",
+      "director": "Director"
+    },
+    "starTrail": "{name}'s filming trail",
+    "starProductions": "Films and series",
+    "starEmpty": "No filming spots linked to this person yet.",
+    "events": {
+      "premiere": "Premiere",
+      "concert": "Concert",
+      "festival": "Festival"
+    },
+    "eventNote": "Public events are shown only once they are at least 30 days old.",
+    "unavailable": "This page couldn't load right now. Please try again in a little while.",
+    "placeMeta": "Films, series and music videos shot at {name}, {city}.",
+    "titleMeta": "Every filming location of {title}.",
+    "starMeta": "Filming locations from {name}'s films and series.",
+    "watchOn": "IMDb"
   }
 }
