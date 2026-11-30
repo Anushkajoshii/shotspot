@@ -229,5 +229,24 @@
     "mapLabel": "Map of filming spots near you",
     "you": "You are here",
     "scenes": "{n} titles"
+  },
+  "camera": {
+    "title": "Camera view",
+    "subtitle": "Point your phone around you to see which filming spots lie in that direction.",
+    "start": "Start camera",
+    "starting": "Starting…",
+    "stop": "Stop",
+    "intro": "Hold your phone up and turn slowly. Labels show filming spots within 2 km in the direction you're facing. Works best outdoors on a phone.",
+    "privacy": "The camera picture stays on your phone: it's never sent or recorded. Your location is rounded to about 100 m, used once and never stored.",
+    "facing": "Facing {dir}",
+    "calibrate": "Your compass needs a quick calibration: move your phone in a figure-8 a few times.",
+    "noCompass": "This device doesn't share a compass direction, so labels can't be placed. Try on a phone, or allow motion and orientation access.",
+    "noCamera": "The camera couldn't start. Allow camera access for ShotSpot, or use the list instead.",
+    "noLocation": "We couldn't get your location. Allow location access, or use the list instead.",
+    "none": "No exact filming spots within 2 km yet.",
+    "unavailable": "Camera view isn't available right now. Please try again in a moment.",
+    "turn": "Turn slowly to find spots",
+    "nearMe": "Near me list",
+    "open": "Open camera view"
   }
 }

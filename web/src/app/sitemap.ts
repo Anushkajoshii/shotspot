@@ -27,6 +27,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: "", changeFrequency: "daily", priority: 1 },
     { path: "/explore", changeFrequency: "weekly", priority: 0.8 },
     { path: "/near", changeFrequency: "weekly", priority: 0.7 },
+    { path: "/camera", changeFrequency: "yearly", priority: 0.4 },
     { path: "/add", changeFrequency: "yearly", priority: 0.4 },
     { path: "/privacy", changeFrequency: "yearly", priority: 0.3 },
     ...sortCities(cities ?? []).map((c) => ({ path: strip(cityPath("en", c.city)), changeFrequency: "weekly" as const, priority: 0.7 })),
