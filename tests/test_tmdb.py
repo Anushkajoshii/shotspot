@@ -30,6 +30,7 @@ def make_client(routes: dict[str, dict], seen: list[httpx.Request] | None = None
         cache_dir=None,
         transport=httpx.MockTransport(handler),
         headers={"Authorization": f"Bearer {TOKEN}"},
+        auth_host="api.themoviedb.org",
     )
 
 

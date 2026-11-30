@@ -105,11 +105,23 @@ def read_catalog(processed: Path = PROCESSED_DIR) -> Catalog:
     _add_tmdb(c, prods, processed / "tmdb")
     c.productions = list(prods.values())
 
+    titles = set(prods) | {r.wikidata_qid for r in c.releases if r.wikidata_qid}
+    pairs: set[tuple[str, str]] = set()
     for s in _read(wd / "shots.jsonl", Shot, c, "shots"):
         if s.place_key in place_keys and s.production_qid in prods:
             c.shots.append(s)
+            pairs.add((s.production_qid, s.place_key))
         else:
             c.drop("shots: unknown place or production")
+    # Spots found in articles (data_pipeline/extract.py). Wikidata wins a tie.
+    for s in _read(processed / "extract" / "shots.jsonl", Shot, c, "article shots"):
+        if s.place_key not in place_keys or s.production_qid not in titles:
+            c.drop("article shots: unknown place or title")
+        elif (s.production_qid, s.place_key) in pairs:
+            c.drop("article shots: already known")
+        else:
+            c.shots.append(s)
+            pairs.add((s.production_qid, s.place_key))
 
     people = {
         p.wikidata_qid: p for p in _read(wd / "people.jsonl", Person, c, "people") if p.wikidata_qid
@@ -165,7 +177,7 @@ def _add_tmdb(c: Catalog, prods: dict[str, Production], tmdb_dir: Path) -> None:
             c.drop("tmdb: release already matched")
         else:
             taken.add((r.type, r.tmdb_id))
-            c.releases.append(r.model_copy(update={"wikidata_qid": None}))
+            c.releases.append(r)
 
     people = {p.tmdb_id: p for p in _read(tmdb_dir / "people.jsonl", TmdbPerson, c, "tmdb people")}
     used: set[int] = set()
@@ -194,7 +206,7 @@ create temp table if not exists _tmdb_credits (
 create temp table if not exists _people (name text, wikidata_qid text, tmdb_id int, source text);
 create temp table if not exists _credits (production_qid text, person_qid text, role text);
 create temp table if not exists _shots (
-    production_qid text, place_qid text, scene_note text, confidence real,
+    production_qid text, place_qid text, scene_note text, confidence real, status text,
     source text, source_url text);
 create temp table if not exists _photos (
     place_qid text, url text, author text, licence text, licence_url text,
@@ -245,16 +257,23 @@ UPSERTS = {
         returning xmax = 0""",
     # New releases from TMDB that Wikidata doesn't know yet, keyed by TMDB id.
     "releases": """
-        insert into productions (title, type, year, tmdb_id, imdb_id, poster_url,
+        insert into productions (title, type, year, wikidata_qid, tmdb_id, imdb_id, poster_url,
                                  source, source_url)
-        select title, type, year, tmdb_id, imdb_id, poster_url, source, source_url
-        from _releases
+        select r.title, r.type, r.year,
+               -- keep the Wikidata id unless another title already has it
+               case when exists (select 1 from productions o where o.wikidata_qid = r.wikidata_qid)
+                    then null else r.wikidata_qid end,
+               r.tmdb_id, r.imdb_id, r.poster_url, r.source, r.source_url
+        from _releases r
         on conflict (type, tmdb_id) do update set
             title = excluded.title, year = excluded.year,
+            wikidata_qid = coalesce(productions.wikidata_qid, excluded.wikidata_qid),
             poster_url = coalesce(excluded.poster_url, productions.poster_url)
-        where (productions.title, productions.year, productions.poster_url)
+        where (productions.title, productions.year, productions.poster_url,
+               productions.wikidata_qid)
               is distinct from
-              (excluded.title, excluded.year, coalesce(excluded.poster_url, productions.poster_url))
+              (excluded.title, excluded.year, coalesce(excluded.poster_url, productions.poster_url),
+               coalesce(productions.wikidata_qid, excluded.wikidata_qid))
         returning xmax = 0""",
     "people": """
         insert into people (name, wikidata_qid, tmdb_id, source, source_url)
@@ -308,7 +327,7 @@ UPSERTS = {
     "shots": """
         insert into shots (production_id, place_id, scene_note, confidence, status,
                            source, source_url)
-        select pr.id, p.id, s.scene_note, s.confidence, 'live', s.source, s.source_url
+        select pr.id, p.id, s.scene_note, s.confidence, s.status, s.source, s.source_url
         from _shots s
         join productions pr on pr.wikidata_qid = s.production_qid
         join places p on p.wikidata_qid = s.place_qid
@@ -474,13 +493,22 @@ def load(conn, c: Catalog) -> dict[str, dict[str, int]]:
         _copy(
             cur,
             "_shots",
-            ["production_qid", "place_qid", "scene_note", "confidence", "source", "source_url"],
+            [
+                "production_qid",
+                "place_qid",
+                "scene_note",
+                "confidence",
+                "status",
+                "source",
+                "source_url",
+            ],
             (
                 (
                     s.production_qid,
                     by_key[s.place_key],
                     s.scene_note,
                     s.confidence,
+                    s.status,
                     s.source,
                     s.source_url,
                 )

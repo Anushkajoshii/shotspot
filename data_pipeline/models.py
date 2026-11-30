@@ -55,6 +55,8 @@ class Shot(BaseModel):
     place_key: str
     scene_note: str | None = None
     confidence: float = Field(default=1.0, ge=0, le=1)
+    # Spots from articles wait for review unless they are certain (ADR-009).
+    status: Literal["live", "pending_review"] = "live"
     source: str
     source_url: str | None = None
 

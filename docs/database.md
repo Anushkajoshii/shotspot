@@ -48,6 +48,21 @@ The token (`TMDB_API_KEY`, TMDB's "API Read Access Token") is sent as a
 header, so it never appears in a URL, the cache or the logs. The website
 shows TMDB's required notice in the footer.
 
+**Spots from articles (`make extract`).** Reads the "Filming" and
+"Production" sections of each title's English Wikipedia article and asks a
+Groq model where in our five cities it was shot. The article is untrusted
+data (ADR-009), so every answer has to pass six checks: an instruction-text
+scan, Meta's Prompt Guard model (one suspicious chunk skips the article), a
+prompt that marks the article as data, strict JSON output checked with
+Pydantic, a quote that must appear word for word in the article and name the
+place, and our five cities only. A spot goes live only if it matches a place
+we already know with at least 80% confidence; the rest wait for review
+(`status = 'pending_review'`, invisible to visitors), and grounded mentions
+of places we don't know yet are kept in `unmatched.jsonl` for the review
+queue. Each run reads the next batch of titles (new releases first, then
+titles shot in India), so weekly runs work through the backlog. The Groq key
+is only ever sent to `api.groq.com`.
+
 **Today's data is mostly city-level.** Wikidata often records only "filmed in
 Mumbai", so Near Me finds few exact spots yet. The TMDB and article
 extraction steps of the weekly pipeline add exact spots.

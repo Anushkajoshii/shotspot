@@ -92,6 +92,8 @@ class Settings(BaseSettings):
     supabase_service_role_key: str = ""
     # TMDB "API Read Access Token" (starts with eyJ); sent as a Bearer header.
     tmdb_api_key: str = ""
+    # Groq API key (starts with gsk_), for finding filming spots in articles.
+    groq_api_key: str = ""
 
 
 @lru_cache
