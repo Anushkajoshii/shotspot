@@ -60,7 +60,8 @@ from people pe, places p where p.name = 'Hawa Mahal';
 
 @pytest.fixture
 def db():
-    psycopg = pytest.importorskip("psycopg")
+    # A database was given, so a missing driver is an error, never a silent skip.
+    import psycopg
     from psycopg.rows import dict_row
 
     with (

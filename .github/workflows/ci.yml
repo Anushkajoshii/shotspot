@@ -75,7 +75,7 @@ jobs:
         env:
           SHOTSPOT_TEST_DB_URL: postgresql://postgres@localhost:5432/postgres
         run: |
-          uv sync --frozen
+          uv sync --frozen --group db
           uv run pytest tests/test_db_functions.py -v
 
   docker-smoke:
