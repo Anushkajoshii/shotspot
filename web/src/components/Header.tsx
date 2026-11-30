@@ -11,6 +11,9 @@ export function Header({ lang, dict, path = "" }: { lang: Locale; dict: Dictiona
         <span className="text-lg">ShotSpot</span>
       </Link>
       <nav className="flex items-center gap-1 text-sm sm:gap-2" aria-label="Main">
+        <Link href={`/${lang}/explore`} className="rounded-lg px-3 py-2 text-muted hover:text-text">
+          {dict.nav.explore}
+        </Link>
         <Link href={`/${lang}/privacy`} className="rounded-lg px-3 py-2 text-muted hover:text-text">
           {dict.nav.privacy}
         </Link>

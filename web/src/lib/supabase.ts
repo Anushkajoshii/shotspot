@@ -1,5 +1,13 @@
 import "server-only";
 import { cleanFeed, diversify, type FeedItem } from "./feed";
+import type {
+  CityPlace,
+  CitySummary,
+  PersonDetail,
+  PlaceDetail,
+  ProductionDetail,
+  TrailStop,
+} from "./explore";
 
 /**
  * Read-only calls to ShotSpot's public database functions (docs/database.md).
@@ -15,17 +23,19 @@ const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
 const REVALIDATE_SECONDS = 300;
 
 export function supabaseConfigured(): boolean {
-  return /^https:\/\//.test(SUPABASE_URL) && SUPABASE_KEY.length > 0;
+  // https only, except a database on this computer during development.
+  const ok = /^https:\/\//.test(SUPABASE_URL) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(SUPABASE_URL);
+  return ok && SUPABASE_KEY.length > 0;
 }
 
-async function rpc(name: string, args: Record<string, unknown>): Promise<unknown> {
+async function rpc(name: string, args: Record<string, unknown>, revalidate = REVALIDATE_SECONDS): Promise<unknown> {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
     method: "POST",
     // New-style keys (sb_publishable_…) go only in the apikey header.
     headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" },
     body: JSON.stringify(args),
-    next: { revalidate: REVALIDATE_SECONDS },
-    signal: AbortSignal.timeout(5000),
+    next: { revalidate },
+    signal: AbortSignal.timeout(8000),
   });
   if (!res.ok) throw new Error(`Supabase ${name} answered ${res.status}`);
   return res.json();
@@ -44,4 +54,62 @@ export async function getFeed(days = 14): Promise<FeedItem[] | null> {
     console.error("feed unavailable:", err instanceof Error ? err.name : "unknown");
     return null;
   }
+}
+
+/** Detail pages change slowly; reuse answers for an hour. */
+const PAGE_REVALIDATE = 3600;
+
+/**
+ * Call a function for a page. Returns null on any failure (the page then
+ * shows "not found" or an unavailable note instead of crashing).
+ */
+async function forPage<T>(name: string, args: Record<string, unknown>, check: (x: unknown) => boolean): Promise<T | null> {
+  if (!supabaseConfigured()) return null;
+  try {
+    const data = await rpc(name, args, PAGE_REVALIDATE);
+    return check(data) ? (data as T) : null;
+  } catch (err) {
+    console.error(`${name} unavailable:`, err instanceof Error ? err.name : "unknown");
+    return null;
+  }
+}
+
+const isObject = (x: unknown) => !!x && typeof x === "object" && !Array.isArray(x);
+const isList = (x: unknown) => Array.isArray(x);
+
+export const getCities = () => forPage<CitySummary[]>("explore_cities", {}, isList);
+export const getCityPlaces = (city: string) =>
+  forPage<CityPlace[]>("explore_city", { city_name: city, max_results: 500 }, isList);
+export const getPlace = (id: number) => forPage<PlaceDetail>("place_detail", { p_place_id: id }, isObject);
+export const getProduction = (id: number) =>
+  forPage<ProductionDetail>("production_detail", { p_production_id: id }, isObject);
+export const getProductionTrail = (id: number) =>
+  forPage<TrailStop[]>("production_trail", { p_production_id: id }, isList);
+export const getPerson = (id: number) => forPage<PersonDetail>("person_detail", { p_person_id: id }, isObject);
+export const getPersonTrail = (id: number) => forPage<TrailStop[]>("person_trail", { p_person_id: id }, isList);
+
+/**
+ * Every row of a public table, for the sitemap. Supabase returns at most
+ * 1000 rows per request, so this reads page by page (capped at 20 pages).
+ */
+export async function listAll<T>(table: "places" | "productions", select: string): Promise<T[]> {
+  if (!supabaseConfigured()) return [];
+  const out: T[] = [];
+  try {
+    for (let page = 0; page < 20; page++) {
+      const from = page * 1000;
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?select=${select}&order=id`, {
+        headers: { apikey: SUPABASE_KEY, Range: `${from}-${from + 999}`, "Range-Unit": "items" },
+        next: { revalidate: PAGE_REVALIDATE },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!res.ok) break;
+      const rows = (await res.json()) as T[];
+      out.push(...rows);
+      if (rows.length < 1000) break;
+    }
+  } catch (err) {
+    console.error(`${table} list unavailable:`, err instanceof Error ? err.name : "unknown");
+  }
+  return out;
 }

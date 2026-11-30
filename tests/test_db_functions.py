@@ -190,6 +190,7 @@ def test_feed_city_level_shot_names_the_country(db):
             select pr.id, p.id, 'test' from productions pr, places p
             where pr.title = 'Film A' and p.name = 'Seoul';
         """)
+        db.execute("set local role anon")  # back to a visitor for the checks below
     rows = call(db, "select * from feed(14, 'shot')")
     assert "Seoul, South Korea" in {r["subtitle"] for r in rows}
 
@@ -198,3 +199,47 @@ def test_feed_caps_the_window_at_90_days(db):
     rows = call(db, "select * from feed(100000)")
     assert ("place", "Hawa Mahal") in {(r["item_kind"], r["title"]) for r in rows}
     assert len(rows) <= 200
+
+
+# ---- Detail pages (0008) ---------------------------------------------------------
+
+
+def test_explore_cities_counts_places_and_live_shots(db):
+    rows = {r["city"]: r for r in call(db, "select * from explore_cities()")}
+    assert rows["Mumbai"]["places"] == 2
+    assert rows["Mumbai"]["shots"] == 2  # Film A twice; pending "Secret C" not counted
+    assert rows["Jaipur"]["shots"] == 1
+    assert next(iter(rows)) == "Mumbai"  # most shots first
+
+
+def test_place_detail_has_photo_productions_and_nearby(db):
+    gateway = ids_of(db, "places", "name", "Gateway of India")
+    with db.transaction():
+        db.execute("set local role postgres")
+        db.execute(
+            "insert into photos (place_id, url, author, licence, commons_id) "
+            "values (%s, 'https://upload.wikimedia.org/g.jpg', 'Ann', 'CC BY 4.0', 77)",
+            (gateway,),
+        )
+        db.execute("set local role anon")  # back to a visitor for the checks below
+    d = call(db, "select place_detail(%s) as d", gateway)[0]["d"]
+    assert d["name"] == "Gateway of India"
+    assert d["lat"] == pytest.approx(18.922)
+    assert d["photo"]["author"] == "Ann"
+    assert [p["title"] for p in d["productions"]] == ["Film A"]  # not the pending one
+    assert [n["name"] for n in d["nearby"]] == ["Marine Drive"]
+
+
+def test_detail_functions_return_null_for_unknown_ids(db):
+    for fn in ("place_detail", "production_detail", "person_detail"):
+        assert call(db, f"select {fn}(-1) as d")[0]["d"] is None
+
+
+def test_production_and_person_detail(db):
+    film = ids_of(db, "productions", "title", "Film A")
+    star = ids_of(db, "people", "name", "Star One")
+    p = call(db, "select production_detail(%s) as d", film)[0]["d"]
+    assert p["title"] == "Film A" and p["type"] == "film"
+    assert p["people"] == [{"id": star, "name": "Star One", "role": "actor", "ord": 2}]
+    person = call(db, "select person_detail(%s) as d", star)[0]["d"]
+    assert {x["title"] for x in person["productions"]} == {"Film A", "Secret C"}
