@@ -201,5 +201,12 @@
     "invalid": "Please check the fields: plain text only, and links must start with https://",
     "privacy": "We store only what you write here and when it arrived: no name, no IP address.",
     "cta": "Know one? Add a spot"
+  },
+  "feedback": {
+    "question": "Is this the right place?",
+    "yes": "Yes",
+    "no": "No",
+    "thanks": "Thanks! This helps ShotSpot get better.",
+    "failed": "Couldn't save that. No worries."
   }
 }
