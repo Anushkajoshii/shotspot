@@ -4,8 +4,8 @@ MODEL ?= dinov2-small
 # DVC runs as its own pinned tool, not a project dependency (keeps the
 # project's dependency tree free of DVC's transitive packages).
 DVC := uvx --from "dvc[s3]==3.67.1" dvc
-BUNDLE ?= $(lastword $(sort $(wildcard bundles/*)))
-.PHONY: quantize bundle-release rerank-eval data-push data-pull web scan-staged export-onnx bundle api-image api-run gcp-setup gcp-secrets upload-bundle baseline help setup dev test lint format scan db-migrate wikidata landmarks places commons data splits embed index eval train pipeline deploy
+BUNDLE ?= bundles/$(shell cat api/BUNDLE_VERSION)
+.PHONY: promote smoke-check smoke-baseline quantize bundle-release rerank-eval data-push data-pull web scan-staged export-onnx bundle api-image api-run gcp-setup gcp-secrets upload-bundle baseline help setup dev test lint format scan db-migrate wikidata landmarks places commons data splits embed index eval train pipeline deploy
 
 help: ## Show this list
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -79,6 +79,15 @@ pipeline: ## Run the weekly update pipeline (ready in Part 6)
 
 export-onnx: ## Export the model to ONNX and check it matches PyTorch
 	uv run --group ml python -m ml.export_onnx --model $(MODEL)
+
+promote: ## Full-eval + smoke gates, then register in MLflow and set api/BUNDLE_VERSION
+	uv run --group ml python -m ml.registry --bundle $(BUNDLE)
+
+smoke-check: ## Quick quality gate on 60 held-out photos (what CI runs)
+	uv run --group api python -m evals.smoke check --bundle $(BUNDLE)
+
+smoke-baseline: ## Record the smoke numbers of a bundle as the new baseline
+	uv run --group api python -m evals.smoke baseline --bundle $(BUNDLE)
 
 quantize: ## Make an int8 copy of a model, with a speed and accuracy report
 	uv run --group ml python -m ml.quantize --model $(MODEL)

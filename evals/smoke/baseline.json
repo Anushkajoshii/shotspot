@@ -1,0 +1,15 @@
+{
+  "bundle": "dinov2-small-ft-film-20261129-cal-all",
+  "n": 60,
+  "recall@1": 0.48333333333333334,
+  "recall@5": 0.7,
+  "answered": 0.4,
+  "right_answers": 0.9583333333333334,
+  "recall@1_by_city": {
+    "Goa": 0.1,
+    "Jaipur": 0.8333333333333334,
+    "Los Angeles": 0.38461538461538464,
+    "Mumbai": 0.6153846153846154,
+    "Seoul": 0.4166666666666667
+  }
+}

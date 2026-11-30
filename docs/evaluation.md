@@ -78,6 +78,21 @@ uv run python -m evals.ablations  # the ablation report: evals/results/ablation.
 
 Results are saved to `evals/results/<model>.json` and `.md`, and logged to MLflow (DagsHub when `MLFLOW_TRACKING_URI` is set, otherwise a local `mlruns/` folder).
 
-## 6. In CI (Part 5)
+## 6. Quality gates
 
-A 60-image smoke test runs on every pull request and fails the build if Recall@5 drops by more than 3 points.
+### Smoke eval on every pull request (`evals/smoke.py`)
+- **60 photos** from held-out test places (labels in `evals/smoke/labels.csv`; the photos stay in the private bucket), shared across all five cities.
+- Scored with the **same code path as the API** (preprocessing, ONNX model, index, calibration), against the bundle named in `api/BUNDLE_VERSION`. So it catches broken code as well as worse models.
+- The live index contains every photo, so each smoke photo is searched with **itself left out** ("leave-one-out"). The place's other photos remain, so it behaves like a new photo of a known place.
+- **CI fails if Recall@5 drops more than 3 points** below `evals/smoke/baseline.json`. A PR that changes the model on purpose runs `make smoke-baseline` and commits the new baseline, so the change is visible in review.
+- Smoke numbers run higher than the headline test numbers (Recall@5 70% against 50%), because leave-one-out still sees the place's other test photos. They're only compared with each other, never reported as the headline.
+- Checked: the live model passes (70.0%), the int8 model passes (70.0%), and the older off-the-shelf model is **blocked** (53.3%).
+- CI reads the bundle with a **read-only** Google identity in its own pool, so it can never deploy. Pull requests from forks get no identity and skip the check.
+
+### Full eval before promotion (`make promote`, `ml/registry.py`)
+Promoting a bundle to production requires its full test-set results:
+- Recall@5 no more than 3 points below the current production model;
+- right answers within 3 points of the calibration promise;
+- and the smoke gate.
+
+Only then is it registered in the **MLflow model registry on DagsHub** (`shotspot-recognition`, with the `production` alias), and `api/BUNDLE_VERSION` is set for a PR. Checked: the off-the-shelf model is refused (Recall@5 43.9% against a floor of 46.9%), and the live model is registered as v1.

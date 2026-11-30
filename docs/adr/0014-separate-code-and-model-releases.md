@@ -21,3 +21,6 @@ Which code and which model were live at any moment is always in git history, and
 
 ## What it costs us
 Bundles must be uploaded before the PR that names them. The deploy fails clearly if one is missing.
+
+## Update (milestone 20)
+Releasing a model now goes through gates: `make promote` checks the full test-set results against the current production model and runs the smoke eval before registering the bundle in the MLflow registry (`production` alias) and setting `api/BUNDLE_VERSION`. Every PR also runs the smoke eval in CI, so a worse model, or code that breaks recognition, can't be merged.
