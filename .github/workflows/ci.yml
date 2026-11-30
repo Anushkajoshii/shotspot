@@ -76,7 +76,7 @@ jobs:
           SHOTSPOT_TEST_DB_URL: postgresql://postgres@localhost:5432/postgres
         run: |
           uv sync --frozen --group db
-          uv run pytest tests/test_db_functions.py tests/test_load.py -v
+          uv run pytest tests/test_db_functions.py tests/test_load.py tests/test_review.py -v
 
   docker-smoke:
     # Build the real API image with a tiny stand-in model and call it,

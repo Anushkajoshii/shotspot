@@ -2,6 +2,7 @@
 
     POST /recognise   photo (+ optional lat/lon) -> spot, productions, or "not a known spot"
     POST /ask         a question about filming locations, answered only from the database
+    POST /submit      suggest a filming spot (waits for review)
     POST /feedback    thumbs up / down on a result
     GET  /health      model and index versions, places indexed
 
@@ -28,6 +29,12 @@ from api.ask import Asker, AskIn, AskOut, AskUnavailableError
 from api.ratelimit import RateLimiter
 from api.recognise import Recogniser
 from api.settings import Settings, get_settings
+from api.submissions import (
+    SubmissionIn,
+    SubmissionOut,
+    SubmissionStore,
+    SubmissionsUnavailableError,
+)
 from api.upload_log import UploadLog
 from ml.preprocess import BadImageError, open_image
 
@@ -131,6 +138,7 @@ def create_app(
     recogniser: Recogniser | None = None,
     upload_log: UploadLog | None = None,
     asker: Asker | None = None,
+    submissions: SubmissionStore | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
 
@@ -144,6 +152,11 @@ def create_app(
         )
         app.state.limiter = RateLimiter(settings.rate_limit_per_minute)
         app.state.ask_limiter = RateLimiter(settings.ask_per_minute)
+        # 3 suggestions every 10 minutes per visitor.
+        app.state.submit_limiter = RateLimiter(3, window_s=600)
+        app.state.submissions = submissions or SubmissionStore(
+            settings.supabase_url, settings.supabase_service_role_key
+        )
         app.state.asker = asker or Asker(
             settings.groq_api_key,
             settings.supabase_url,
@@ -159,6 +172,7 @@ def create_app(
         yield
         await app.state.upload_log.close()
         await app.state.asker.close()
+        await app.state.submissions.close()
 
     app = FastAPI(
         title="ShotSpot API",
@@ -328,6 +342,22 @@ def create_app(
         except AskUnavailableError as err:
             log.info("ask unavailable: %s", err)
             raise HTTPException(status_code=503, detail="ask_unavailable") from err
+
+    @app.post("/submit", response_model=SubmissionOut, status_code=201)
+    async def submit(request: Request, body: SubmissionIn) -> SubmissionOut:
+        """Suggest a filming spot. It waits for review before anything is shown."""
+        enforce_rate_limit(request)
+        ok, retry = request.app.state.submit_limiter.check(client_id(request))
+        if not ok:
+            raise HTTPException(
+                status_code=429, detail="too_many_requests", headers={"Retry-After": str(retry)}
+            )
+        try:
+            await request.app.state.submissions.add(body)
+        except SubmissionsUnavailableError as err:
+            log.info("submit unavailable: %s", err)
+            raise HTTPException(status_code=503, detail="submit_unavailable") from err
+        return SubmissionOut()
 
     @app.post("/feedback", status_code=204)
     async def feedback(request: Request, body: FeedbackIn) -> None:

@@ -10,6 +10,7 @@ export function Footer({ lang, dict }: { lang: Locale; dict: Dictionary }) {
           <span className="font-medium text-text">ShotSpot</span> · {dict.footer.tagline}
         </p>
         <div className="flex gap-4">
+          <Link href={`/${lang}/add`} className="hover:text-text">{dict.nav.add}</Link>
           <Link href={`/${lang}/privacy`} className="hover:text-text">{dict.nav.privacy}</Link>
           <a href="https://github.com/Anushkajoshii/shotspot" className="hover:text-text" rel="noopener noreferrer">
             {dict.nav.github}

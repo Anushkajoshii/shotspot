@@ -62,6 +62,8 @@ class Catalog:
     releases: list[Production] = field(default_factory=list)
     tmdb_people: list[TmdbPerson] = field(default_factory=list)
     tmdb_credits: list[TmdbCredit] = field(default_factory=list)
+    # Grounded article mentions of places we don't know yet: for the review queue.
+    queued: list[dict] = field(default_factory=list)
     dropped: dict[str, int] = field(default_factory=dict)
 
     def drop(self, what: str, n: int = 1) -> None:
@@ -136,6 +138,19 @@ def read_catalog(processed: Path = PROCESSED_DIR) -> Catalog:
     # Only people credited on a loaded production; nobody else is stored.
     c.people = [people[q] for q in sorted(used)]
 
+    known_titles = {**{q: p.title for q, p in prods.items()},
+                    **{r.wikidata_qid: r.title for r in c.releases if r.wikidata_qid}}  # fmt: skip
+    unmatched = processed / "extract" / "unmatched.jsonl"
+    for u in read_jsonl(unmatched) if unmatched.exists() else []:
+        title = known_titles.get(u.get("production_qid", ""))
+        if not title or not u.get("place_text"):
+            c.drop("article mentions: unknown title")
+            continue
+        note = f'{u.get("scene") or ""} | "{u.get("quote", "")}"'.strip(" |")[:1000]
+        c.queued.append({"production_text": title[:200], "place_text": u["place_text"][:200],
+                         "city": (u.get("city") or None), "link": u.get("source_url"),
+                         "note": note or None})  # fmt: skip
+
     commons: set[int] = set()
     for ph in _read(processed / "photos.jsonl", Photo, c, "photos"):
         if ph.place_key not in place_keys:
@@ -208,11 +223,13 @@ create temp table if not exists _credits (production_qid text, person_qid text, 
 create temp table if not exists _shots (
     production_qid text, place_qid text, scene_note text, confidence real, status text,
     source text, source_url text);
+create temp table if not exists _queued (
+    production_text text, place_text text, city text, link text, note text);
 create temp table if not exists _photos (
     place_qid text, url text, author text, licence text, licence_url text,
     commons_id bigint, source_url text);
 truncate _places, _productions, _releases, _tmdb_people, _tmdb_credits, _people, _credits,
-    _shots, _photos;
+    _shots, _photos, _queued;
 """
 
 # Each statement returns one row per touched record: true = inserted, false = updated.
@@ -350,6 +367,16 @@ UPSERTS = {
 }
 
 
+# Article mentions of unknown places join the review queue once (0011).
+UPSERTS["review_queue"] = """
+    insert into submissions (production_text, place_text, city, link, note, origin, status)
+    select production_text, place_text, city, link, note, 'article', 'pending'
+    from _queued
+    on conflict (lower(production_text), lower(place_text), lower(coalesce(city, '')))
+        where origin = 'article'
+        do nothing
+    returning true"""
+
 # The order matters: TMDB people can only be matched to ours once our own
 # credits are in (people_tmdb_linked reads production_people).
 UPSERTS = {
@@ -365,6 +392,7 @@ UPSERTS = {
         "production_people_tmdb",
         "shots",
         "photos",
+        "review_queue",
     )
 }
 
@@ -460,6 +488,15 @@ def load(conn, c: Catalog) -> dict[str, dict[str, int]]:
             (_production_row(p) for p in c.productions),
         )
         _copy(cur, "_releases", PRODUCTION_COLUMNS, (_production_row(p) for p in c.releases))
+        _copy(
+            cur,
+            "_queued",
+            ["production_text", "place_text", "city", "link", "note"],
+            (
+                (q["production_text"], q["place_text"], q["city"], q["link"], q["note"])
+                for q in c.queued
+            ),
+        )
         _copy(
             cur,
             "_tmdb_people",

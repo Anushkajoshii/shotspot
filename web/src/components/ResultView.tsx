@@ -1,6 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { ListLink } from "./ListLink";
+import { usePathname } from "next/navigation";
 import { confidenceLabel, type RecogniseResult } from "@/lib/api";
 import type { Dictionary } from "@/i18n/dictionaries";
 
@@ -24,6 +26,8 @@ export function ResultView({ dict, result, preview, onReset }: {
   const pct = Math.round(result.confidence * 100);
   const mapsUrl = `https://www.openstreetmap.org/?mlat=${place.lat}&mlon=${place.lon}#map=17/${place.lat}/${place.lon}`;
   const more = result.productions_total - result.productions.length;
+  const lang = usePathname()?.split("/")[1] || "en";
+  const addLink = `/${lang}/add?${new URLSearchParams({ place: place.name, city: place.city })}`;
 
   return (
     <article className="flex flex-col gap-6">
@@ -90,7 +94,12 @@ export function ResultView({ dict, result, preview, onReset }: {
           ) : (
             <div className="mt-3 text-sm text-muted">
               <p>{dict.result.noProductions}</p>
-              <p className="mt-1">{dict.result.addHint}</p>
+              <p className="mt-1">
+                {dict.result.addHint}{" "}
+                <ListLink href={addLink} className="font-medium text-accent hover:text-accent-strong">
+                  {dict.nav.add} →
+                </ListLink>
+              </p>
             </div>
           )}
 

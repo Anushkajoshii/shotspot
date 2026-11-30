@@ -71,6 +71,12 @@ export default async function Place({ params }: PageProps<"/[lang]/place/[slug]"
         <div className="flex flex-col gap-6 lg:col-span-2">
           <Panel title={e.filmedHere}>
             <ProductionList items={place.productions} lang={lang} dict={dict} empty={e.nothingFilmed} />
+            <ListLink
+              href={`/${lang}/add?${new URLSearchParams({ place: place.name, city: place.city })}`}
+              className="mt-3 inline-block text-sm font-medium text-accent hover:text-accent-strong"
+            >
+              {dict.add.cta} →
+            </ListLink>
           </Panel>
           {place.nearby.length > 0 && (
             <Panel title={e.nearby}>
