@@ -54,3 +54,39 @@ def test_blocked_host_is_not_asked_again(tmp_path):
             client.get_json("https://upload.example.org/x", use_cache=False)
     assert calls["n"] == 1  # only the first request reached the server
     assert client.wait_needed("upload.example.org") > 500
+
+
+def test_cut_off_json_is_asked_again_and_never_cached(tmp_path, monkeypatch):
+    monkeypatch.setattr("time.sleep", lambda s: None)
+    answers = ['{"results": {"bindings": [{"a": 1}, {', '{"results": {"bindings": []}}']
+    calls = []
+
+    def handler(request):
+        calls.append(request)
+        return httpx.Response(200, text=answers[min(len(calls) - 1, 1)])
+
+    client = PoliteClient(
+        min_interval_s=0, cache_dir=tmp_path, transport=httpx.MockTransport(handler)
+    )
+    assert client.get_json("https://query.wikidata.org/sparql", {"q": "x"}) == {
+        "results": {"bindings": []}
+    }
+    assert len(calls) == 2
+    cached = list(tmp_path.rglob("*.json"))
+    assert len(cached) == 1 and "bindings" in cached[0].read_text()
+
+
+def test_always_cut_off_json_fails_after_the_retries(monkeypatch):
+    import json
+
+    import pytest
+
+    monkeypatch.setattr("time.sleep", lambda s: None)
+    client = PoliteClient(
+        min_interval_s=0,
+        cache_dir=None,
+        max_retries=2,
+        transport=httpx.MockTransport(lambda r: httpx.Response(200, text='{"cut": ')),
+    )
+    with pytest.raises(json.JSONDecodeError):
+        client.get_json("https://query.wikidata.org/sparql")
