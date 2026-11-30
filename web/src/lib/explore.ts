@@ -170,3 +170,27 @@ export function trailPoints(stops: TrailStop[]): { id: number; name: string; lat
 export function formatDistance(m: number): string {
   return m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`;
 }
+
+/** One place from nearby_places() (db/migrations/0012). */
+export interface NearbyPlace {
+  place_id: number;
+  name: string;
+  city: string;
+  country: string;
+  lat: number;
+  lon: number;
+  precision: "city" | "area" | "spot";
+  distance_m: number;
+  popularity: number;
+  productions: ProductionRef[];
+}
+
+/** Rounded to 3 decimals (about 100 m): enough to find spots, not to find a person. */
+export function roundCoord(x: number): number {
+  return Math.round(x * 1000) / 1000;
+}
+
+/** Search radius in metres, limited to what Near Me offers. */
+export function clampRadius(r: number): number {
+  return Number.isFinite(r) ? Math.min(Math.max(Math.round(r), 500), 50_000) : 5000;
+}
