@@ -127,7 +127,7 @@ describe("search engine files", () => {
 
   it("the sitemap lists every page in both languages (database unreachable: fixed pages only)", async () => {
     const urls = (await sitemap()).map((e) => new URL(e.url).pathname);
-    expect(urls.sort()).toEqual(["/en", "/en/add", "/en/camera", "/en/explore", "/en/near", "/en/privacy", "/hi", "/hi/add", "/hi/camera", "/hi/explore", "/hi/near", "/hi/privacy"]);
+    expect(urls.sort()).toEqual(["/en", "/en/add", "/en/camera", "/en/explore", "/en/near", "/en/privacy", "/en/wrapped", "/hi", "/hi/add", "/hi/camera", "/hi/explore", "/hi/near", "/hi/privacy", "/hi/wrapped"]);
   });
 });
 
