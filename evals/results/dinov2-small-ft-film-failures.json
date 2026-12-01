@@ -1,0 +1,1241 @@
+{
+  "model": "dinov2-small-ft-film",
+  "threshold": 0.4643442577192872,
+  "test_photos": 632,
+  "counts": {
+    "confident_wrong": 12,
+    "unknown_answered": 11,
+    "missed": 205
+  },
+  "confident_wrong": [
+    {
+      "query": {
+        "commons_id": 129257115,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/Donong_Station_20221228_004.jpg/960px-Donong_Station_20221228_004.jpg",
+        "file_name": "Donong Station 20221228 004.jpg",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q58946/129257115.jpg",
+        "author": "Mobius6"
+      },
+      "truth": {
+        "key": "Q58946",
+        "name": "Donong Station",
+        "city": "Seoul"
+      },
+      "in_database": true,
+      "guess": {
+        "key": "Q20416",
+        "name": "Yongsan Station",
+        "city": "Seoul"
+      },
+      "matched_photo": {
+        "commons_id": 132879459,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/Yongsan_Station_20230408_002.jpg/960px-Yongsan_Station_20230408_002.jpg",
+        "file_name": "Yongsan Station 20230408 002.jpg",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q20416/132879459.jpg",
+        "author": "Mobius6"
+      },
+      "confidence": 0.962,
+      "similarity": 0.759,
+      "km_apart": 19.39,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 58610805,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bc/Vattentornet_vid_Warner_Bros.jpg/960px-Vattentornet_vid_Warner_Bros.jpg",
+        "file_name": "Vattentornet vid Warner Bros.jpg",
+        "licence": "CC0",
+        "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "local_path": "data/raw/photos/Q16683162/58610805.jpg",
+        "author": "This image was produced by me, David Castor ( user:dcastor ). The pictures I submit to the Wikipedia Project are…"
+      },
+      "truth": {
+        "key": "Q16683162",
+        "name": "Warner Bros. Studios, Burbank",
+        "city": "Los Angeles"
+      },
+      "in_database": true,
+      "guess": {
+        "key": "Q16668873",
+        "name": "Paramount Pictures Studios",
+        "city": "Los Angeles"
+      },
+      "matched_photo": {
+        "commons_id": 74217337,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/Paramount_Filmstudios_Hollywood_%28125512435%29.jpeg/960px-Paramount_Filmstudios_Hollywood_%28125512435%29.jpeg",
+        "file_name": "Paramount Filmstudios Hollywood (125512435).jpeg",
+        "licence": "CC BY 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by/3.0",
+        "local_path": "data/raw/photos/Q16668873/74217337.jpg",
+        "author": "Dronepicr"
+      },
+      "confidence": 0.825,
+      "similarity": 0.709,
+      "km_apart": 7.25,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 23423768,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2b/Ford_B1782_NLGRF_photo_contact_sheet_%281976-10-08%29%28Gerald_Ford_Library%29.jpg/960px-Ford_B1782_NLGRF_photo_contact_sheet_%281976-10-08%29%28Gerald_Ford_Library%29.jpg",
+        "file_name": "Ford B1782 NLGRF photo contact sheet (1976-10-08)(Gerald Ford Library).jpg",
+        "licence": "Public domain",
+        "licence_url": null,
+        "local_path": "data/raw/photos/Q598817/23423768.jpg",
+        "author": "White House Photographic Office (WHPO) - Thomas"
+      },
+      "truth": {
+        "key": "Q598817",
+        "name": "Hollywood Burbank Airport",
+        "city": "Los Angeles"
+      },
+      "in_database": true,
+      "guess": {
+        "key": "Q1431943",
+        "name": "Long Beach Airport",
+        "city": "Los Angeles"
+      },
+      "matched_photo": {
+        "commons_id": 23433276,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/55/Ford_B1961_NLGRF_photo_contact_sheet_%281976-10-19%29%28Gerald_Ford_Library%29.jpg/960px-Ford_B1961_NLGRF_photo_contact_sheet_%281976-10-19%29%28Gerald_Ford_Library%29.jpg",
+        "file_name": "Ford B1961 NLGRF photo contact sheet (1976-10-19)(Gerald Ford Library).jpg",
+        "licence": "Public domain",
+        "licence_url": null,
+        "local_path": "data/raw/photos/Q1431943/23433276.jpg",
+        "author": "White House Photographic Office (WHPO) - Schumacher"
+      },
+      "confidence": 0.825,
+      "similarity": 0.735,
+      "km_apart": 46.64,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 159538011,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6d/%EC%83%88%EC%A0%88%EC%97%AD_%EB%B4%89%ED%99%94%EC%82%B0%ED%96%89_%EC%8A%B9%EA%B0%95%EC%9E%A5-2.jpg/960px-%EC%83%88%EC%A0%88%EC%97%AD_%EB%B4%89%ED%99%94%EC%82%B0%ED%96%89_%EC%8A%B9%EA%B0%95%EC%9E%A5-2.jpg",
+        "file_name": "새절역 봉화산행 승강장-2.jpg",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+        "local_path": "data/raw/photos/Q487866/159538011.jpg",
+        "author": "이경준"
+      },
+      "truth": {
+        "key": "Q487866",
+        "name": "Saejeol Station",
+        "city": "Seoul"
+      },
+      "in_database": true,
+      "guess": {
+        "key": "Q490276",
+        "name": "Jeungsan Station",
+        "city": "Seoul"
+      },
+      "matched_photo": {
+        "commons_id": 159537957,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fb/%EC%A6%9D%EC%82%B0%EC%97%AD_%EC%8A%B9%EA%B0%95%EC%9E%A5_%28old%29.jpg/960px-%EC%A6%9D%EC%82%B0%EC%97%AD_%EC%8A%B9%EA%B0%95%EC%9E%A5_%28old%29.jpg",
+        "file_name": "증산역 승강장 (old).jpg",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+        "local_path": "data/raw/photos/Q490276/159537957.jpg",
+        "author": "이경준"
+      },
+      "confidence": 0.806,
+      "similarity": 0.757,
+      "km_apart": 0.87,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 12559040,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/Chgjgns06.jpg/960px-Chgjgns06.jpg",
+        "file_name": "Chgjgns06.jpg",
+        "licence": "Public domain",
+        "licence_url": null,
+        "local_path": "data/raw/photos/Q498145/12559040.jpg",
+        "author": "Marcopolis at en.wikipedia"
+      },
+      "truth": {
+        "key": "Q498145",
+        "name": "Chungjeongno Station",
+        "city": "Seoul"
+      },
+      "in_database": true,
+      "guess": {
+        "key": "Q487862",
+        "name": "Seodaemun Station",
+        "city": "Seoul"
+      },
+      "matched_photo": {
+        "commons_id": 12559034,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/45/Seodaemst04.jpg/960px-Seodaemst04.jpg",
+        "file_name": "Seodaemst04.jpg",
+        "licence": "Public domain",
+        "licence_url": null,
+        "local_path": "data/raw/photos/Q487862/12559034.jpg",
+        "author": "Marcopolis at English Wikipedia"
+      },
+      "confidence": 0.675,
+      "similarity": 0.764,
+      "km_apart": 0.69,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 61670860,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/Q487862_Seodaemun_A02.jpg/960px-Q487862_Seodaemun_A02.jpg",
+        "file_name": "Q487862 Seodaemun A02.jpg",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "local_path": "data/raw/photos/Q487862/61670860.jpg",
+        "author": "분당선M"
+      },
+      "truth": {
+        "key": "Q487862",
+        "name": "Seodaemun Station",
+        "city": "Seoul"
+      },
+      "in_database": true,
+      "guess": {
+        "key": "Q490655",
+        "name": "Yeouinaru Station",
+        "city": "Seoul"
+      },
+      "matched_photo": {
+        "commons_id": 74069248,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Seoul-metro-527-Yeouinaru-station-sign-20180915-141256.jpg/960px-Seoul-metro-527-Yeouinaru-station-sign-20180915-141256.jpg",
+        "file_name": "Seoul-metro-527-Yeouinaru-station-sign-20180915-141256.jpg",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q490655/74069248.jpg",
+        "author": "LERK"
+      },
+      "confidence": 0.641,
+      "similarity": 0.804,
+      "km_apart": 5.24,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 4281463,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3a/2008-0614-LA-OC-005-Chapman.jpg/960px-2008-0614-LA-OC-005-Chapman.jpg",
+        "file_name": "2008-0614-LA-OC-005-Chapman.jpg",
+        "licence": "CC BY 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by/3.0",
+        "local_path": "data/raw/photos/Q1805085/4281463.jpg",
+        "author": "Bobak Ha'Eri"
+      },
+      "truth": {
+        "key": "Q1805085",
+        "name": "Chapman University",
+        "city": "Los Angeles"
+      },
+      "in_database": true,
+      "guess": {
+        "key": "Q4439850",
+        "name": "Old Warner Brothers Studios",
+        "city": "Los Angeles"
+      },
+      "matched_photo": {
+        "commons_id": 4072197,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2a/ExecutiveOfficeBldg_OldWarnerBrosStudio_nowKTLA_comd.jpg/960px-ExecutiveOfficeBldg_OldWarnerBrosStudio_nowKTLA_comd.jpg",
+        "file_name": "ExecutiveOfficeBldg OldWarnerBrosStudio nowKTLA comd.jpg",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "local_path": "data/raw/photos/Q4439850/4072197.jpg",
+        "author": "Doncram"
+      },
+      "confidence": 0.633,
+      "similarity": 0.738,
+      "km_apart": 54.68,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 73552769,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7d/LA_River_and_Silver_lake_from_Air.jpg/960px-LA_River_and_Silver_lake_from_Air.jpg",
+        "file_name": "LA River and Silver lake from Air.jpg",
+        "licence": "CC0",
+        "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "local_path": "data/raw/photos/Q1143552/73552769.jpg",
+        "author": "Northwalker"
+      },
+      "truth": {
+        "key": "Q1143552",
+        "name": "Silver Lake",
+        "city": "Los Angeles"
+      },
+      "in_database": true,
+      "guess": {
+        "key": "Q758061",
+        "name": "Ventura Freeway",
+        "city": "Los Angeles"
+      },
+      "matched_photo": {
+        "commons_id": 7264205,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/14/Griffith_Park_from_the_air.jpg/960px-Griffith_Park_from_the_air.jpg",
+        "file_name": "Griffith Park from the air.jpg",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "local_path": "data/raw/photos/Q758061/7264205.jpg",
+        "author": "Downtowngal"
+      },
+      "confidence": 0.549,
+      "similarity": 0.877,
+      "km_apart": 7.02,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 151785331,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6a/SunAmerica_Center-from_Westfield_Century_City_%282024%29.JPG/960px-SunAmerica_Center-from_Westfield_Century_City_%282024%29.JPG",
+        "file_name": "SunAmerica Center-from Westfield Century City (2024).JPG",
+        "licence": "CC0",
+        "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "local_path": "data/raw/photos/Q602277/151785331.jpg",
+        "author": "Alexis Doine"
+      },
+      "truth": {
+        "key": "Q602277",
+        "name": "SunAmerica Center",
+        "city": "Los Angeles"
+      },
+      "in_database": true,
+      "guess": {
+        "key": "Q5163927",
+        "name": "Constellation Place",
+        "city": "Los Angeles"
+      },
+      "matched_photo": {
+        "commons_id": 151785035,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/%28From_the_left%29_Park_Elm_I%2C_Century_Plaza_South_Tower_%26_Constellation_Place%2C_from_Westfield_Century_City.JPG/960px-%28From_the_left%29_Park_Elm_I%2C_Century_Plaza_South_Tower_%26_Constellation_Place%2C_from_Westfield_Century_City.JPG",
+        "file_name": "(From the left) Park Elm I, Century Plaza South Tower & Constellation Place, from Westfield Century City.JPG",
+        "licence": "CC0",
+        "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "local_path": "data/raw/photos/Q5163927/151785035.jpg",
+        "author": "Alexis Doine"
+      },
+      "confidence": 0.527,
+      "similarity": 0.701,
+      "km_apart": 0.18,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 86824243,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/54/Seoul-metro-748-Gwangmyeongsageori-station-sign-20191023-163248.jpg/960px-Seoul-metro-748-Gwangmyeongsageori-station-sign-20191023-163248.jpg",
+        "file_name": "Seoul-metro-748-Gwangmyeongsageori-station-sign-20191023-163248.jpg",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q69027/86824243.jpg",
+        "author": "LERK"
+      },
+      "truth": {
+        "key": "Q69027",
+        "name": "Gwangmyeongsageori Station",
+        "city": "Seoul"
+      },
+      "in_database": true,
+      "guess": {
+        "key": "Q490301",
+        "name": "Mangwon Station",
+        "city": "Seoul"
+      },
+      "matched_photo": {
+        "commons_id": 84323225,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9a/Seoul-metro-621-Mangwon-station-sign-20191022-083550.jpg/960px-Seoul-metro-621-Mangwon-station-sign-20191022-083550.jpg",
+        "file_name": "Seoul-metro-621-Mangwon-station-sign-20191022-083550.jpg",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q490301/84323225.jpg",
+        "author": "LERK"
+      },
+      "confidence": 0.505,
+      "similarity": 0.84,
+      "km_apart": 9.85,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 84355538,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/84/Seoul-metro-620-Mapo-gu-office-station-platform-20191022-084150.jpg/960px-Seoul-metro-620-Mapo-gu-office-station-platform-20191022-084150.jpg",
+        "file_name": "Seoul-metro-620-Mapo-gu-office-station-platform-20191022-084150.jpg",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q490286/84355538.jpg",
+        "author": "LERK"
+      },
+      "truth": {
+        "key": "Q490286",
+        "name": "Mapo-gu Office Station",
+        "city": "Seoul"
+      },
+      "in_database": true,
+      "guess": {
+        "key": "Q490301",
+        "name": "Mangwon Station",
+        "city": "Seoul"
+      },
+      "matched_photo": {
+        "commons_id": 84323287,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/75/Seoul-metro-621-Mangwon-station-platform-20191022-083606.jpg/960px-Seoul-metro-621-Mangwon-station-platform-20191022-083606.jpg",
+        "file_name": "Seoul-metro-621-Mangwon-station-platform-20191022-083606.jpg",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q490301/84323287.jpg",
+        "author": "LERK"
+      },
+      "confidence": 0.473,
+      "similarity": 0.798,
+      "km_apart": 1.06,
+      "true_rank_in_top5": 4
+    },
+    {
+      "query": {
+        "commons_id": 34763028,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dc/Q59875_Geumchon_A02-b.jpg/960px-Q59875_Geumchon_A02-b.jpg",
+        "file_name": "Q59875 Geumchon A02-b.jpg",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "local_path": "data/raw/photos/Q59875/34763028.jpg",
+        "author": "분당선M"
+      },
+      "truth": {
+        "key": "Q59875",
+        "name": "Geumchon Station",
+        "city": "Seoul"
+      },
+      "in_database": true,
+      "guess": {
+        "key": "Q49992",
+        "name": "Galmae Station",
+        "city": "Seoul"
+      },
+      "matched_photo": {
+        "commons_id": 30368989,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e4/Galmae_Station_20131228_111558.JPG/960px-Galmae_Station_20131228_111558.JPG",
+        "file_name": "Galmae Station 20131228 111558.JPG",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "local_path": "data/raw/photos/Q49992/30368989.jpg",
+        "author": "안우석"
+      },
+      "confidence": 0.469,
+      "similarity": 0.736,
+      "km_apart": 33.37,
+      "true_rank_in_top5": null
+    }
+  ],
+  "unknown_answered": [
+    {
+      "query": {
+        "commons_id": 31272513,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/Jaipur-Man_Sagar_Lake-20131017.jpg/960px-Jaipur-Man_Sagar_Lake-20131017.jpg",
+        "file_name": "Jaipur-Man Sagar Lake-20131017.jpg",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "local_path": "data/raw/photos/Q19893629/31272513.jpg",
+        "author": "Daniel VILLAFRUELA"
+      },
+      "truth": {
+        "key": "Q19893629",
+        "name": "Man Sagar Lake",
+        "city": "Jaipur"
+      },
+      "in_database": false,
+      "guess": {
+        "key": "Q2757538",
+        "name": "Jal Mahal",
+        "city": "Jaipur"
+      },
+      "matched_photo": {
+        "commons_id": 72339697,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/63/A_historical_monument_on_a_lake%2C_India_%282015%29.jpg/960px-A_historical_monument_on_a_lake%2C_India_%282015%29.jpg",
+        "file_name": "A historical monument on a lake, India (2015).jpg",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q2757538/72339697.jpg",
+        "author": "Nayan Jyoti Nath"
+      },
+      "confidence": 0.991,
+      "similarity": 0.845,
+      "km_apart": 0.31,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 84607709,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e0/Seoul-metro-613-Dokbawi-station-sign-20191022-110130.jpg/960px-Seoul-metro-613-Dokbawi-station-sign-20191022-110130.jpg",
+        "file_name": "Seoul-metro-613-Dokbawi-station-sign-20191022-110130.jpg",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q490281/84607709.jpg",
+        "author": "LERK"
+      },
+      "truth": {
+        "key": "Q490281",
+        "name": "Dokbawi Station",
+        "city": "Seoul"
+      },
+      "in_database": false,
+      "guess": {
+        "key": "Q490026",
+        "name": "Gwangheungchang Station",
+        "city": "Seoul"
+      },
+      "matched_photo": {
+        "commons_id": 84106716,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6f/Seoul-metro-624-Gwangheungchang-station-sign-20191022-073806.jpg/960px-Seoul-metro-624-Gwangheungchang-station-sign-20191022-073806.jpg",
+        "file_name": "Seoul-metro-624-Gwangheungchang-station-sign-20191022-073806.jpg",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q490026/84106716.jpg",
+        "author": "LERK"
+      },
+      "confidence": 0.95,
+      "similarity": 0.854,
+      "km_apart": 7.91,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 21719420,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/27/Jal_Mahal_by_Ajay_Parikh.JPG/960px-Jal_Mahal_by_Ajay_Parikh.JPG",
+        "file_name": "Jal Mahal by Ajay Parikh.JPG",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "local_path": "data/raw/photos/Q19893629/21719420.jpg",
+        "author": "Ajay Parikh 103"
+      },
+      "truth": {
+        "key": "Q19893629",
+        "name": "Man Sagar Lake",
+        "city": "Jaipur"
+      },
+      "in_database": false,
+      "guess": {
+        "key": "Q2757538",
+        "name": "Jal Mahal",
+        "city": "Jaipur"
+      },
+      "matched_photo": {
+        "commons_id": 51609018,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/26/Beatiful_Jal_Mahal.jpg/960px-Beatiful_Jal_Mahal.jpg",
+        "file_name": "Beatiful Jal Mahal.jpg",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q2757538/51609018.jpg",
+        "author": "Manish Negi"
+      },
+      "confidence": 0.926,
+      "similarity": 0.774,
+      "km_apart": 0.31,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 16194437,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e0/Jeff_Miller_%28California_State_Assembly%2C_2011%29.jpg/960px-Jeff_Miller_%28California_State_Assembly%2C_2011%29.jpg",
+        "file_name": "Jeff Miller (California State Assembly, 2011).jpg",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "local_path": "data/raw/photos/Q1026925/16194437.jpg",
+        "author": "Rluepton"
+      },
+      "truth": {
+        "key": "Q1026925",
+        "name": "California State University, Fullerton",
+        "city": "Los Angeles"
+      },
+      "in_database": false,
+      "guess": {
+        "key": "Q2491086",
+        "name": "Orpheum Theatre",
+        "city": "Los Angeles"
+      },
+      "matched_photo": {
+        "commons_id": 16023363,
+        "url": "https://upload.wikimedia.org/wikipedia/commons/1/1a/Fred_Willard_at_Cats_for_Cats.jpg",
+        "file_name": "Fred Willard at Cats for Cats.jpg",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "local_path": "data/raw/photos/Q2491086/16023363.jpg",
+        "author": "Cbl62"
+      },
+      "confidence": 0.887,
+      "similarity": 0.78,
+      "km_apart": 38.6,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 21530330,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/24/The_placard_outside_Church_of_Lady_of_Rosary.JPG/960px-The_placard_outside_Church_of_Lady_of_Rosary.JPG",
+        "file_name": "The placard outside Church of Lady of Rosary.JPG",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "local_path": "data/raw/photos/Q20047855/21530330.jpg",
+        "author": "Aakash.gautam"
+      },
+      "truth": {
+        "key": "Q20047855",
+        "name": "Church of Our Lady of the Rosary",
+        "city": "Goa"
+      },
+      "in_database": false,
+      "guess": {
+        "key": "Q2942482",
+        "name": "Se Cathedral",
+        "city": "Goa"
+      },
+      "matched_photo": {
+        "commons_id": 110596390,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fb/Plaque_outside_Se_Cathedral%2C_Old_Goa%2C_Goa.jpg/960px-Plaque_outside_Se_Cathedral%2C_Old_Goa%2C_Goa.jpg",
+        "file_name": "Plaque outside Se Cathedral, Old Goa, Goa.jpg",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q2942482/110596390.jpg",
+        "author": "RoyenFernandes"
+      },
+      "confidence": 0.829,
+      "similarity": 0.818,
+      "km_apart": 0.82,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 34124276,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/04/12921_Flying_Ranee_at_Mumbai_Central.jpg/960px-12921_Flying_Ranee_at_Mumbai_Central.jpg",
+        "file_name": "12921 Flying Ranee at Mumbai Central.jpg",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q3539796/34124276.jpg",
+        "author": "Superfast1111"
+      },
+      "truth": {
+        "key": "Q3539796",
+        "name": "Mumbai Central railway station",
+        "city": "Mumbai"
+      },
+      "in_database": false,
+      "guess": {
+        "key": "Q4520709",
+        "name": "Bandra Terminus",
+        "city": "Mumbai"
+      },
+      "matched_photo": {
+        "commons_id": 32094381,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/Bandra_Terminus_Delhi_Sarai_Rohilla_Express_at_Borivali.jpg/960px-Bandra_Terminus_Delhi_Sarai_Rohilla_Express_at_Borivali.jpg",
+        "file_name": "Bandra Terminus Delhi Sarai Rohilla Express at Borivali.jpg",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "local_path": "data/raw/photos/Q4520709/32094381.jpg",
+        "author": "Superfast1111"
+      },
+      "confidence": 0.813,
+      "similarity": 0.727,
+      "km_apart": 10.48,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 84607791,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/Seoul-metro-613-Dokbawi-station-platform-20191022-110236.jpg/960px-Seoul-metro-613-Dokbawi-station-platform-20191022-110236.jpg",
+        "file_name": "Seoul-metro-613-Dokbawi-station-platform-20191022-110236.jpg",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q490281/84607791.jpg",
+        "author": "LERK"
+      },
+      "truth": {
+        "key": "Q490281",
+        "name": "Dokbawi Station",
+        "city": "Seoul"
+      },
+      "in_database": false,
+      "guess": {
+        "key": "Q490250",
+        "name": "Gusan Station",
+        "city": "Seoul"
+      },
+      "matched_photo": {
+        "commons_id": 27662384,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bb/Q490250_Gusan_A02.jpg/960px-Q490250_Gusan_A02.jpg",
+        "file_name": "Q490250 Gusan A02.jpg",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "local_path": "data/raw/photos/Q490250/27662384.jpg",
+        "author": "분당선M"
+      },
+      "confidence": 0.712,
+      "similarity": 0.775,
+      "km_apart": 1.59,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 87532560,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8b/%EB%8F%85%EB%B0%94%EC%9C%84%EC%97%AD_%EC%8A%B9%EA%B0%95%EC%9E%A5.JPG/960px-%EB%8F%85%EB%B0%94%EC%9C%84%EC%97%AD_%EC%8A%B9%EA%B0%95%EC%9E%A5.JPG",
+        "file_name": "독바위역 승강장.JPG",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+        "local_path": "data/raw/photos/Q490281/87532560.jpg",
+        "author": "이경준"
+      },
+      "truth": {
+        "key": "Q490281",
+        "name": "Dokbawi Station",
+        "city": "Seoul"
+      },
+      "in_database": false,
+      "guess": {
+        "key": "Q498108",
+        "name": "Gwanghwamun Station",
+        "city": "Seoul"
+      },
+      "matched_photo": {
+        "commons_id": 1458951,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/87/Seoul_Subway_Line_5_Gwanghwamun_Station_Platform.JPG/960px-Seoul_Subway_Line_5_Gwanghwamun_Station_Platform.JPG",
+        "file_name": "Seoul Subway Line 5 Gwanghwamun Station Platform.JPG",
+        "licence": "CC BY-SA 2.5",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/2.5",
+        "local_path": "data/raw/photos/Q498108/1458951.jpg",
+        "author": "ko:User:Hnc197"
+      },
+      "confidence": 0.651,
+      "similarity": 0.725,
+      "km_apart": 6.5,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 51124616,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/99/The_church_of_Lady_of_Rosary.jpg/960px-The_church_of_Lady_of_Rosary.jpg",
+        "file_name": "The church of Lady of Rosary.jpg",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q20047855/51124616.jpg",
+        "author": "Vikas Singh"
+      },
+      "truth": {
+        "key": "Q20047855",
+        "name": "Church of Our Lady of the Rosary",
+        "city": "Goa"
+      },
+      "in_database": false,
+      "guess": {
+        "key": "Q5117224",
+        "name": "Church of St. Francis of Assisi",
+        "city": "Goa"
+      },
+      "matched_photo": {
+        "commons_id": 21176550,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/Chapel_of_St._Catherine.JPG/960px-Chapel_of_St._Catherine.JPG",
+        "file_name": "Chapel of St. Catherine.JPG",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "local_path": "data/raw/photos/Q5117224/21176550.jpg",
+        "author": "Mychel21"
+      },
+      "confidence": 0.564,
+      "similarity": 0.753,
+      "km_apart": 0.71,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 21536300,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/21/Green_bed_of_Nahargarh.jpg/960px-Green_bed_of_Nahargarh.jpg",
+        "file_name": "Green bed of Nahargarh.jpg",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "local_path": "data/raw/photos/Q19893629/21536300.jpg",
+        "author": "Ashusopku"
+      },
+      "truth": {
+        "key": "Q19893629",
+        "name": "Man Sagar Lake",
+        "city": "Jaipur"
+      },
+      "in_database": false,
+      "guess": {
+        "key": "Q3630420",
+        "name": "Tulsi Lake",
+        "city": "Mumbai"
+      },
+      "matched_photo": {
+        "commons_id": 52640721,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2f/Tulsi_Lake_4rm_Mulund_Hills_-_panoramio_-_Saurabh_Shetty.jpg/960px-Tulsi_Lake_4rm_Mulund_Hills_-_panoramio_-_Saurabh_Shetty.jpg",
+        "file_name": "Tulsi Lake 4rm Mulund Hills - panoramio - Saurabh Shetty.jpg",
+        "licence": "CC BY 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by/3.0",
+        "local_path": "data/raw/photos/Q3630420/52640721.jpg",
+        "author": "Saurabh Shetty"
+      },
+      "confidence": 0.512,
+      "similarity": 0.78,
+      "km_apart": 913.9,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 80348030,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/GS25_S8-Mongchontoseong-yeok_branch_20181125_123136.jpg/960px-GS25_S8-Mongchontoseong-yeok_branch_20181125_123136.jpg",
+        "file_name": "GS25 S8-Mongchontoseong-yeok branch 20181125 123136.jpg",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q75328/80348030.jpg",
+        "author": "LERK"
+      },
+      "truth": {
+        "key": "Q75328",
+        "name": "Mongchontoseong Station",
+        "city": "Seoul"
+      },
+      "in_database": false,
+      "guess": {
+        "key": "Q68914",
+        "name": "Hak-dong Station",
+        "city": "Seoul"
+      },
+      "matched_photo": {
+        "commons_id": 79654385,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/GS25_S-Hakdong-yeok_branch_20181123_122232.jpg/960px-GS25_S-Hakdong-yeok_branch_20181123_122232.jpg",
+        "file_name": "GS25 S-Hakdong-yeok branch 20181123 122232.jpg",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q68914/79654385.jpg",
+        "author": "LERK"
+      },
+      "confidence": 0.48,
+      "similarity": 0.825,
+      "km_apart": 7.16,
+      "true_rank_in_top5": null
+    }
+  ],
+  "missed": [
+    {
+      "query": {
+        "commons_id": 6111095,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/72/Mani_Bhavan_02.jpg/960px-Mani_Bhavan_02.jpg",
+        "file_name": "Mani Bhavan 02.jpg",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "local_path": "data/raw/photos/Q3634413/6111095.jpg",
+        "author": "KenWalker"
+      },
+      "truth": {
+        "key": "Q3634413",
+        "name": "Mani Bhavan",
+        "city": "Mumbai"
+      },
+      "in_database": true,
+      "guess": {
+        "key": "Q27676389",
+        "name": "Los Angeles Central Library",
+        "city": "Los Angeles"
+      },
+      "matched_photo": {
+        "commons_id": 32681678,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/Central_Library_Commemoration_Plaque.jpg/960px-Central_Library_Commemoration_Plaque.jpg",
+        "file_name": "Central Library Commemoration Plaque.jpg",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "local_path": "data/raw/photos/Q27676389/32681678.jpg",
+        "author": "Visitor7"
+      },
+      "confidence": 0.444,
+      "similarity": 0.71,
+      "km_apart": 14005.18,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 27344516,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/11/Q491008_Incheon_city_hall_A01.JPG/960px-Q491008_Incheon_city_hall_A01.JPG",
+        "file_name": "Q491008 Incheon city hall A01.JPG",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "local_path": "data/raw/photos/Q491008/27344516.jpg",
+        "author": "분당선M"
+      },
+      "truth": {
+        "key": "Q491008",
+        "name": "Incheon City Hall Station",
+        "city": "Seoul"
+      },
+      "in_database": true,
+      "guess": {
+        "key": "Q490474",
+        "name": "Bupyeong Station",
+        "city": "Seoul"
+      },
+      "matched_photo": {
+        "commons_id": 27344521,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/Q490474_Bupyeong_A01.JPG/960px-Q490474_Bupyeong_A01.JPG",
+        "file_name": "Q490474 Bupyeong A01.JPG",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "local_path": "data/raw/photos/Q490474/27344521.jpg",
+        "author": "분당선M"
+      },
+      "confidence": 0.432,
+      "similarity": 0.75,
+      "km_apart": 4.12,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 65350278,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/60/Q490667_Yeongdeungpo-gu_Office_A02.jpg/960px-Q490667_Yeongdeungpo-gu_Office_A02.jpg",
+        "file_name": "Q490667 Yeongdeungpo-gu Office A02.jpg",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "local_path": "data/raw/photos/Q490667/65350278.jpg",
+        "author": "*Youngjin"
+      },
+      "truth": {
+        "key": "Q490667",
+        "name": "Yeongdeungpo-gu Office Station",
+        "city": "Seoul"
+      },
+      "in_database": true,
+      "guess": {
+        "key": "Q75348",
+        "name": "Jangji Station",
+        "city": "Seoul"
+      },
+      "matched_photo": {
+        "commons_id": 61670451,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/24/Q75348_jangji_A02.jpg/960px-Q75348_jangji_A02.jpg",
+        "file_name": "Q75348 jangji A02.jpg",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "local_path": "data/raw/photos/Q75348/61670451.jpg",
+        "author": "분당선M"
+      },
+      "confidence": 0.431,
+      "similarity": 0.722,
+      "km_apart": 20.94,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 76577930,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d4/Seoul-metro-214-Gangbyeon-station-sign-20181121-163740.jpg/960px-Seoul-metro-214-Gangbyeon-station-sign-20181121-163740.jpg",
+        "file_name": "Seoul-metro-214-Gangbyeon-station-sign-20181121-163740.jpg",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q488101/76577930.jpg",
+        "author": "LERK"
+      },
+      "truth": {
+        "key": "Q488101",
+        "name": "Gangbyeon Station",
+        "city": "Seoul"
+      },
+      "in_database": true,
+      "guess": {
+        "key": "Q488255",
+        "name": "Sangwangsimni Station",
+        "city": "Seoul"
+      },
+      "matched_photo": {
+        "commons_id": 195760315,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b7/20260716_%EC%83%81%EC%99%95%EC%8B%AD%EB%A6%AC%EC%97%AD_%EC%97%AD%EB%AA%85%ED%8C%90.jpg/960px-20260716_%EC%83%81%EC%99%95%EC%8B%AD%EB%A6%AC%EC%97%AD_%EC%97%AD%EB%AA%85%ED%8C%90.jpg",
+        "file_name": "20260716 상왕십리역 역명판.jpg",
+        "licence": "CC0",
+        "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "local_path": "data/raw/photos/Q488255/195760315.jpg",
+        "author": "Striker9498"
+      },
+      "confidence": 0.412,
+      "similarity": 0.686,
+      "km_apart": 6.61,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 27887204,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/24/Q69027_Gwangmyeongsageori_A01.jpg/960px-Q69027_Gwangmyeongsageori_A01.jpg",
+        "file_name": "Q69027 Gwangmyeongsageori A01.jpg",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "local_path": "data/raw/photos/Q69027/27887204.jpg",
+        "author": "분당선M"
+      },
+      "truth": {
+        "key": "Q69027",
+        "name": "Gwangmyeongsageori Station",
+        "city": "Seoul"
+      },
+      "in_database": true,
+      "guess": {
+        "key": "Q68897",
+        "name": "Cheongdam Station",
+        "city": "Seoul"
+      },
+      "matched_photo": {
+        "commons_id": 27031917,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b5/Q68897_Cheongdam_A01.JPG/960px-Q68897_Cheongdam_A01.JPG",
+        "file_name": "Q68897 Cheongdam A01.JPG",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "local_path": "data/raw/photos/Q68897/27031917.jpg",
+        "author": "분당선M"
+      },
+      "confidence": 0.393,
+      "similarity": 0.823,
+      "km_apart": 17.96,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 80605145,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fc/Korail-117-Nokcheon-station-entrance-4-20181126-142150.jpg/960px-Korail-117-Nokcheon-station-entrance-4-20181126-142150.jpg",
+        "file_name": "Korail-117-Nokcheon-station-entrance-4-20181126-142150.jpg",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q490629/80605145.jpg",
+        "author": "LERK"
+      },
+      "truth": {
+        "key": "Q490629",
+        "name": "Nokcheon Station",
+        "city": "Seoul"
+      },
+      "in_database": true,
+      "guess": {
+        "key": "Q69012",
+        "name": "Namguro Station",
+        "city": "Seoul"
+      },
+      "matched_photo": {
+        "commons_id": 86781946,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b3/Seoul-metro-745-Namguro-station-entrance-2-20191023-160716.jpg/960px-Seoul-metro-745-Namguro-station-entrance-2-20191023-160716.jpg",
+        "file_name": "Seoul-metro-745-Namguro-station-entrance-2-20191023-160716.jpg",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q69012/86781946.jpg",
+        "author": "LERK"
+      },
+      "confidence": 0.363,
+      "similarity": 0.681,
+      "km_apart": 22.78,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 75849869,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d0/Seoul-metro-227-Nakseongdae-station-platform-20181121-125848.jpg/960px-Seoul-metro-227-Nakseongdae-station-platform-20181121-125848.jpg",
+        "file_name": "Seoul-metro-227-Nakseongdae-station-platform-20181121-125848.jpg",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q50010/75849869.jpg",
+        "author": "LERK"
+      },
+      "truth": {
+        "key": "Q50010",
+        "name": "Nakseongdae Station",
+        "city": "Seoul"
+      },
+      "in_database": true,
+      "guess": {
+        "key": "Q488083",
+        "name": "Seocho Station",
+        "city": "Seoul"
+      },
+      "matched_photo": {
+        "commons_id": 76047325,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1d/Seoul-metro-224-Seocho-station-platform-20181121-140806.jpg/960px-Seoul-metro-224-Seocho-station-platform-20181121-140806.jpg",
+        "file_name": "Seoul-metro-224-Seocho-station-platform-20181121-140806.jpg",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q488083/76047325.jpg",
+        "author": "LERK"
+      },
+      "confidence": 0.348,
+      "similarity": 0.736,
+      "km_apart": 4.24,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 63331642,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0e/Fatorda_Stadium%2C_Margao%2C_Goa.png/960px-Fatorda_Stadium%2C_Margao%2C_Goa.png",
+        "file_name": "Fatorda Stadium, Margao, Goa.png",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q1398213/63331642.jpg",
+        "author": "Ramit.mukherjee.1994"
+      },
+      "truth": {
+        "key": "Q1398213",
+        "name": "Fatorda Stadium",
+        "city": "Goa"
+      },
+      "in_database": true,
+      "guess": {
+        "key": "Q138554",
+        "name": "Incheon Munhak Sports Complex",
+        "city": "Seoul"
+      },
+      "matched_photo": {
+        "commons_id": 39378872,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/df/Munhak_Stadium_Corner.jpg/960px-Munhak_Stadium_Corner.jpg",
+        "file_name": "Munhak Stadium Corner.jpg",
+        "licence": "CC BY-SA 2.5",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/2.5",
+        "local_path": "data/raw/photos/Q138554/39378872.jpg",
+        "author": "The original uploader was 주전자 at Korean Wikipedia ."
+      },
+      "confidence": 0.338,
+      "similarity": 0.826,
+      "km_apart": 5713.27,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 19985692,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e0/Figueroa_%26_Pico_Metro_Silver_Line_Stop.JPG/960px-Figueroa_%26_Pico_Metro_Silver_Line_Stop.JPG",
+        "file_name": "Figueroa & Pico Metro Silver Line Stop.JPG",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "local_path": "data/raw/photos/Q5447985/19985692.jpg",
+        "author": "METRO96"
+      },
+      "truth": {
+        "key": "Q5447985",
+        "name": "Figueroa Street",
+        "city": "Los Angeles"
+      },
+      "in_database": true,
+      "guess": {
+        "key": "Q502211",
+        "name": "Cal State LA station",
+        "city": "Los Angeles"
+      },
+      "matched_photo": {
+        "commons_id": 19390128,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/04/Flower_%26_Adams_Silver_Line_Stop_1.JPG/960px-Flower_%26_Adams_Silver_Line_Stop_1.JPG",
+        "file_name": "Flower & Adams Silver Line Stop 1.JPG",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "local_path": "data/raw/photos/Q502211/19390128.jpg",
+        "author": "METRO96"
+      },
+      "confidence": 0.312,
+      "similarity": 0.692,
+      "km_apart": 8.3,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 185365595,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/Entry_into_Goa_%28mopa_airport%29.jpg/960px-Entry_into_Goa_%28mopa_airport%29.jpg",
+        "file_name": "Entry into Goa (mopa airport).jpg",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0",
+        "local_path": "data/raw/photos/Q27981434/185365595.jpg",
+        "author": "Aaronantonypaul"
+      },
+      "truth": {
+        "key": "Q27981434",
+        "name": "Mopa Airport",
+        "city": "Goa"
+      },
+      "in_database": true,
+      "guess": {
+        "key": "Q1431173",
+        "name": "Dabolim Airport",
+        "city": "Goa"
+      },
+      "matched_photo": {
+        "commons_id": 150028564,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6c/Goa_Airport_2.jpg/960px-Goa_Airport_2.jpg",
+        "file_name": "Goa Airport 2.jpg",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q1431173/150028564.jpg",
+        "author": "Gannu03"
+      },
+      "confidence": 0.308,
+      "similarity": 0.65,
+      "km_apart": 39.0,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 34763024,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/df/Q59873_Geumneung_A01.JPG/960px-Q59873_Geumneung_A01.JPG",
+        "file_name": "Q59873 Geumneung A01.JPG",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "local_path": "data/raw/photos/Q59873/34763024.jpg",
+        "author": "분당선M"
+      },
+      "truth": {
+        "key": "Q59873",
+        "name": "Geumneung Station",
+        "city": "Seoul"
+      },
+      "in_database": true,
+      "guess": {
+        "key": "Q59852",
+        "name": "Neunggok Station",
+        "city": "Seoul"
+      },
+      "matched_photo": {
+        "commons_id": 33701963,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/38/Q59852_Neunggok_A01.JPG/960px-Q59852_Neunggok_A01.JPG",
+        "file_name": "Q59852 Neunggok A01.JPG",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "local_path": "data/raw/photos/Q59852/33701963.jpg",
+        "author": "분당선M"
+      },
+      "confidence": 0.291,
+      "similarity": 0.793,
+      "km_apart": 15.43,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 80603517,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/44/Korail-115-Banghak-station-platform-20181126-132324.jpg/960px-Korail-115-Banghak-station-platform-20181126-132324.jpg",
+        "file_name": "Korail-115-Banghak-station-platform-20181126-132324.jpg",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q490625/80603517.jpg",
+        "author": "LERK"
+      },
+      "truth": {
+        "key": "Q490625",
+        "name": "Banghak Station",
+        "city": "Seoul"
+      },
+      "in_database": true,
+      "guess": {
+        "key": "Q490064",
+        "name": "Kwangwoon University Station",
+        "city": "Seoul"
+      },
+      "matched_photo": {
+        "commons_id": 80604677,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/60/Korail-119-Kwangwoon-university-station-platform-20181126-140332.jpg/960px-Korail-119-Kwangwoon-university-station-platform-20181126-140332.jpg",
+        "file_name": "Korail-119-Kwangwoon-university-station-platform-20181126-140332.jpg",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q490064/80604677.jpg",
+        "author": "LERK"
+      },
+      "confidence": 0.276,
+      "similarity": 0.69,
+      "km_apart": 5.14,
+      "true_rank_in_top5": null
+    }
+  ]
+}
