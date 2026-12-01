@@ -9,7 +9,7 @@
    TRAILERS: the official YouTube trailer's id, played only through
    YouTube's own embed (ADR-011).
 3. CAST: the top-billed actors and the directors of each matched title.
-4. NEW RELEASES: films now in cinemas in India and Korea, which become
+4. NEW RELEASES: films now in cinemas in India, which become
    "New title" items in the feed (the weekly run looks for their filming
    spots later).
 
@@ -44,7 +44,7 @@ POSTER_BASE = "https://image.tmdb.org/t/p/w342"
 OUT_DIR = PROCESSED_DIR / "tmdb"
 MAX_CAST = 10
 MAX_DIRECTORS = 3
-RELEASE_REGIONS = ("IN", "KR")
+RELEASE_REGIONS = ("IN",)
 RELEASE_PAGES = 2
 RELEASE_MAX_AGE_DAYS = 60
 

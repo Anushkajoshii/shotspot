@@ -4,9 +4,10 @@
     make extract ARGS="--limit 10"
 
 For each title, reads the "Filming" / "Production" sections of its English
-Wikipedia article, asks a Groq model which places in our five cities it was
-shot at, and keeps only answers that survive every check below. ShotSpot
-stores the facts and a link to the article, never the article text.
+Wikipedia article, asks a Groq model which places in ShotSpot's cities it was
+shot at (with a few words on the scene), and keeps only answers that survive
+every check below. ShotSpot stores the facts and a link to the article,
+never the article text.
 
 The article is UNTRUSTED DATA (ADR-009). Layers of protection:
 
@@ -18,7 +19,7 @@ The article is UNTRUSTED DATA (ADR-009). Layers of protection:
    no links or markup).
 5. Grounding: each answer must quote a sentence that appears WORD FOR WORD
    in the article and names the place. Made-up or injected answers fail.
-6. Scope: only our five cities, and a spot goes live only when it matches a
+6. Scope: only ShotSpot's cities, and a spot goes live only when it matches a
    place we already know with high confidence. Everything else waits in the
    review queue.
 
@@ -59,6 +60,7 @@ GUARD_CHUNK_CHARS = 1500  # the guard model reads at most 512 tokens
 MAX_ARTICLE_CHARS = 6000
 LIVE_CONFIDENCE = 0.8
 OUT_DIR = PROCESSED_DIR / "extract"
+INDIAN_TITLES = PROCESSED_DIR / "indian" / "titles.jsonl"
 LLM_CACHE = CACHE_DIR / "extract"
 SOURCE = "wikipedia+groq"
 
@@ -72,8 +74,22 @@ INSTRUCTION_LIKE = re.compile(
     re.I,
 )
 CITY_NAMES = {c.name for c in CITIES}
-CITY_ALIASES = {"bombay": "Mumbai", "panaji": "Goa", "panjim": "Goa", "la": "Los Angeles",
-                "hollywood": "Los Angeles", "pink city": "Jaipur"}  # fmt: skip
+CITY_ALIASES = {"bombay": "Mumbai", "navi mumbai": "Mumbai", "panaji": "Goa", "panjim": "Goa",
+                "la": "Los Angeles", "hollywood": "Los Angeles", "pink city": "Jaipur",
+                "new delhi": "Delhi", "old delhi": "Delhi", "secunderabad": "Hyderabad",
+                "blue city": "Jodhpur", "city of lakes": "Udaipur"}  # fmt: skip
+# Other names articles use for places we know (normalised -> our name).
+PLACE_ALIASES = {
+    "qutub minar": "Qutb Minar", "qutab minar": "Qutb Minar",
+    "victoria terminus": "Chhatrapati Shivaji Maharaj Terminus",
+    "vt station": "Chhatrapati Shivaji Maharaj Terminus",
+    "cst": "Chhatrapati Shivaji Maharaj Terminus",
+    "chhatrapati shivaji terminus": "Chhatrapati Shivaji Maharaj Terminus",
+    "bandra worli sea link": "Bandra\u2013Worli Sea Link", "sea link": "Bandra\u2013Worli Sea Link",
+    "haji ali": "Haji Ali Dargah", "bandstand": "Bandstand Promenade",
+    "queen's necklace": "Marine Drive", "red fort": "Red Fort", "lal qila": "Red Fort",
+    "mehrangarh": "Mehrangarh Fort", "golconda fort": "Golconda",
+}  # fmt: skip
 
 SYSTEM_PROMPT = f"""You extract filming locations from an encyclopedia article.
 
@@ -326,6 +342,9 @@ def match_place(m: Mention, city: str, places: Sequence[Place]) -> Place | None:
       Coliseum".
     """
     want = normalise(m.place)
+    alias = PLACE_ALIASES.get(want.removeprefix("the "))
+    if alias:
+        want = normalise(alias)
     in_city = [p for p in places if p.city == city]
     for p in in_city:
         if normalise(p.name) == want:
@@ -430,6 +449,10 @@ def _append(path: Path, rows: Sequence[BaseModel]) -> None:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--limit", type=int, default=60, help="titles to read this run")
+    parser.add_argument(
+        "--indian", action="store_true",
+        help="read only the well-known Indian titles, most-known first (backfill)",
+    )  # fmt: skip
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     key = get_settings().groq_api_key
@@ -445,11 +468,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     releases = PROCESSED_DIR / "tmdb" / "releases.jsonl"
     if releases.exists():
         prods += [Production.model_validate(r) for r in read_jsonl(releases)]
+    # Well-known Indian films and series (data_pipeline/indian_titles.py).
+    indian = [Production.model_validate(r) for r in read_jsonl(INDIAN_TITLES)] if (
+        INDIAN_TITLES.exists()) else []  # fmt: skip
+    known = {p.wikidata_qid for p in prods}
+    prods += [p for p in indian if p.wikidata_qid not in known]
     done_path = OUT_DIR / "done.jsonl"
     done = {r["production_qid"] for r in read_jsonl(done_path)} if done_path.exists() else set()
-    batch = pick_batch(prods, done, args.limit, titles_shot_in_india())
+    india = titles_shot_in_india() | {p.wikidata_qid for p in indian if p.wikidata_qid}
+    if args.indian:
+        batch = [p for p in indian if p.wikidata_qid not in done][: args.limit]
+    else:
+        batch = pick_batch(prods, done, args.limit, india)
 
-    all_done, all_shots, all_unmatched = [], [], []
+    all_done, all_shots, all_unmatched, found_titles = [], [], [], []
     # Wikipedia and Wikidata ask for about one request a second; Groq waits
     # for us when we hit its free-tier limit (it says how long in Retry-After).
     with PoliteClient(
@@ -460,11 +492,16 @@ def main(argv: Sequence[str] | None = None) -> int:
             all_done.append(d)
             all_shots += shots
             all_unmatched += unmatched
+            if shots or unmatched:
+                found_titles.append(prod)
             log.info("  %d/%d %s: %s, %d spots", i, len(batch), prod.title, d.outcome, len(shots))
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     _append(OUT_DIR / "shots.jsonl", all_shots)
     _append(OUT_DIR / "unmatched.jsonl", all_unmatched)
+    # Titles that had at least one spot, so the loader knows them even when
+    # Wikidata doesn't link them to a place (most Indian films).
+    _append(OUT_DIR / "productions.jsonl", found_titles)
     # Titles that hit an error (network, rate limit) are tried again next run.
     _append(done_path, [d for d in all_done if d.outcome != "error"])
     outcomes = {

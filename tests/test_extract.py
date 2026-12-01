@@ -252,3 +252,18 @@ def test_a_city_name_never_matches_a_longer_place_in_that_city():
     )
     gateway = PLACES[0]
     assert extract.match_place(m("Gateway"), "Mumbai", [gateway]) is None
+
+
+def test_other_names_for_known_places_match():
+    csmt = Place(name="Chhatrapati Shivaji Maharaj Terminus", wikidata_qid="Q235884",
+                 city="Mumbai", country="India", lat=18.94, lon=72.83, source="t")  # fmt: skip
+    qutb = Place(name="Qutb Minar", wikidata_qid="Q187635", city="Delhi", country="India",
+                 lat=28.52, lon=77.18, source="t")  # fmt: skip
+
+    def m(place, city):
+        return extract.Mention(place=place, city=city, quote="a long enough quote", confidence=1)
+
+    assert extract.match_place(m("Victoria Terminus", "Mumbai"), "Mumbai", [csmt]) is csmt
+    assert extract.match_place(m("the Qutub Minar", "Delhi"), "Delhi", [qutb]) is qutb
+    assert extract.city_of(m("a spot", "New Delhi")) == "Delhi"
+    assert extract.city_of(m("a spot", "Secunderabad")) == "Hyderabad"

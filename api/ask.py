@@ -34,7 +34,17 @@ log = logging.getLogger(__name__)
 
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 MODEL = "openai/gpt-oss-20b"
-CITIES = ("Mumbai", "Jaipur", "Goa", "Los Angeles", "Seoul")
+CITIES = (
+    "Mumbai",
+    "Delhi",
+    "Hyderabad",
+    "Jaipur",
+    "Goa",
+    "Agra",
+    "Udaipur",
+    "Jodhpur",
+    "Los Angeles",
+)
 TYPES = ("film", "series", "music_video", "youtube")
 
 SYSTEM_PROMPT = f"""You turn a visitor's question about filming locations into search filters.
@@ -46,7 +56,8 @@ Fill in only what the question names:
 - production: a film, series, music video or YouTube video title
 - person: an actor, singer or director
 - place: a specific place (a building, beach, street, landmark)
-- city: one of {", ".join(CITIES)}, if the question names it (Bombay = Mumbai)
+- city: one of {", ".join(CITIES)}, if the question names it (Bombay = Mumbai,
+  New Delhi = Delhi, Secunderabad = Hyderabad)
 - type: film, series, music_video or youtube, if the question asks for that kind
 Use null for anything not named. Never guess a title or a place the question
 doesn't mention."""
@@ -78,7 +89,20 @@ class Filters(BaseModel):
     production: str | None = None
     person: str | None = None
     place: str | None = None
-    city: Literal["Mumbai", "Jaipur", "Goa", "Los Angeles", "Seoul"] | None = None
+    city: (
+        Literal[
+            "Mumbai",
+            "Delhi",
+            "Hyderabad",
+            "Jaipur",
+            "Goa",
+            "Agra",
+            "Udaipur",
+            "Jodhpur",
+            "Los Angeles",
+        ]
+        | None
+    ) = None
     type: Literal["film", "series", "music_video", "youtube"] | None = None
 
     @field_validator("production", "person", "place")

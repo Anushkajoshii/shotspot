@@ -105,6 +105,10 @@ def read_catalog(processed: Path = PROCESSED_DIR) -> Catalog:
         for p in _read(wd / "productions.jsonl", Production, c, "productions")
         if p.wikidata_qid
     }
+    # Titles that only article reading found spots for (extract.py).
+    for p in _read(processed / "extract" / "productions.jsonl", Production, c, "article titles"):
+        if p.wikidata_qid:
+            prods.setdefault(p.wikidata_qid, p)
     _add_tmdb(c, prods, processed / "tmdb")
     c.productions = list(prods.values())
 

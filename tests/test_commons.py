@@ -3,6 +3,7 @@ from data_pipeline.commons import (
     clean_html,
     licence_allowed,
     parse_pages,
+    shows_the_place,
     strip_tracking,
 )
 
@@ -74,3 +75,13 @@ def test_clean_author_tidies_commons_wording():
         len(long) <= 121 and long.endswith("…") and long.startswith("This image was produced by me")
     )
     assert clean_author("Jane Doe") == "Jane Doe"
+
+
+def test_files_that_dont_show_the_place_are_left_out():
+    for name in ("File:Plaque outside Se Cathedral, Old Goa.jpg",
+                 "File:Ford B1961 NLGRF photo contact sheet (1976).jpg",
+                 "File:Map of Marine Drive.png", "File:Ticket to the Taj Mahal.jpg"):  # fmt: skip
+        assert not shows_the_place(name), name
+    for name in ("File:Gateway of India at dusk.jpg", "File:Marine Drive skyline.jpg",
+                 "File:Staircase inside Mehrangarh.jpg"):  # fmt: skip
+        assert shows_the_place(name), name
