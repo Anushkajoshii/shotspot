@@ -76,3 +76,17 @@ def test_film_look_changes_most_photos():
         for s in range(20)
     )
     assert changed >= 15
+
+
+def test_people_augment_puts_someone_in_front_and_keeps_the_size():
+    import numpy as np
+    from PIL import Image
+
+    from ml.augment import AUGMENTS, person_in_front
+
+    img = Image.new("RGB", (400, 300), (120, 160, 200))
+    out = person_in_front(img, np.random.default_rng(1))
+    assert out.size == img.size
+    assert np.abs(np.asarray(out, int) - np.asarray(img, int)).sum() > 0  # something drawn
+    assert (np.asarray(img) == (120, 160, 200)).all()  # the original is untouched
+    assert AUGMENTS["people"](img, np.random.default_rng(2)).size[0] > 0
