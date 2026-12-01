@@ -7,6 +7,9 @@ No horizontal flips: a mirrored building is a different-looking place.
 `film` adds random film-style treatments (ml/film_augment.py, ADR-002):
 colour grades, cinema letterboxes, reel layouts, subtitles, grain, blur and
 JPEG re-compression. Comparing `basic` and `film` runs measures their effect.
+
+`people` adds a person standing in front on some photos, because real
+uploads are often selfies or friends posing at a spot.
 """
 
 from __future__ import annotations
@@ -14,7 +17,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 import numpy as np
-from PIL import Image, ImageEnhance, ImageFilter
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
 from ml import preprocess
 
@@ -64,7 +67,38 @@ def film(img: Image.Image, rng: np.random.Generator) -> Image.Image:
     return film_look(img, rng) if rng.random() < FILM_PROBABILITY else img
 
 
-AUGMENTS: dict[str, Augment] = {"none": none, "basic": basic, "film": film}
+PERSON_PROBABILITY = 0.35
+
+
+def person_in_front(img: Image.Image, rng: np.random.Generator) -> Image.Image:
+    """A person-shaped figure (head and body) standing in front of the place.
+
+    Testers upload selfies and photos of friends at a spot. The model must
+    learn that a person in the frame says nothing about where it is.
+    """
+    img = img.copy()
+    w, h = img.size
+    d = ImageDraw.Draw(img)
+    cx = w * rng.uniform(0.25, 0.75)  # off-centre as often as centred
+    bw = w * rng.uniform(0.22, 0.5)  # body width
+    top = h * rng.uniform(0.3, 0.6)  # where the head starts
+    head = bw * 0.45
+    skin = tuple(int(c) for c in rng.uniform([90, 60, 40], [230, 190, 160]))
+    cloth = tuple(int(c) for c in rng.integers(0, 256, 3))
+    d.ellipse((cx - head / 2, top, cx + head / 2, top + head * 1.25), fill=skin)
+    d.rounded_rectangle(
+        (cx - bw / 2, top + head * 1.15, cx + bw / 2, h + 10), radius=int(bw / 4), fill=cloth
+    )
+    return img
+
+
+def people(img: Image.Image, rng: np.random.Generator) -> Image.Image:
+    """`film`, plus a person in front on 35% of photos (selfies at a spot)."""
+    img = film(img, rng)
+    return person_in_front(img, rng) if rng.random() < PERSON_PROBABILITY else img
+
+
+AUGMENTS: dict[str, Augment] = {"none": none, "basic": basic, "film": film, "people": people}
 
 
 def train_tensor(img: Image.Image, augment: Augment, rng: np.random.Generator) -> np.ndarray:
