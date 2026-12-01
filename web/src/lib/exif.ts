@@ -13,3 +13,25 @@ export async function readPhotoLocation(file: Blob): Promise<{ lat: number; lon:
     return null;
   }
 }
+
+/**
+ * Where and when a photo was taken, read on the device (Filmy Travel Wrapped).
+ * Only the photo's hidden details are read; the picture itself is never
+ * decoded, and nothing is sent anywhere.
+ */
+export async function readPhotoDetails(file: Blob): Promise<{ lat: number; lon: number; taken: Date | null } | null> {
+  try {
+    const exifr = await import("exifr");
+    const data = (await exifr.parse(file, { gps: true, exif: true, tiff: false, xmp: false, icc: false, iptc: false })) as
+      | { latitude?: number; longitude?: number; DateTimeOriginal?: Date; CreateDate?: Date }
+      | undefined;
+    const lat = data?.latitude;
+    const lon = data?.longitude;
+    if (typeof lat !== "number" || typeof lon !== "number" || !Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+    if (Math.abs(lat) > 90 || Math.abs(lon) > 180 || (lat === 0 && lon === 0)) return null;
+    const when = data?.DateTimeOriginal ?? data?.CreateDate;
+    return { lat, lon, taken: when instanceof Date && !Number.isNaN(when.getTime()) ? when : null };
+  } catch {
+    return null;
+  }
+}
