@@ -56,8 +56,15 @@ describe("camera view", () => {
     fireEvent.click(screen.getByRole("button", { name: /Start camera/ }));
     expect(await screen.findByRole("button", { name: en.camera.stop })).toBeTruthy();
     expect(getUserMedia).toHaveBeenCalledWith({ video: { facingMode: { ideal: "environment" } }, audio: false });
-    turnTo({ alpha: 270, absolute: true }); // facing east
-    const label = await screen.findByRole("link", { name: /East Spot/ });
+    // A real compass sends readings continuously; keep sending until the page
+    // is listening and the places have arrived (slower machines take longer).
+    const label = await vi.waitFor(
+      () => {
+        turnTo({ alpha: 270, absolute: true }); // facing east
+        return screen.getByRole("link", { name: /East Spot/ });
+      },
+      { timeout: 5000, interval: 50 },
+    );
     expect(label.getAttribute("href")).toBe("/en/place/1-east-spot");
     expect(label.getAttribute("style")).toMatch(/left: 50%/); // straight ahead: centre
     expect(screen.queryByRole("link", { name: /West Spot/ })).toBeNull();
@@ -79,8 +86,13 @@ describe("camera view", () => {
     render(<CameraView text={en.camera} lang="en" />);
     fireEvent.click(screen.getByRole("button", { name: /Start camera/ }));
     await screen.findByRole("button", { name: en.camera.stop });
-    turnTo({ alpha: 0, webkitCompassHeading: 90, webkitCompassAccuracy: 50 });
-    expect(await screen.findByText(en.camera.calibrate)).toBeTruthy();
+    await vi.waitFor(
+      () => {
+        turnTo({ alpha: 0, webkitCompassHeading: 90, webkitCompassAccuracy: 50 });
+        return screen.getByText(en.camera.calibrate);
+      },
+      { timeout: 5000, interval: 50 },
+    );
   });
 
   it("explains a missing compass", async () => {
