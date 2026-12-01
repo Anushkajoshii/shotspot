@@ -10,12 +10,8 @@ export function Footer({ lang, dict }: { lang: Locale; dict: Dictionary }) {
           <span className="font-medium text-text">ShotSpot</span> · {dict.footer.tagline}
         </p>
         <div className="flex gap-4">
-          <Link href={`/${lang}/wrapped`} className="hover:text-text">{dict.wrapped.nav}</Link>
           <Link href={`/${lang}/add`} className="hover:text-text">{dict.nav.add}</Link>
           <Link href={`/${lang}/privacy`} className="hover:text-text">{dict.nav.privacy}</Link>
-          <a href="https://github.com/Anushkajoshii/shotspot" className="hover:text-text" rel="noopener noreferrer">
-            {dict.nav.github}
-          </a>
         </div>
       </div>
       <p className="mt-3 text-xs">{dict.footer.data}</p>
@@ -24,6 +20,7 @@ export function Footer({ lang, dict }: { lang: Locale; dict: Dictionary }) {
           {dict.footer.tmdb}
         </a>
       </p>
+      <p className="mt-3 text-xs">© {new Date().getFullYear()} Anushka Joshi. {dict.footer.rights}</p>
     </footer>
   );
 }

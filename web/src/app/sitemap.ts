@@ -1,5 +1,4 @@
 import type { MetadataRoute } from "next";
-import { locales } from "@/i18n/config";
 import { cityPath, placePath, sortCities, titlePath } from "@/lib/explore";
 import { SITE_URL } from "@/lib/site";
 import { getCities, listAll } from "@/lib/supabase";
@@ -13,7 +12,7 @@ type Entry = { path: string; changeFrequency: "daily" | "weekly" | "monthly" | "
 const strip = (localized: string) => localized.replace(/^\/en/, "");
 
 /**
- * /sitemap.xml: every page in English and Hindi, each pointing at the other.
+ * /sitemap.xml: every page.
  * Explore, city, place and title pages come from the database; if it can't be
  * reached, the fixed pages are still listed.
  */
@@ -28,19 +27,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: "/explore", changeFrequency: "weekly", priority: 0.8 },
     { path: "/near", changeFrequency: "weekly", priority: 0.7 },
     { path: "/camera", changeFrequency: "yearly", priority: 0.4 },
-    { path: "/wrapped", changeFrequency: "yearly", priority: 0.5 },
     { path: "/add", changeFrequency: "yearly", priority: 0.4 },
     { path: "/privacy", changeFrequency: "yearly", priority: 0.3 },
     ...sortCities(cities ?? []).map((c) => ({ path: strip(cityPath("en", c.city)), changeFrequency: "weekly" as const, priority: 0.7 })),
     ...places.map((p) => ({ path: strip(placePath("en", p.id, p.name)), changeFrequency: "monthly" as const, priority: 0.6 })),
     ...titles.map((t) => ({ path: strip(titlePath("en", t.id, t.title)), changeFrequency: "monthly" as const, priority: 0.5 })),
   ];
-  return pages.flatMap(({ path, changeFrequency, priority }) =>
-    locales.map((lang) => ({
-      url: `${SITE_URL}/${lang}${path}`,
-      changeFrequency,
-      priority,
-      alternates: { languages: Object.fromEntries(locales.map((l) => [l, `${SITE_URL}/${l}${path}`])) },
-    })),
-  );
+  return pages.map(({ path, changeFrequency, priority }) => ({ url: `${SITE_URL}/en${path}`, changeFrequency, priority }));
 }

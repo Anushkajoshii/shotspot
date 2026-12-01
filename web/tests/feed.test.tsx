@@ -3,7 +3,6 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { Feed } from "@/components/Feed";
 import { availableFilters, cleanFeed, diversify, mapUrl, type FeedItem } from "@/lib/feed";
 import en from "@/i18n/dictionaries/en.json";
-import hi from "@/i18n/dictionaries/hi.json";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
 
@@ -61,8 +60,8 @@ describe("feed data", () => {
     expect(availableFilters(items)).toEqual(["all", "film", "place"]);
   });
 
-  it("links to the map only when there are coordinates", () => {
-    expect(mapUrl(item())).toBe("https://www.openstreetmap.org/?mlat=18.92200&mlon=72.83470#map=15/18.92200/72.83470");
+  it("links to directions only when there are coordinates", () => {
+    expect(mapUrl(item())).toBe("https://www.google.com/maps/dir/?api=1&destination=18.922000,72.834700");
     expect(mapUrl(item({ lat: null, lon: null }))).toBeNull();
   });
 });
@@ -110,12 +109,6 @@ describe("feed section", () => {
     rerender(<Feed items={[]} text={text} lang="en" />);
     expect(screen.getByText(en.feed.empty)).toBeTruthy();
   });
-
-  it("works in Hindi", () => {
-    render(<Feed items={[item()]} text={{ ...hi.feed, types: hi.types }} lang="hi" />);
-    expect(screen.getByRole("heading", { name: hi.feed.title })).toBeTruthy();
-    expect(screen.getByText(hi.feed.kinds.shot)).toBeTruthy();
-  });
 });
 
 describe("search engine files", () => {
@@ -125,9 +118,9 @@ describe("search engine files", () => {
     expect(r.rules).toEqual([{ userAgent: "*", allow: "/" }]);
   });
 
-  it("the sitemap lists every page in both languages (database unreachable: fixed pages only)", async () => {
+  it("the sitemap lists every page (database unreachable: fixed pages only)", async () => {
     const urls = (await sitemap()).map((e) => new URL(e.url).pathname);
-    expect(urls.sort()).toEqual(["/en", "/en/add", "/en/camera", "/en/explore", "/en/near", "/en/privacy", "/en/wrapped", "/hi", "/hi/add", "/hi/camera", "/hi/explore", "/hi/near", "/hi/privacy", "/hi/wrapped"]);
+    expect(urls.sort()).toEqual(["/en", "/en/add", "/en/camera", "/en/explore", "/en/near", "/en/privacy"]);
   });
 });
 
@@ -149,11 +142,10 @@ describe("posters and credits", () => {
     expect(screen.getByText("Z")).toBeTruthy();
   });
 
-  it("the footer carries TMDB's notice in both languages", () => {
+  it("the footer carries TMDB's notice and the copyright", () => {
     expect(en.footer.tmdb).toBe("This product uses the TMDB API but is not endorsed or certified by TMDB.");
-    expect(hi.footer.tmdb).toBe(en.footer.tmdb);
     expect(en.footer.data).toContain("TMDB");
-    expect(hi.footer.data).toContain("TMDB");
+    expect(en.footer.rights).toBe("All rights reserved.");
   });
 });
 
@@ -171,9 +163,19 @@ describe("feed cards link to the Explore pages", () => {
       <Feed
         items={[item({ item_kind: "place", title: "Hawa Mahal", production_id: null, production_type: null, place_id: 3 })]}
         text={text}
-        lang="hi"
+        lang="en"
       />,
     );
-    expect(screen.getByRole("link", { name: "Hawa Mahal" }).getAttribute("href")).toBe("/hi/place/3-hawa-mahal");
+    expect(screen.getByRole("link", { name: "Hawa Mahal" }).getAttribute("href")).toBe("/en/place/3-hawa-mahal");
+  });
+});
+
+describe("directions", () => {
+  it("open Google Maps or Apple Maps with the spot as the destination", async () => {
+    const { googleDirections, appleDirections } = await import("@/lib/directions");
+    expect(googleDirections(18.922, 72.8347)).toBe("https://www.google.com/maps/dir/?api=1&destination=18.922000,72.834700");
+    expect(appleDirections(18.922, 72.8347, "Gateway of India")).toBe(
+      "https://maps.apple.com/?daddr=18.922000,72.834700&q=Gateway%20of%20India",
+    );
   });
 });

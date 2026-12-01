@@ -29,7 +29,7 @@ afterEach(() => {
 
 describe("where people go after signing in", () => {
   it("only ever to a page on ShotSpot", () => {
-    expect(safeNext("/hi/place/3-x")).toBe("/hi/place/3-x");
+    expect(safeNext("/en/place/3-x")).toBe("/en/place/3-x");
     for (const bad of ["https://evil.example", "//evil.example", "/\\evil.example", "", null, undefined]) {
       expect(safeNext(bad)).toBe("/en/me");
     }
@@ -41,9 +41,9 @@ describe("GET /auth/callback", () => {
 
   it("exchanges the one-time code and continues to the page", async () => {
     exchange.mockResolvedValue({ error: null });
-    const res = await call("code=abc&next=%2Fhi%2Fme");
+    const res = await call("code=abc&next=%2Fen%2Fme");
     expect(exchange).toHaveBeenCalledWith("abc");
-    expect(res.headers.get("location")).toBe("https://shotspot.test/hi/me");
+    expect(res.headers.get("location")).toBe("https://shotspot.test/en/me");
   });
 
   it("never redirects to another site", async () => {
@@ -55,7 +55,7 @@ describe("GET /auth/callback", () => {
   it("a missing or expired code goes back to sign-in with a message", async () => {
     expect((await call("next=%2Fen%2Fme")).headers.get("location")).toBe("https://shotspot.test/en/signin?error=link");
     exchange.mockResolvedValue({ error: { message: "expired" } });
-    expect((await call("code=old&next=%2Fhi%2Fme")).headers.get("location")).toBe("https://shotspot.test/hi/signin?error=link");
+    expect((await call("code=old&next=%2Fen%2Fme")).headers.get("location")).toBe("https://shotspot.test/en/signin?error=link");
   });
 });
 

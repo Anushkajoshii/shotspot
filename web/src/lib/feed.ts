@@ -1,5 +1,7 @@
 /** The "New on ShotSpot" feed: types and pure helpers (no network). */
 
+import { googleDirections } from "./directions";
+
 export type FeedKind = "place" | "production" | "shot" | "event";
 export type ProductionType = "film" | "series" | "music_video" | "youtube";
 
@@ -88,10 +90,8 @@ export function diversify(items: FeedItem[]): FeedItem[] {
   return out;
 }
 
-/** Map link for an item with coordinates (OpenStreetMap, no tracking). */
+/** Directions to an item's place in Google Maps (opens the app on phones). */
 export function mapUrl(item: FeedItem): string | null {
   if (item.lat == null || item.lon == null) return null;
-  const lat = item.lat.toFixed(5);
-  const lon = item.lon.toFixed(5);
-  return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=15/${lat}/${lon}`;
+  return googleDirections(item.lat, item.lon);
 }

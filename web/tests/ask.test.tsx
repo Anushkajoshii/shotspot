@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { AskBox } from "@/components/AskBox";
 import en from "@/i18n/dictionaries/en.json";
-import hi from "@/i18n/dictionaries/hi.json";
 
 const ROW = {
   production_id: 7, title: "Squid Game", type: "series", year: 2021, place_id: 3,
@@ -68,14 +67,14 @@ describe("Ask ShotSpot", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it("example questions ask straight away, in Hindi too", async () => {
+  it("example questions ask straight away", async () => {
     const fetch = answer(200, { status: "answered", results: [ROW] });
     vi.stubGlobal("fetch", fetch);
-    render(<AskBox text={hi.ask} lang="hi" />);
-    fireEvent.click(screen.getByRole("button", { name: hi.ask.examples[0] }));
+    render(<AskBox text={en.ask} lang="en" />);
+    fireEvent.click(screen.getByRole("button", { name: en.ask.examples[0] }));
     expect((await screen.findByRole("link", { name: "Squid Game (2021)" })).getAttribute("href")).toBe(
-      "/hi/title/7-squid-game",
+      "/en/title/7-squid-game",
     );
-    expect(JSON.parse(fetch.mock.calls[0][1].body).question).toBe(hi.ask.examples[0]);
+    expect(JSON.parse(fetch.mock.calls[0][1].body).question).toBe(en.ask.examples[0]);
   });
 });

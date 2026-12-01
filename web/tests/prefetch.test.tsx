@@ -30,8 +30,8 @@ describe("link pre-loading", () => {
     // Every other link sits in a list and must use ListLink, or one page visit
     // would build dozens of pages in the background.
     const allowed: Record<string, number> = {
-      "src/components/Header.tsx": 5,
-      "src/components/Footer.tsx": 3,
+      "src/components/Header.tsx": 4,
+      "src/components/Footer.tsx": 2,
       "src/components/ExploreParts.tsx": 1, // the back link
       "src/components/ListLink.tsx": 1,
       "src/components/AccountLink.tsx": 1, // prefetch={false} set directly

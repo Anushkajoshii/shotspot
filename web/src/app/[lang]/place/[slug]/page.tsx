@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ListLink } from "@/components/ListLink";
 import { notFound } from "next/navigation";
+import { Directions } from "@/components/Directions";
 import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
 import { ExploreFrame, Panel, PrecisionNote, ProductionList, fill } from "@/components/ExploreParts";
@@ -28,7 +29,6 @@ export default async function Place({ params }: PageProps<"/[lang]/place/[slug]"
   if (!place) notFound();
   const e = dict.explore;
   const photoUrl = safeUrl(place.photo?.url);
-  const osm = `https://www.openstreetmap.org/?mlat=${place.lat.toFixed(5)}&mlon=${place.lon.toFixed(5)}#map=16/${place.lat.toFixed(5)}/${place.lon.toFixed(5)}`;
   const path = placePath(lang, place.id, place.name).slice(lang.length + 1);
 
   return (
@@ -78,8 +78,8 @@ export default async function Place({ params }: PageProps<"/[lang]/place/[slug]"
             label={fill(e.mapOf, { name: place.name })}
             points={[{ id: place.id, name: place.name, lat: place.lat, lon: place.lon }]}
           />
+          <Directions lat={place.lat} lon={place.lon} name={place.name} text={dict.directions} />
           <div className="flex flex-wrap gap-4 text-sm">
-            <a href={osm} rel="noopener noreferrer" className="font-medium text-accent hover:text-accent-strong">{e.openMap} ↗</a>
             {safeUrl(place.source_url) && (
               <a href={safeUrl(place.source_url)!} rel="noopener noreferrer" className="text-muted hover:text-text">{e.moreInfo} ↗</a>
             )}

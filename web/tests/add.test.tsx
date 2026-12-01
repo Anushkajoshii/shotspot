@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { AddSpotForm } from "@/components/AddSpotForm";
 import en from "@/i18n/dictionaries/en.json";
-import hi from "@/i18n/dictionaries/hi.json";
 
 afterEach(() => {
   cleanup();
@@ -53,10 +52,10 @@ describe("Add a spot", () => {
     expect(decoy.closest('[aria-hidden="true"]')).toBeTruthy();
   });
 
-  it("can start filled in (from a place page), in Hindi too", () => {
-    render(<AddSpotForm text={hi.add} defaults={{ place: "Gateway of India", city: "Mumbai" }} />);
+  it("can start filled in (from a place page)", () => {
+    render(<AddSpotForm text={en.add} defaults={{ place: "Gateway of India", city: "Mumbai" }} />);
     expect((document.querySelector('[name="place"]') as HTMLInputElement).value).toBe("Gateway of India");
     expect((document.querySelector('[name="city"]') as HTMLSelectElement).value).toBe("Mumbai");
-    expect(screen.getByRole("button", { name: hi.add.send })).toBeTruthy();
+    expect(screen.getByRole("button", { name: en.add.send })).toBeTruthy();
   });
 });
