@@ -34,6 +34,7 @@ describe("link pre-loading", () => {
       "src/components/Footer.tsx": 2,
       "src/components/ExploreParts.tsx": 1, // the back link
       "src/components/ListLink.tsx": 1,
+      "src/components/AccountLink.tsx": 1, // prefetch={false} set directly
       "src/app/[lang]/not-found.tsx": 1,
     };
     const found: Record<string, number> = {};
