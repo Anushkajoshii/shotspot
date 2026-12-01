@@ -1,0 +1,58 @@
+name: Tester feedback
+description: What happened when you tried ShotSpot on your phone (see docs/testing-with-friends.md).
+title: "Tester feedback: "
+labels: ["feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing! This repository is public, so please **don't include
+        your email address, phone number or exact location**. Screenshots are
+        welcome; crop out anything personal.
+  - type: input
+    id: device
+    attributes:
+      label: Phone and browser
+      placeholder: "Redmi Note 12, Chrome"
+    validations:
+      required: true
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language you mostly used
+      options:
+        - English
+        - हिन्दी (Hindi)
+        - Both
+    validations:
+      required: true
+  - type: checkboxes
+    id: tried
+    attributes:
+      label: What you tried
+      options:
+        - label: Opened a film or series and a filming spot
+        - label: Opened a map (Show map / Open in maps)
+        - label: Uploaded a photo
+        - label: Near me
+        - label: Camera view
+        - label: Signed in and saved a spot
+        - label: Wrapped
+  - type: textarea
+    id: confusing
+    attributes:
+      label: The most confusing moment
+      description: Where did you get stuck or not know what to do next?
+  - type: textarea
+    id: broken
+    attributes:
+      label: Anything slow, broken or wrong?
+      description: Which page, what you did, and what happened. A wrong photo match counts.
+  - type: textarea
+    id: again
+    attributes:
+      label: What would make you open it again?
+  - type: textarea
+    id: other
+    attributes:
+      label: Anything else

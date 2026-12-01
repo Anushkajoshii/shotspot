@@ -152,7 +152,7 @@ function FeedCard({ item, text, date, lang }: { item: FeedItem; text: FeedText; 
         </div>
         <h3 className="mt-1.5 truncate font-semibold" title={item.title}>
           {titleHref ? (
-            <ListLink href={titleHref} className="hover:text-accent">
+            <ListLink href={titleHref} className="block truncate py-0.5 hover:text-accent">
               {item.title}
             </ListLink>
           ) : (
@@ -162,7 +162,7 @@ function FeedCard({ item, text, date, lang }: { item: FeedItem; text: FeedText; 
         {item.subtitle && (
           <p className="truncate text-sm text-muted">
             {placeHref ? (
-              <ListLink href={placeHref} className="hover:text-text">
+              <ListLink href={placeHref} className="block truncate py-0.5 hover:text-text">
                 {item.subtitle}
               </ListLink>
             ) : (

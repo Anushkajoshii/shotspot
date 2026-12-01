@@ -56,6 +56,8 @@ export default async function Star({ params }: PageProps<"/[lang]/star/[slug]">)
         <div className="flex flex-col gap-6 lg:col-span-3">
           {points.length > 0 && (
             <TrailMapLazy
+              load="tap"
+              showLabel={e.showMap}
               label={fill(e.mapOf, { name: person.name })}
               points={points.map((p) => ({ ...p, href: placePath(lang, p.id, p.name) }))}
             />

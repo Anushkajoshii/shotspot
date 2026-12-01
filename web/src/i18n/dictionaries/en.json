@@ -164,7 +164,8 @@
     "placeMeta": "Films, series and music videos shot at {name}, {city}.",
     "titleMeta": "Every filming location of {title}.",
     "starMeta": "Filming locations from {name}'s films and series.",
-    "watchOn": "IMDb"
+    "watchOn": "IMDb",
+    "showMap": "Show map"
   },
   "ask": {
     "title": "Ask ShotSpot",
