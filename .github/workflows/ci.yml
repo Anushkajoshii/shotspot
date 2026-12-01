@@ -160,7 +160,7 @@ jobs:
         id: ready
         run: |
           if [ -z "${{ vars.GCP_CI_WIF_PROVIDER }}" ] || [ -z "${{ vars.GCP_CI_READER_SA }}" ]; then
-            echo "::notice title=Smoke eval skipped::CI reader identity not set up (see docs/deployment.md)."
+            echo "::notice title=Smoke eval skipped::CI reader identity not set up."
             echo "ok=false" >> "$GITHUB_OUTPUT"
           else
             echo "ok=true" >> "$GITHUB_OUTPUT"

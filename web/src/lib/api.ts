@@ -1,4 +1,4 @@
-/** Typed client for the ShotSpot model API (see docs/api.md). */
+/** Typed client for the ShotSpot model API. */
 
 export const API_URL = (process.env.NEXT_PUBLIC_SHOTSPOT_API ?? "http://localhost:7860").replace(/\/$/, "");
 const TIMEOUT_MS = 30_000;

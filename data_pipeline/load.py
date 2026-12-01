@@ -1,7 +1,7 @@
 """Load the catalogue into Supabase: places, productions, people, shots, photos.
 
 The website's Near Me, Explore, trails and feed read from these tables
-(docs/database.md), so this is what makes them show something.
+(db/migrations), so this is what makes them show something.
 
     make db-load            # load or refresh (safe to run any time)
     make db-load ARGS=--dry-run

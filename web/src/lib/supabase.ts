@@ -11,7 +11,7 @@ import type {
 } from "./explore";
 
 /**
- * Read-only calls to ShotSpot's public database functions (docs/database.md).
+ * Read-only calls to ShotSpot's public database functions (db/migrations).
  *
  * Uses Supabase's public (publishable / anon) key, which is safe to expose:
  * Row Level Security decides what it can see. Runs on the server, so pages

@@ -8,15 +8,15 @@ tested code, merged through a pull request with CI.
 | 1. Foundation | Repo setup, decision records, database tables, Wikidata / Movie Scene Map / Commons loaders, secret scanning | Done |
 | 2. Baseline model | Place-held-out splits, off-the-shelf embeddings, FAISS index, test set, evaluation logged to MLflow, DVC | Done |
 | 3. Model API | FastAPI `/recognise` and `/health`, Docker, CI, deploy to Google Cloud Run | Done |
-| 4. Web app | Next.js PWA: upload page, result card, map, English + Hindi | Done |
+| 4. Web app | Next.js PWA: upload page, result card, map | Done |
 | 5. Better model | Fine-tune, film-look augmentations, keypoint re-ranking (measured, not shipped), calibrated "not a known spot", ONNX int8 (ready, not shipped), CI eval gate | Done |
 | 6. Explore and weekly pipeline | Feed / explore / trail SQL functions, home feed, explore pages, TMDB, Groq extraction, weekly cron, `/ask` | Done |
 | 7. Community | Add-a-spot and review queue, upload log, feedback buttons, failed-query export | Done |
-| 8. On-site fun | Near me, camera view, Play the scene, bucket list, follow, Filmy Travel Wrapped, phone audit, final docs | Done |
+| 8. On-site fun | Near me, camera view, Play the scene, bucket list, follow, phone audit, final docs | Done |
 
 ## Next
 
-1. **Friend testing** with the kit in [testing-with-friends.md](testing-with-friends.md), then fix what two or more people hit.
+1. **Friend testing**, then fix what two or more people hit.
 2. **Cleaner reference photos:** leave out plaques, documents, scanned archive sheets and vehicle close-ups ([failures.md](failures.md), §2).
 3. **Read the text in photos (OCR)** as one more signal, for station signs and plaques.
 4. **"One of these"** when the top places are lookalikes close together.
