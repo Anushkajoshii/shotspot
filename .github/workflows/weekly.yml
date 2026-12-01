@@ -59,7 +59,7 @@ jobs:
             gcloud storage rsync --recursive --quiet --exclude "$SKIP" "gs://${PIPE_BUCKET}/state/processed" data/processed
             gcloud storage rsync --recursive --quiet "gs://${PIPE_BUCKET}/state/cache" data/cache
           else
-            echo "::error::No working files in gs://${PIPE_BUCKET}/state yet. Seed them once (docs/weekly.md)."
+            echo "::error::No working files in gs://${PIPE_BUCKET}/state yet. Seed them once (make weekly-seed)."
             exit 1
           fi
 

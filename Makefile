@@ -86,7 +86,7 @@ eval: ## Evaluate a model on the held-out test set (logs to MLflow)
 
 baseline: splits embed index eval ## Splits -> embed -> index -> eval, in one go
 
-train: ## Fine-tune the embedding model with ArcFace (laptop GPU/CPU; see docs/training.md)
+train: ## Fine-tune the embedding model (laptop GPU/CPU)
 	uv run --group ml python -m ml.train
 
 pipeline: ## Run the weekly update (Wikidata, TMDB, articles, Supabase load, index check)

@@ -34,8 +34,8 @@ jobs:
         id: ready
         run: |
           if [ -z "${{ vars.GCP_PROJECT }}" ] || [ -z "${{ vars.GCP_WIF_PROVIDER }}" ]; then
-            echo "::notice title=Deploy waiting for setup::Google Cloud isn't connected yet (see docs/deployment.md). Nothing was deployed."
-            echo "### Deploy waiting for Google Cloud setup (see docs/deployment.md)" >> "$GITHUB_STEP_SUMMARY"
+            echo "::notice title=Deploy waiting for setup::Google Cloud isn't connected yet. Nothing was deployed."
+            echo "### Deploy waiting for Google Cloud setup" >> "$GITHUB_STEP_SUMMARY"
             echo "ok=false" >> "$GITHUB_OUTPUT"
           else
             echo "ok=true" >> "$GITHUB_OUTPUT"

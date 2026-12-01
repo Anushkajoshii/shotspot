@@ -61,18 +61,19 @@ these every Monday.
 **Real uploads so far** (`make live-report`, last 90 days): 32 searches with
 the current model, 62.5% answered, p50 85 ms. This is mostly testing by the
 author, so it isn't a measure of quality yet; it becomes one after friend
-testing ([testing-with-friends.md](testing-with-friends.md)).
+testing.
 
 ## Web app (Lighthouse, phone settings)
 
 | Page | Performance | Accessibility | Best practices | SEO |
 |---|---|---|---|---|
-| Home (EN and HI), Explore, Near me | 100 | 100 | 100 | 100 |
+| Home, Explore, Near me | 100 | 100 | 100 | 100 |
 | A place | 87 | 100 | 100 | 100 |
 | A title | 85 | 100 | 100 | 100 |
 
-Place and title pages wait on a large photo over slow 4G. Details and the
-fixes behind these numbers: [testing-with-friends.md](testing-with-friends.md).
+Place and title pages wait on a large photo over slow 4G. The map library
+(about 1 MB) loads only when someone taps "Show map", which took phone
+blocking time from 1.1 s to 30 ms.
 
 ## Tests and checks
 

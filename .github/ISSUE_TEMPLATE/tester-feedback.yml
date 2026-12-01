@@ -1,5 +1,5 @@
 name: Tester feedback
-description: What happened when you tried ShotSpot on your phone (see docs/testing-with-friends.md).
+description: What happened when you tried ShotSpot on your phone.
 title: "Tester feedback: "
 labels: ["feedback"]
 body:
@@ -16,16 +16,6 @@ body:
       placeholder: "Redmi Note 12, Chrome"
     validations:
       required: true
-  - type: dropdown
-    id: language
-    attributes:
-      label: Language you mostly used
-      options:
-        - English
-        - हिन्दी (Hindi)
-        - Both
-    validations:
-      required: true
   - type: checkboxes
     id: tried
     attributes:
@@ -37,7 +27,6 @@ body:
         - label: Near me
         - label: Camera view
         - label: Signed in and saved a spot
-        - label: Wrapped
   - type: textarea
     id: confusing
     attributes:

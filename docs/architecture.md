@@ -16,7 +16,7 @@ flowchart TB
     V(["👤 Visitor<br/>phone or laptop"])
 
     subgraph Vercel["Vercel"]
-        WEB["Web app · Next.js 16<br/>English + हिन्दी · installable PWA<br/>per-request CSP nonce"]
+        WEB["Web app · Next.js 16<br/>installable PWA<br/>per-request CSP nonce"]
     end
 
     subgraph GCP["Google Cloud · asia-south1"]
@@ -55,7 +55,7 @@ flowchart TB
 
 | Part | Where it runs | What it does |
 |---|---|---|
-| Web app | Vercel (Next.js, React, Tailwind, MapLibre) | Upload, results, maps, Explore, Near me, camera view, sign-in, Wrapped |
+| Web app | Vercel (Next.js, React, Tailwind, MapLibre) | Upload, results, maps, directions, Explore, Near me, camera view, sign-in |
 | Model API | Google Cloud Run (Docker, 2 vCPU, scales to zero) | `/recognise`, `/ask`, `/submit`, `/feedback`, `/health` |
 | Database | Supabase (Postgres + PostGIS) | Places, productions, people, shots, feed, saves and follows |
 | Sign-in | Supabase Auth | Email link or Google; no passwords stored by ShotSpot |
@@ -95,11 +95,11 @@ LightGlue + RANSAC) didn't beat its cost
 ([ADR-017](adr/0017-keypoint-reranking-not-shipped-yet.md)), and the int8
 model is ready for when traffic grows ([ADR-007](adr/0007-onnx-int8-on-free-cpu.md)).
 
-Near me, Explore, trails, the bucket list and Wrapped never touch the model.
+Near me, Explore, trails and the bucket list never touch the model.
 The browser calls SQL functions in Supabase with the public key, and
-row-level security decides what it may read (see [database.md](database.md)).
-The camera view and Wrapped read the compass and photo locations on the
-device; those never leave the phone ([ADR-010](adr/0010-privacy-by-default.md)).
+row-level security decides what it may read.
+The camera view reads the compass on the device, and a photo's own
+location is read on the phone too; neither is stored ([ADR-010](adr/0010-privacy-by-default.md)).
 
 ## Data flow
 

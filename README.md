@@ -6,14 +6,14 @@
 
 [![CI](https://github.com/Anushkajoshii/shotspot/actions/workflows/ci.yml/badge.svg)](https://github.com/Anushkajoshii/shotspot/actions/workflows/ci.yml)
 [![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)](https://www.python.org/)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![License: all rights reserved](https://img.shields.io/badge/license-all%20rights%20reserved-lightgrey.svg)](LICENSE)
 [![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-261230.svg)](https://github.com/astral-sh/ruff)
 ![Status](https://img.shields.io/badge/status-live-brightgreen)
 [![Live](https://img.shields.io/badge/try%20it-live-brightgreen)](https://shotspot-by-aj.vercel.app)
 
-**▶ Try it live: [shotspot-by-aj.vercel.app](https://shotspot-by-aj.vercel.app)** (English and हिन्दी)
+**▶ Try it live: [shotspot-by-aj.vercel.app](https://shotspot-by-aj.vercel.app)**
 
-[How it works](#how-it-works) · [Features](#features) · [Results](#evaluation) · [Failure gallery](docs/failures.md) · [Architecture](docs/architecture.md) · [Run it](#run-it-locally)
+[How it works](#how-it-works) · [Features](#features) · [Results](#evaluation) · [Failure gallery](docs/failures.md) · [Architecture](docs/architecture.md)
 
 <img src="docs/images/demo.gif" width="320" alt="ShotSpot on a phone: a photo of City Palace, Jaipur is recognised, then its place page, map, the film The Fall, Near me and the Hindi home page">
 
@@ -81,14 +81,13 @@ Every major design choice is written up as a short [Architecture Decision Record
 
 | Feature | |
 |---|---|
-| **Recognise a photo**: spot, map and productions, or "not a known spot" (English + Hindi) | ✅ Live |
+| **Recognise a photo**: spot, map, directions and productions, or "not a known spot" | ✅ Live |
 | **New on ShotSpot**: home feed of everything added in the last 14 days | ✅ Live |
 | **Explore** a city, a production or a star's filming trail | ✅ Live |
 | **Ask in plain English**, answered only from the database | ✅ Live |
 | **Add a spot**, with a review queue | ✅ Live |
 | **Near me** list and map, and a **camera view** that points to spots around you | ✅ Live |
 | **Sign in** (email link), **bucket list**, follows and **Play the scene** trailers | ✅ Live |
-| **Filmy Travel Wrapped**: a share card from your holiday photos, read on your phone only | ✅ Live |
 
 ## Tech stack
 
@@ -101,7 +100,7 @@ Every major design choice is written up as a short [Architecture Decision Record
 | **Data** | Wikidata SPARQL, Wikimedia Commons, Movie Scene Map (CC0), TMDB, YouTube Data API |
 | **Database and sign-in** | Supabase: Postgres, PostGIS, row-level security, Auth (email link; Google ready to switch on) |
 | **LLM helper** | Groq (gpt-oss) with Pydantic structured output and a prompt-injection guard |
-| **Web app** | Next.js 16, React, Tailwind, MapLibre GL (OpenStreetMap tiles), English + Hindi, installable PWA on Vercel |
+| **Web app** | Next.js 16, React, Tailwind, MapLibre GL (OpenStreetMap tiles), installable PWA on Vercel |
 | **Quality** | uv, ruff, pytest, pre-commit, gitleaks secret scanning |
 
 ## Evaluation
@@ -163,35 +162,6 @@ Film frames and site photos are reported separately, because the gap between the
 
 See [ADR-010](docs/adr/0010-privacy-by-default.md), [ADR-011](docs/adr/0011-link-dont-copy.md) and [SECURITY.md](SECURITY.md).
 
-## Run it locally
-
-You need [uv](https://docs.astral.sh/uv/) and Python 3.11. Docker is optional.
-
-```bash
-git clone https://github.com/Anushkajoshii/shotspot.git
-cd shotspot
-make setup            # install packages and git hooks
-cp .env.example .env  # add your own keys (see docs/setup.md)
-make test             # run the test suite
-make wikidata         # pull filming locations for all five cities
-make commons          # download reference photos with their credits
-```
-
-**Run the app locally:** start the API with `make dev`, then the website with `make web` (see [web/README.md](web/README.md)).
-
-**Run the model API** (after `make baseline`, `make export-onnx` and `make bundle`):
-
-```bash
-make dev              # http://localhost:7860/docs
-make api-run          # the production Docker image, limited to 2 CPUs like the free server
-```
-
-The endpoints are described in [docs/api.md](docs/api.md), and releases in [docs/deployment.md](docs/deployment.md).
-
-To create the database, make a free Supabase project, put its connection string in `.env` as `SUPABASE_DB_URL`, and run `make db-migrate`. Run `make help` for every command. The free accounts you need are listed in [docs/setup.md](docs/setup.md).
-
-Before a release, friends test it on real phones with the kit in [docs/testing-with-friends.md](docs/testing-with-friends.md) (English and Hindi), which also records the Lighthouse scores.
-
 ## Project structure
 
 ```
@@ -201,7 +171,7 @@ shotspot/
 ├── api/             # FastAPI model service
 ├── db/migrations/   # Supabase tables, PostGIS, row-level security
 ├── evals/           # test-set labels and evaluation scripts
-├── web/             # Next.js web app (English + Hindi)
+├── web/             # Next.js web app
 ├── tests/           # pytest suite
 └── docs/            # architecture, setup guide, ADRs, roadmap
 ```
@@ -222,7 +192,7 @@ shotspot/
 |---|---|---|
 | 1 | Foundation, baseline model, API, web app, fine-tuning, film-look augmentations, calibration, int8, eval gate | ✅ Done |
 | 2 | Home feed, Explore, TMDB, LLM extraction, weekly pipeline, Ask, add-a-spot, feedback loop | ✅ Done |
-| 3 | Near me, camera view, sign-in, bucket list, Wrapped, phone audit, final docs | ✅ Done |
+| 3 | Near me, camera view, sign-in, bucket list, phone audit, final docs | ✅ Done |
 | Next | Friend testing, cleaner reference photos, reading text in photos (OCR), more Indian filming spots | 🔜 |
 
 Full details in [docs/ROADMAP.md](docs/ROADMAP.md) and the [issues](https://github.com/Anushkajoshii/shotspot/issues).
@@ -240,7 +210,7 @@ Full details in [docs/ROADMAP.md](docs/ROADMAP.md) and the [issues](https://gith
 
 ## Credits and licence
 
-Code is released under the [MIT licence](LICENSE). Data keeps its own licences, listed in [DATA_CREDITS.md](DATA_CREDITS.md).
+© 2026 Anushka Joshi. All rights reserved. The code is public to read, not to reuse: see [LICENSE](LICENSE). Data keeps its own licences, listed in [DATA_CREDITS.md](DATA_CREDITS.md).
 
 This product uses the TMDB API but is not endorsed or certified by TMDB.
 
