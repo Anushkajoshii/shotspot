@@ -31,6 +31,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
+from data_pipeline.commons import clean_author
 from data_pipeline.config import PROCESSED_DIR, ROOT
 from data_pipeline.io import read_jsonl
 from data_pipeline.models import (
@@ -578,7 +579,7 @@ def load(conn, c: Catalog) -> dict[str, dict[str, int]]:
                 (
                     by_key[ph.place_key],
                     ph.url,
-                    ph.author,
+                    clean_author(ph.author) or "Unknown author",
                     ph.licence,
                     ph.licence_url,
                     ph.commons_id,
