@@ -23,7 +23,7 @@ export interface AddSpotText {
   privacy: string;
 }
 
-const CITIES = ["Mumbai", "Jaipur", "Goa", "Los Angeles", "Seoul"];
+const CITIES = ["Mumbai", "Delhi", "Hyderabad", "Jaipur", "Goa", "Agra", "Udaipur", "Jodhpur", "Los Angeles"];
 
 type State = "idle" | "sending" | "sent" | { error: string };
 

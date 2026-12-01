@@ -28,10 +28,14 @@ export interface NearText {
 /** City centres for people who'd rather not share their location. */
 export const CITY_CENTRES = [
   { name: "Mumbai", lat: 19.076, lon: 72.878, r: 25_000 },
+  { name: "Delhi", lat: 28.614, lon: 77.209, r: 25_000 },
+  { name: "Hyderabad", lat: 17.385, lon: 78.487, r: 50_000 },
   { name: "Jaipur", lat: 26.912, lon: 75.787, r: 25_000 },
+  { name: "Agra", lat: 27.177, lon: 78.008, r: 15_000 },
+  { name: "Udaipur", lat: 24.585, lon: 73.713, r: 15_000 },
+  { name: "Jodhpur", lat: 26.239, lon: 73.024, r: 15_000 },
   { name: "Goa", lat: 15.491, lon: 73.828, r: 50_000 },
   { name: "Los Angeles", lat: 34.052, lon: -118.244, r: 50_000 },
-  { name: "Seoul", lat: 37.567, lon: 126.978, r: 25_000 },
 ];
 const RADII = [1000, 5000, 25_000];
 

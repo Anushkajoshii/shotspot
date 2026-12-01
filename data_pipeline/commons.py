@@ -94,9 +94,26 @@ def _meta(ext: dict, key: str) -> str:
     return str((ext.get(key) or {}).get("value", ""))
 
 
+# Files that are about a place but don't show it: they taught the model to
+# match "plaque" to "plaque" or "contact sheet" to "contact sheet"
+# (docs/failures.md, section 2).
+NOT_THE_PLACE = re.compile(
+    r"plaque|inscription|signboard|contact[ _-]?sheet|\bmap\b|floor[ _-]?plan|\bplan of\b|"
+    r"diagram|document|letter|ticket|logo|coat[ _-]of[ _-]arms|stamp|postcard|poster|"
+    r"banknote|coin|\bnotice\b|brochure|newspaper|scan of|blueprint|\bseal\b",
+    re.I,
+)
+
+
+def shows_the_place(file_name: str) -> bool:
+    return not NOT_THE_PLACE.search(file_name.rsplit(".", 1)[0].replace("_", " "))
+
+
 def parse_pages(pages: Iterable[dict], place_key: str) -> list[Photo]:
     photos = []
     for page in pages:
+        if not shows_the_place(page.get("title", "")):
+            continue
         info = (page.get("imageinfo") or [None])[0]
         if not info or info.get("mime") not in ALLOWED_MIME:
             continue

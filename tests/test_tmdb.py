@@ -119,20 +119,10 @@ def test_new_releases_are_recent_unique_and_carry_their_ids(monkeypatch):
                 {"id": 4, "title": "No Date", "release_date": ""},
             ]
         },
-        "/movie/now_playing?KR-1": {
-            "results": [
-                {"id": 1, "title": "New Hindi Film", "release_date": "2026-11-14"},  # also in KR
-                {"id": 5, "title": "New Korean Film", "release_date": "2026-11-01"},
-            ]
-        },
         "/movie/1/external_ids": {"imdb_id": "tt999", "wikidata_id": "Q999"},
-        "/movie/5/external_ids": {"imdb_id": None, "wikidata_id": None},
     }
     releases = tmdb.new_releases(make_client(routes), today=today)
-    assert [(r.tmdb_id, r.title) for r in releases] == [
-        (1, "New Hindi Film"),
-        (5, "New Korean Film"),
-    ]
+    assert [(r.tmdb_id, r.title) for r in releases] == [(1, "New Hindi Film")]
     first = releases[0]
     assert (first.wikidata_qid, first.imdb_id, first.year, first.source) == (
         "Q999",
@@ -142,7 +132,6 @@ def test_new_releases_are_recent_unique_and_carry_their_ids(monkeypatch):
     )
     assert first.poster_url == "https://image.tmdb.org/t/p/w342/n.jpg"
     assert first.source_url == "https://www.themoviedb.org/movie/1"
-    assert releases[1].wikidata_qid is None
 
 
 def test_main_refuses_to_run_without_a_read_token(monkeypatch, capsys):

@@ -96,7 +96,7 @@ describe("Near me page", () => {
     vi.stubGlobal("fetch", fetch);
     vi.stubGlobal("navigator", {});
     render(<NearMe text={text} lang="en" />);
-    fireEvent.click(screen.getByRole("button", { name: "Seoul" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delhi" }));
     expect(await screen.findByText(text.none)).toBeTruthy();
     expect(fetch.mock.calls[0][0]).toContain("r=25000");
   });

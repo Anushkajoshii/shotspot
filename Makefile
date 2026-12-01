@@ -68,7 +68,7 @@ places: ## Merge filming places, landmarks and Movie Scene Map into one list
 	uv run python -m data_pipeline.merge
 
 commons: ## Download reference photos (with author and licence) from Wikimedia Commons
-	uv run python -m data_pipeline.commons --max-per-place 12
+	uv run python -m data_pipeline.commons --max-per-place 20
 
 data: wikidata landmarks places commons ## Run every data step
 

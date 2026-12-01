@@ -100,6 +100,28 @@ PUBLIC_PLACE_TYPES: dict[str, str] = {
     "Q860861": "sculpture",
     "Q12570": "suspension bridge",
     "Q1440300": "observation tower",
+    # Added after testers found Marine Drive, Mumbai missing (it's a
+    # "thoroughfare" and a "promenade" with a different ID) and no film studio.
+    "Q83620": "thoroughfare",
+    "Q787113": "promenade",
+    "Q54114": "boulevard",
+    "Q1359152": "sea wall",
+    "Q1851368": "waterfront",
+    "Q3543043": "quay",
+    "Q1010155": "ghat",
+    "Q381885": "tomb",
+    "Q162875": "mausoleum",
+    "Q15243209": "historic district",
+    "Q1497375": "architectural ensemble",
+    "Q375336": "film studio",
+    "Q21550789": "motion picture studio",
+    "Q2416723": "theme park",
+    "Q48356": "minaret",
+    "Q131681": "reservoir",
+    "Q55485": "terminal station",
+    "Q2639699": "dargah",
+    "Q537127": "road bridge",
+    "Q158555": "cable-stayed bridge",
 }
 
 LANDMARKS_QUERY = """
@@ -152,7 +174,7 @@ def fetch_city(client: PoliteClient, city: City, min_sitelinks: int) -> list[Pla
         lon=city.lon,
         radius_km=city.radius_km,
         types=" ".join(f"wd:{q}" for q in PUBLIC_PLACE_TYPES),
-        min_sitelinks=min_sitelinks,
+        min_sitelinks=min(min_sitelinks, city.min_sitelinks),
     )
     log.info("Asking Wikidata for landmarks in %s", city.name)
     return parse_landmark_rows(sparql(client, query), city)
