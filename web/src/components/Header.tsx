@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "./Logo";
+import { AccountLink } from "./AccountLink";
 import { localeNames, locales, type Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries";
 
@@ -23,6 +24,7 @@ export function Header({ lang, dict, path = "" }: { lang: Locale; dict: Dictiona
         <Link href={`/${lang}/privacy`} className="hidden rounded-lg px-3 py-2 text-muted hover:text-text sm:inline-block">
           {dict.nav.privacy}
         </Link>
+        <AccountLink lang={lang} signIn={dict.signin.account} mine={dict.signin.mine} />
         <div className="flex rounded-lg border border-line p-0.5" role="group" aria-label={dict.nav.language}>
           {locales.map((l) => (
             <Link

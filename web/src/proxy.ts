@@ -33,6 +33,8 @@ export function proxy(request: NextRequest) {
 export function contentSecurityPolicy(nonce: string, isDev = false): string {
   const api = process.env.NEXT_PUBLIC_SHOTSPOT_API ?? "http://localhost:7860";
   const apiOrigin = safeOrigin(api);
+  // Sign-in, bucket list and follows talk to Supabase from the browser.
+  const supabaseOrigin = safeOrigin(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "");
   const directives: Record<string, string[]> = {
     "default-src": ["'self'"],
     "script-src": ["'self'", `'nonce-${nonce}'`, "'strict-dynamic'", ...(isDev ? ["'unsafe-eval'"] : [])],
@@ -40,7 +42,7 @@ export function contentSecurityPolicy(nonce: string, isDev = false): string {
     "style-src": ["'self'", "'unsafe-inline'"],
     "img-src": ["'self'", "blob:", "data:", "https://upload.wikimedia.org", "https://thumb.wikimedia.org", "https://tiles.openfreemap.org", "https://image.tmdb.org"],
     "font-src": ["'self'"],
-    "connect-src": ["'self'", apiOrigin, "https://tiles.openfreemap.org", ...(isDev ? ["ws:"] : [])],
+    "connect-src": ["'self'", apiOrigin, supabaseOrigin, "https://tiles.openfreemap.org", ...(isDev ? ["ws:"] : [])],
     "worker-src": ["'self'", "blob:"],
     "object-src": ["'none'"],
     "base-uri": ["'self'"],
@@ -64,7 +66,7 @@ export const config = {
   matcher: [
     {
       // Pages only: skip Next internals, static files, and anything with a file extension.
-      source: "/((?!api|_next/static|_next/image|favicon.ico|icons/|manifest.webmanifest|.*\\..*).*)",
+      source: "/((?!api|auth/|_next/static|_next/image|favicon.ico|icons/|manifest.webmanifest|.*\\..*).*)",
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "purpose", value: "prefetch" },

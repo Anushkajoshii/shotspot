@@ -85,6 +85,7 @@
       "For each search we keep only: which model answered, the top place, how confident it was, how long it took, and your thumbs up or down if you give one. No image, no location, no IP address.",
       "ShotSpot only recognises famous public filming locations. It never estimates where an unknown photo was taken, so it can't be used to find homes or people.",
       "If you suggest a filming spot, we keep only what you write in the form and when it arrived, never your name or IP address. A person checks every suggestion before it appears.",
+      "Signing in is optional. If you do, we keep your email address and the places you save and the films, stars and cities you follow: nothing else. Only you can see them, and you can remove them at any time from My ShotSpot.",
       "We use no advertising and no tracking cookies."
     ],
     "credits": "Place photos come from Wikimedia Commons and are shown with their author and licence. Map data © OpenStreetMap contributors.",
@@ -248,5 +249,21 @@
     "turn": "Turn slowly to find spots",
     "nearMe": "Near me list",
     "open": "Open camera view"
+  },
+  "signin": {
+    "title": "Sign in",
+    "subtitle": "Save spots to your bucket list and follow films, stars and cities.",
+    "email": "Email",
+    "sendLink": "Email me a sign-in link",
+    "sending": "Sending…",
+    "sent": "Check your email: we've sent you a link to sign in. You can close this page.",
+    "google": "Continue with Google",
+    "or": "or",
+    "linkError": "That sign-in link didn't work or has expired. Please ask for a new one.",
+    "failed": "Sign-in isn't available right now. Please try again later.",
+    "tooMany": "Too many links asked for. Please wait a few minutes.",
+    "privacy": "No password: we email you a one-time link. We keep only your email and what you save or follow.",
+    "account": "Sign in",
+    "mine": "My ShotSpot"
   }
 }
