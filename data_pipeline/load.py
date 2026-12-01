@@ -167,16 +167,26 @@ def _add_tmdb(c: Catalog, prods: dict[str, Production], tmdb_dir: Path) -> None:
     """Posters and TMDB ids onto our productions; new releases; TMDB cast."""
     taken: set[tuple[str, int]] = set()  # (type, tmdb_id): one production each
 
-    def claim(p: Production, tmdb_id: int, poster: str | None) -> Production:
+    def claim(
+        p: Production, tmdb_id: int, poster: str | None, trailer: str | None = None
+    ) -> Production:
         if (p.type, tmdb_id) in taken:
             c.drop("tmdb: two titles matched the same TMDB entry")
             return p
         taken.add((p.type, tmdb_id))
-        return p.model_copy(update={"tmdb_id": tmdb_id, "poster_url": poster or p.poster_url})
+        return p.model_copy(
+            update={
+                "tmdb_id": tmdb_id,
+                "poster_url": poster or p.poster_url,
+                "youtube_id": trailer or p.youtube_id,
+            }
+        )
 
     for m in _read(tmdb_dir / "matches.jsonl", TmdbMatch, c, "tmdb matches"):
         if m.production_qid in prods:
-            prods[m.production_qid] = claim(prods[m.production_qid], m.tmdb_id, m.poster_url)
+            prods[m.production_qid] = claim(
+                prods[m.production_qid], m.tmdb_id, m.poster_url, m.youtube_id
+            )
         else:
             c.drop("tmdb: match for an unknown title")
 
@@ -187,7 +197,7 @@ def _add_tmdb(c: Catalog, prods: dict[str, Production], tmdb_dir: Path) -> None:
             # Already known from Wikidata: just add the poster and id there.
             existing = prods[r.wikidata_qid]  # type: ignore[index]
             if existing.tmdb_id is None:
-                prods[r.wikidata_qid] = claim(existing, r.tmdb_id, r.poster_url)  # type: ignore[index]
+                prods[r.wikidata_qid] = claim(existing, r.tmdb_id, r.poster_url, r.youtube_id)  # type: ignore[index]
         elif (r.type, r.tmdb_id) in taken:
             c.drop("tmdb: release already matched")
         else:
@@ -213,7 +223,7 @@ create temp table if not exists _places (
     "precision" text, commons_category text, popularity int, source text, source_url text);
 create temp table if not exists _productions (
     title text, type text, year int, wikidata_qid text, tmdb_id int, imdb_id text,
-    poster_url text, source text, source_url text);
+    poster_url text, youtube_id text, source text, source_url text);
 create temp table if not exists _releases (like _productions);
 create temp table if not exists _tmdb_people (tmdb_id int, name text);
 create temp table if not exists _tmdb_credits (
@@ -255,42 +265,48 @@ UPSERTS = {
         returning xmax = 0""",
     "productions": """
         insert into productions (title, type, year, wikidata_qid, tmdb_id, imdb_id,
-                                 poster_url, source, source_url)
-        select title, type, year, wikidata_qid, tmdb_id, imdb_id, poster_url, source, source_url
+                                 poster_url, youtube_id, source, source_url)
+        select title, type, year, wikidata_qid, tmdb_id, imdb_id, poster_url, youtube_id, source,
+               source_url
         from _productions
         on conflict (wikidata_qid) do update set
             title = excluded.title, type = excluded.type, year = excluded.year,
             imdb_id = coalesce(excluded.imdb_id, productions.imdb_id),
             tmdb_id = coalesce(productions.tmdb_id, excluded.tmdb_id),
             poster_url = coalesce(excluded.poster_url, productions.poster_url),
+            youtube_id = coalesce(excluded.youtube_id, productions.youtube_id),
             source_url = excluded.source_url
         where (productions.title, productions.type, productions.year, productions.source_url,
-               productions.imdb_id, productions.tmdb_id, productions.poster_url)
+               productions.imdb_id, productions.tmdb_id, productions.poster_url,
+               productions.youtube_id)
               is distinct from
               (excluded.title, excluded.type, excluded.year, excluded.source_url,
                coalesce(excluded.imdb_id, productions.imdb_id),
                coalesce(productions.tmdb_id, excluded.tmdb_id),
-               coalesce(excluded.poster_url, productions.poster_url))
+               coalesce(excluded.poster_url, productions.poster_url),
+               coalesce(excluded.youtube_id, productions.youtube_id))
         returning xmax = 0""",
     # New releases from TMDB that Wikidata doesn't know yet, keyed by TMDB id.
     "releases": """
         insert into productions (title, type, year, wikidata_qid, tmdb_id, imdb_id, poster_url,
-                                 source, source_url)
+                                 youtube_id, source, source_url)
         select r.title, r.type, r.year,
                -- keep the Wikidata id unless another title already has it
                case when exists (select 1 from productions o where o.wikidata_qid = r.wikidata_qid)
                     then null else r.wikidata_qid end,
-               r.tmdb_id, r.imdb_id, r.poster_url, r.source, r.source_url
+               r.tmdb_id, r.imdb_id, r.poster_url, r.youtube_id, r.source, r.source_url
         from _releases r
         on conflict (type, tmdb_id) do update set
             title = excluded.title, year = excluded.year,
             wikidata_qid = coalesce(productions.wikidata_qid, excluded.wikidata_qid),
-            poster_url = coalesce(excluded.poster_url, productions.poster_url)
+            poster_url = coalesce(excluded.poster_url, productions.poster_url),
+            youtube_id = coalesce(excluded.youtube_id, productions.youtube_id)
         where (productions.title, productions.year, productions.poster_url,
-               productions.wikidata_qid)
+               productions.wikidata_qid, productions.youtube_id)
               is distinct from
               (excluded.title, excluded.year, coalesce(excluded.poster_url, productions.poster_url),
-               coalesce(productions.wikidata_qid, excluded.wikidata_qid))
+               coalesce(productions.wikidata_qid, excluded.wikidata_qid),
+               coalesce(excluded.youtube_id, productions.youtube_id))
         returning xmax = 0""",
     "people": """
         insert into people (name, wikidata_qid, tmdb_id, source, source_url)
@@ -405,6 +421,7 @@ PRODUCTION_COLUMNS = [
     "tmdb_id",
     "imdb_id",
     "poster_url",
+    "youtube_id",
     "source",
     "source_url",
 ]
@@ -419,6 +436,7 @@ def _production_row(p: Production) -> tuple:
         p.tmdb_id,
         p.imdb_id,
         p.poster_url,
+        p.youtube_id,
         p.source,
         p.source_url,
     )

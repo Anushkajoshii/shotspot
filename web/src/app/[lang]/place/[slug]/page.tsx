@@ -5,6 +5,7 @@ import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
 import { ExploreFrame, Panel, PrecisionNote, ProductionList, fill } from "@/components/ExploreParts";
 import { TrailMapLazy } from "@/components/TrailMapLazy";
+import { SaveButton } from "@/components/MineButtons";
 import { cityPath, formatDistance, idFromSlug, placePath, safeUrl } from "@/lib/explore";
 import { pageMeta } from "@/lib/meta";
 import { getPlace } from "@/lib/supabase";
@@ -36,6 +37,9 @@ export default async function Place({ params }: PageProps<"/[lang]/place/[slug]"
         <h1 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl">{place.name}</h1>
         <p className="mt-2 text-muted">{place.city}, {place.country}</p>
         <PrecisionNote precision={place.precision} dict={dict} />
+        <div className="mt-4">
+          <SaveButton placeId={place.id} text={dict.mine} lang={lang} />
+        </div>
       </section>
 
       <div className="grid gap-6 lg:grid-cols-5">

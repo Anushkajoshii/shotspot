@@ -265,5 +265,37 @@
     "privacy": "No password: we email you a one-time link. We keep only your email and what you save or follow.",
     "account": "Sign in",
     "mine": "My ShotSpot"
+  },
+  "me": {
+    "title": "My ShotSpot",
+    "signedInAs": "Signed in as {email}",
+    "signInPrompt": "Sign in to keep a bucket list of filming spots and follow films, stars and cities.",
+    "signIn": "Sign in",
+    "bucket": "Bucket list",
+    "bucketEmpty": "Nothing saved yet. Tap “Save” on any place to add it.",
+    "visited": "Visited",
+    "remove": "Remove",
+    "following": "Following",
+    "followingEmpty": "You're not following anything yet. Tap “Follow” on a title, star or city.",
+    "newForYou": "New for you",
+    "newEmpty": "Nothing new for what you follow in the last 30 days.",
+    "signOut": "Sign out",
+    "removeAll": "Remove my saves and follows",
+    "removeAllConfirm": "Remove everything you've saved and followed? This can't be undone.",
+    "removed": "Done: your saves and follows have been removed.",
+    "failed": "That didn't work. Please try again."
+  },
+  "mine": {
+    "save": "Save",
+    "saved": "Saved",
+    "follow": "Follow",
+    "following": "Following",
+    "signInToSave": "Sign in to save",
+    "failed": "Couldn't save that."
+  },
+  "scene": {
+    "title": "Play the scene",
+    "play": "Play the trailer",
+    "note": "Official trailer from YouTube. Nothing loads from YouTube until you tap play."
   }
 }

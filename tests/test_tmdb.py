@@ -158,3 +158,30 @@ def test_fetch_credits_uses_the_right_endpoint(kind):
     assert seen[0].url.path == (
         "/3/movie/7/credits" if kind == "film" else "/3/tv/7/aggregate_credits"
     )
+
+
+def test_pick_trailer_prefers_official_youtube_trailers():
+    v = lambda key, type_, official=True, site="YouTube": {  # noqa: E731
+        "key": key, "type": type_, "official": official, "site": site,
+    }  # fmt: skip
+    answer = {
+        "results": [
+            v("aaaaaaaaaaa", "Clip"),
+            v("bbbbbbbbbbb", "Teaser"),
+            v("ccccccccccc", "Trailer", official=False),  # fan upload
+            v("ddddddddddd", "Trailer", site="Vimeo"),
+            v("not-a-real-youtube-id", "Trailer"),
+            v("eeeeeeeeeee", "Featurette"),
+        ]
+    }
+    assert tmdb.pick_trailer(answer) == "bbbbbbbbbbb"  # teaser beats clip; others don't count
+    answer["results"].append(v("fffffffffff", "Trailer"))
+    assert tmdb.pick_trailer(answer) == "fffffffffff"
+    assert tmdb.pick_trailer({}) is None
+
+
+@pytest.mark.parametrize("kind,path", [("film", "/3/movie/7/videos"), ("series", "/3/tv/7/videos")])
+def test_fetch_trailer_uses_the_right_endpoint(kind, path):
+    seen: list[httpx.Request] = []
+    assert tmdb.fetch_trailer(make_client({}, seen), kind, 7) is None
+    assert seen[0].url.path == path

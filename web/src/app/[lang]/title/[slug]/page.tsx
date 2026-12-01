@@ -5,6 +5,8 @@ import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
 import { ExploreFrame, Panel, fill } from "@/components/ExploreParts";
 import { TrailMapLazy } from "@/components/TrailMapLazy";
+import { FollowButton } from "@/components/MineButtons";
+import { PlayTheScene } from "@/components/PlayTheScene";
 import { idFromSlug, placePath, posterUrl, safeUrl, starPath, titlePath, trailPoints } from "@/lib/explore";
 import { pageMeta } from "@/lib/meta";
 import { getProduction, getProductionTrail } from "@/lib/supabase";
@@ -52,7 +54,8 @@ export default async function Title({ params }: PageProps<"/[lang]/title/[slug]"
           {dict.types[prod.type] ?? prod.type}{prod.year ? ` · ${prod.year}` : ""}
         </p>
         <h1 className="mt-2 font-display text-4xl font-semibold tracking-tight sm:text-5xl">{prod.title}</h1>
-        <div className="mt-3 flex flex-wrap gap-4 text-sm">
+        <div className="mt-3 flex flex-wrap items-center gap-4 text-sm">
+          <FollowButton target={{ production_id: prod.id }} text={dict.mine} lang={lang} />
           {prod.imdb_id && IMDB_ID.test(prod.imdb_id) && (
             <a href={`https://www.imdb.com/title/${prod.imdb_id}/`} rel="noopener noreferrer" className="text-muted hover:text-text">{e.watchOn} ↗</a>
           )}
@@ -65,6 +68,7 @@ export default async function Title({ params }: PageProps<"/[lang]/title/[slug]"
 
       <div className="grid gap-6 lg:grid-cols-5">
         <div className="flex flex-col gap-6 lg:col-span-3">
+          {prod.youtube_id && <PlayTheScene youtubeId={prod.youtube_id} title={prod.title} text={dict.scene} />}
           {points.length > 0 && (
             <TrailMapLazy
               label={fill(e.mapOf, { name: prod.title })}

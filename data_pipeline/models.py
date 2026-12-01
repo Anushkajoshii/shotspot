@@ -37,6 +37,7 @@ class Production(BaseModel):
     tmdb_id: int | None = None
     imdb_id: str | None = None
     poster_url: str | None = None
+    youtube_id: str | None = None  # official trailer, played through YouTube's embed
     source: str
     source_url: str | None = None
 
@@ -86,6 +87,7 @@ class TmdbMatch(BaseModel):
     production_qid: str
     tmdb_id: int
     poster_url: str | None = None
+    youtube_id: str | None = None
 
 
 class TmdbPerson(BaseModel):

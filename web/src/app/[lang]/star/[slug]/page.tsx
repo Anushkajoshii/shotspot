@@ -5,6 +5,7 @@ import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
 import { ExploreFrame, Panel, ProductionList, fill } from "@/components/ExploreParts";
 import { TrailMapLazy } from "@/components/TrailMapLazy";
+import { FollowButton } from "@/components/MineButtons";
 import { idFromSlug, placePath, safeUrl, starPath, titlePath, trailPoints } from "@/lib/explore";
 import { pageMeta } from "@/lib/meta";
 import { getPerson, getPersonTrail } from "@/lib/supabase";
@@ -41,6 +42,9 @@ export default async function Star({ params }: PageProps<"/[lang]/star/[slug]">)
         <h1 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl">
           {fill(e.starTrail, { name: person.name })}
         </h1>
+        <div className="mt-3">
+          <FollowButton target={{ person_id: person.id }} text={dict.mine} lang={lang} />
+        </div>
         {safeUrl(person.source_url) && (
           <a href={safeUrl(person.source_url)!} rel="noopener noreferrer" className="mt-3 inline-block text-sm text-muted hover:text-text">
             {e.moreInfo} ↗

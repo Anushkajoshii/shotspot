@@ -397,3 +397,47 @@ def test_nearby_places_only_lists_places_with_live_shots_and_checks_input(db):
     assert "Empty Cafe" not in names
     with pytest.raises(psycopg.errors.InvalidParameterValue):
         call(db, "select * from nearby_places(%s, %s)", 91.0, 72.8)
+
+
+# ---- Bucket list and follows: each person sees only their own --------------------
+
+
+ALICE = "00000000-0000-4000-8000-00000000000a"
+BOB = "00000000-0000-4000-8000-00000000000b"
+
+
+def as_user(db, user_id):
+    db.execute("set local role authenticated")
+    db.execute("select set_config('request.jwt.claim.sub', %s, true)", (user_id,))
+
+
+def test_people_only_see_and_change_their_own_saves_and_follows(db):
+    import psycopg
+
+    with db.transaction():
+        db.execute("set local role postgres")
+        db.execute("insert into auth.users (id) values (%s), (%s)", (ALICE, BOB))
+    gateway = ids_of(db, "places", "name", "Gateway of India")
+    film = ids_of(db, "productions", "title", "Film A")
+
+    as_user(db, ALICE)
+    db.execute("insert into saves (user_id, place_id) values (%s, %s)", (ALICE, gateway))
+    db.execute("insert into follows (user_id, production_id) values (%s, %s)", (ALICE, film))
+    assert db.execute("select count(*) from saves").fetchone()["count"] == 1
+
+    as_user(db, BOB)
+    assert db.execute("select count(*) from saves").fetchone()["count"] == 0  # can't see Alice's
+    assert db.execute("select count(*) from follows").fetchone()["count"] == 0
+    assert db.execute("delete from saves returning 1").fetchall() == []  # can't delete them
+    assert db.execute("update follows set city = 'X' returning 1").fetchall() == []
+    with pytest.raises(psycopg.errors.InsufficientPrivilege), db.transaction():
+        db.execute(
+            "insert into saves (user_id, place_id) values (%s, %s)", (ALICE, gateway)
+        )  # as Alice
+
+    db.execute("set local role anon")
+    with pytest.raises(psycopg.errors.InsufficientPrivilege), db.transaction():
+        db.execute("select count(*) from saves")  # signed out: no access at all
+
+    as_user(db, ALICE)
+    assert db.execute("select count(*) from saves").fetchone()["count"] == 1  # Alice's still there
