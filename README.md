@@ -8,12 +8,16 @@
 [![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-261230.svg)](https://github.com/astral-sh/ruff)
-![Status](https://img.shields.io/badge/status-in%20active%20development-orange)
+![Status](https://img.shields.io/badge/status-live-brightgreen)
 [![Live](https://img.shields.io/badge/try%20it-live-brightgreen)](https://shotspot-by-aj.vercel.app)
 
 **▶ Try it live: [shotspot-by-aj.vercel.app](https://shotspot-by-aj.vercel.app)** (English and हिन्दी)
 
-[How it works](#how-it-works) · [Features](#features) · [Tech stack](#tech-stack) · [Evaluation](#evaluation) · [Run it](#run-it-locally) · [Roadmap](#roadmap)
+[How it works](#how-it-works) · [Features](#features) · [Results](#evaluation) · [Failure gallery](docs/failures.md) · [Architecture](docs/architecture.md) · [Run it](#run-it-locally)
+
+<img src="docs/images/demo.gif" width="320" alt="ShotSpot on a phone: a photo of City Palace, Jaipur is recognised, then its place page, map, the film The Fall, Near me and the Hindi home page">
+
+<sub>The live site on a phone. Photos: Antoine Taveneaux (uploaded, CC BY-SA 3.0) and Rakesh Krishna Kumar (reference, CC BY-SA 2.0), via Wikimedia Commons; poster from TMDB.</sub>
 
 </div>
 
@@ -50,42 +54,41 @@ flowchart LR
 
     subgraph API["Model API · FastAPI on Google Cloud Run"]
         direction LR
-        E[Embed<br/>fine-tuned DINOv2<br/>ONNX int8] --> S[Search<br/>FAISS HNSW<br/>top 50]
-        S --> R[Verify<br/>ALIKED + LightGlue<br/>+ RANSAC]
-        R --> D{Confident?}
+        E[Embed<br/>fine-tuned DINOv2<br/>ONNX] --> S[Search<br/>FAISS HNSW<br/>50 nearest photos]
+        S --> D{Calibrated<br/>confidence}
     end
 
     G[📍 Optional GPS] -. narrows to 2 km .-> S
-    D -- yes --> M[Spot + map + productions]
-    D -- no --> N["Not a known spot"]
+    D -- high enough --> M[Spot + map + productions]
+    D -- too low --> N["Not a known spot"]
 
     subgraph Weekly["Weekly pipeline · GitHub Actions"]
         W[Wikidata · TMDB · Commons<br/>· news articles via LLM] --> DB[(Supabase<br/>Postgres + PostGIS)]
-        W --> IDX[Rebuild index]
     end
 
     DB --> M
-    IDX --> S
 ```
 
 1. **Find.** A fine-tuned embedding model turns the photo into a vector. FAISS returns the 50 closest reference photos in milliseconds.
-2. **Verify.** Keypoint matching (ALIKED + LightGlue) with RANSAC checks that the geometry really lines up, and re-ranks the candidates.
-3. **Decide.** Below a calibrated confidence threshold, the answer is "not a known spot". ShotSpot never guesses where an unknown photo was taken.
+2. **Decide.** Three signals from the search (how similar the best photo is, how far ahead the best place is, and how many of the 50 photos agree) become a calibrated probability. Below the threshold, the answer is "not a known spot". ShotSpot never guesses where an unknown photo was taken.
+3. **Measured, not shipped.** Keypoint re-ranking (ALIKED + LightGlue + RANSAC) and an int8 model were built and tested; neither earned its place yet ([ADR-017](docs/adr/0017-keypoint-reranking-not-shipped-yet.md), [ADR-007](docs/adr/0007-onnx-int8-on-free-cpu.md)).
 
-Every major design choice is written up as a short [Architecture Decision Record](docs/adr/). More detail in [docs/architecture.md](docs/architecture.md).
+The full system (web app, sign-in, secrets, CI and the weekly job) is drawn in [docs/architecture.md](docs/architecture.md).
+
+Every major design choice is written up as a short [Architecture Decision Record](docs/adr/).
 
 ## Features
 
-| Feature | Status |
+| Feature | |
 |---|---|
-| **Recognise a photo**: spot, map and productions, or "not a known spot" (English + Hindi) | ✅ Working locally |
-| **New on ShotSpot**: home feed of everything added in the last 14 days | 📋 Planned |
-| **Explore** a city, a production ("XO Kitty") or a star's filming trail | 📋 Planned |
-| **Ask in plain English**, answered only from the database | 📋 Planned |
-| **Add a spot**, with a review queue | 📋 Planned |
-| **Near Me** and a **camera view** that labels what was filmed around you | 📋 Planned |
-| **Play the scene**, bucket list and follows | 📋 Planned |
-| **Filmy Travel Wrapped** share card | 📋 Planned |
+| **Recognise a photo**: spot, map and productions, or "not a known spot" (English + Hindi) | ✅ Live |
+| **New on ShotSpot**: home feed of everything added in the last 14 days | ✅ Live |
+| **Explore** a city, a production or a star's filming trail | ✅ Live |
+| **Ask in plain English**, answered only from the database | ✅ Live |
+| **Add a spot**, with a review queue | ✅ Live |
+| **Near me** list and map, and a **camera view** that points to spots around you | ✅ Live |
+| **Sign in** (email link), **bucket list**, follows and **Play the scene** trailers | ✅ Live |
+| **Filmy Travel Wrapped**: a share card from your holiday photos, read on your phone only | ✅ Live |
 
 ## Tech stack
 
@@ -96,12 +99,22 @@ Every major design choice is written up as a short [Architecture Decision Record
 | **Serving** | ONNX Runtime, FastAPI, Docker (non-root, hash-pinned dependencies), Google Cloud Run with keyless deploys |
 | **MLOps** | MLflow + DVC on DagsHub, GitHub Actions (CI, eval gate, weekly pipeline) |
 | **Data** | Wikidata SPARQL, Wikimedia Commons, Movie Scene Map (CC0), TMDB, YouTube Data API |
-| **Database** | Supabase: Postgres, PostGIS, pgvector, row-level security |
-| **LLM helper** | Groq with Pydantic structured output |
-| **Web app** | Next.js, React, Tailwind, MapLibre GL (OpenStreetMap tiles), English + Hindi, installable PWA on Vercel |
+| **Database and sign-in** | Supabase: Postgres, PostGIS, row-level security, Auth (email link; Google ready to switch on) |
+| **LLM helper** | Groq (gpt-oss) with Pydantic structured output and a prompt-injection guard |
+| **Web app** | Next.js 16, React, Tailwind, MapLibre GL (OpenStreetMap tiles), English + Hindi, installable PWA on Vercel |
 | **Quality** | uv, ruff, pytest, pre-commit, gitleaks secret scanning |
 
 ## Evaluation
+
+| At a glance (live model) | |
+|---|---|
+| Recall@5 on places it never saw in training | **49.9%** (off-the-shelf: 43.9%) |
+| Answers that are right when it does answer | **80.2%** |
+| Unknown places that get "not a known spot" | **94.5%** |
+| Speed on 2 free CPUs | **81 ms** p50, 88 ms p95 |
+| Web app (Lighthouse, phone) | 85 to 100 performance, 100 accessibility |
+
+Every number, with its source file: [docs/results.md](docs/results.md). Where and why it goes wrong, with real photos: [docs/failures.md](docs/failures.md).
 
 Results are measured on a **place-held-out** test set: no place in the test set has any photos in training, so the scores reflect places the model has truly never seen.
 
@@ -132,7 +145,7 @@ Results are measured on a **place-held-out** test set: no place in the test set 
 **What the numbers say:**
 - **Calibration (milestone 18) made answers trustworthy.** Before, 57.5% of answers were wrong. Now three search signals become a probability, calibrated on val, and ShotSpot answers only when it should be right at least 80% of the time. On test, 80.2% of answers are right, 94.5% of unknown places get "not a known spot", and the calibration error is just 0.046. The trade-off is that it answers about a quarter of known-place photos (see [ADR-018](docs/adr/0018-calibrated-not-a-known-spot.md)).
 - **Recall improves modestly.** Recall@5 on site photos rose 6 points (44% → 50%), and its confidence intervals barely overlap. The Recall@1 gain (+3.5) is within the intervals, so it's not certain yet.
-- **"Not a known spot" got much safer.** It now catches 70% of unknown places (up from 43%), and confident wrong answers fell from 71% to 58%. The trade-off is that it answers fewer known photos; calibration (milestone 18) targets that balance.
+- **Before calibration, fine-tuning had already made "not a known spot" safer.** With one threshold on raw similarity, it caught 70% of unknown places (up from 43%) and confident wrong answers fell from 71% to 58%.
 - **A correction.** On the smaller v1 test set (123 photos), film-look Recall@1 seemed to rise from 31.7% to 39.0%. On v2 (431 photos) it's flat (28% → 28.5%), so that gain was mostly chance. The film-frame gap is still open; real film frames and keypoint re-ranking are next.
 - **By city:** Jaipur 83% and Mumbai 56% Recall@1 are strong; Goa (10%, only 10 test photos) and Seoul (28%) are the weakest.
 - **Keypoint re-ranking (ALIKED + LightGlue + MAGSAC) was built and measured, but isn't switched on.** On the same search it fixed 15 answers and broke 11 (+0.9 points, within the margin), made "not a known spot" weaker, and costs +0.46 s per photo. Commons photos of one place are often taken from very different angles, so few points line up. See [ADR-017](docs/adr/0017-keypoint-reranking-not-shipped-yet.md).
@@ -195,9 +208,9 @@ shotspot/
 
 ## Engineering practices
 
-- **Decisions are written down:** 12 [ADRs](docs/adr/) explain the "why" behind the design.
+- **Decisions are written down:** 19 [ADRs](docs/adr/) explain the "why" behind the design, including two features that were built, measured and *not* shipped.
 - **Small, conventional commits** (`feat:`, `data:`, `eval:`, `ci:`) on feature branches, merged through pull requests with CI.
-- **Tested:** unit tests for every loader, and database migrations checked against PostGIS in CI.
+- **Tested:** 219 Python tests and 100 web tests; every database migration is applied to PostGIS in CI, with row-level security and privacy checks.
 - **Secure by default:** every commit and PR is scanned for secrets, and no keys live in the repo. The API validates uploads, rate-limits clients without storing IPs, and runs as a non-root user.
 - **Production-like CI:** every PR builds the real Docker image and calls its endpoints. Merges to `main` deploy automatically.
 - **Quality gates:** every PR runs a 60-photo smoke eval through the API's own code, and CI blocks it if Recall@5 drops more than 3 points. Promoting a model needs its full test-set results and registers it in the MLflow model registry.
@@ -205,23 +218,25 @@ shotspot/
 
 ## Roadmap
 
-| Part | Scope | Status |
+| Phase | Scope | Status |
 |---|---|---|
-| 1 | Foundation: repo, ADRs, database, data loaders | ✅ Done |
-| 2 | Baseline model, FAISS index, test set v1, MLflow | ✅ Done |
-| 3 | Model API and deployment | ✅ Done |
-| 4 | Web app: upload, result card, map, English + Hindi (done); sign-in next | 🚧 In progress |
-| 5 | Fine-tuning, film-look augmentations, re-ranking (measured, not shipped), calibration, int8 (ready, not shipped), eval gate | ✅ Done |
-| 6 | Explore, home feed, weekly pipeline, Ask | 📋 |
-| 7 | Add-a-spot, review queue, feedback loop | 📋 |
-| 8 | Near Me, camera view, Wrapped | 📋 |
+| 1 | Foundation, baseline model, API, web app, fine-tuning, film-look augmentations, calibration, int8, eval gate | ✅ Done |
+| 2 | Home feed, Explore, TMDB, LLM extraction, weekly pipeline, Ask, add-a-spot, feedback loop | ✅ Done |
+| 3 | Near me, camera view, sign-in, bucket list, Wrapped, phone audit, final docs | ✅ Done |
+| Next | Friend testing, cleaner reference photos, reading text in photos (OCR), more Indian filming spots | 🔜 |
 
 Full details in [docs/ROADMAP.md](docs/ROADMAP.md) and the [issues](https://github.com/Anushkajoshii/shotspot/issues).
 
 ## Known limitations
 
-- Studio sets, CGI and tight close-ups can't be matched to a real place.
-- Open data on filming locations in India is thin; the weekly pipeline and user submissions exist to grow it.
+- **It answers about a quarter of known-place photos.** It's tuned to be right 80% of the time when it answers, so the rest get "not a known spot". Honest, but not always helpful.
+- **Lookalike places fool it.** Seoul metro stations share one design, and 11 of its 23 wrong answers on test were one station mistaken for another. It can't read signs yet ([failure gallery](docs/failures.md)).
+- **Film frames are harder than photos.** Recall@5 drops from 49.9% to 44.5% with a simulated film look, and the test set has no real film frames yet, because they can't be shared openly.
+- **India coverage is thin where it matters most.** Open data links few Indian spots to films: Mumbai has 118 places but only 54 filming links, and none in south Mumbai (the Gateway of India has none). The weekly pipeline, article extraction and add-a-spot exist to grow this.
+- **Some reference photos aren't of the place** (plaques, scanned archive sheets). Filtering them out is the next data fix.
+- **Studio sets, CGI and tight close-ups** can't be matched to a real place.
+- **Free tiers:** the API scales to zero, so the first search after a quiet spell takes a few seconds longer; sign-in emails use Supabase's built-in sender, which only sends a few an hour.
+- **Live numbers are still mostly the author's own testing** (about 30 searches); friend testing comes next.
 
 ## Credits and licence
 
