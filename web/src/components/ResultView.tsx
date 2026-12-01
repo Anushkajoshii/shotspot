@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { ListLink } from "./ListLink";
 import { FeedbackButtons } from "./FeedbackButtons";
+import { Directions } from "./Directions";
 import { usePathname } from "next/navigation";
 import { confidenceLabel, type RecogniseResult } from "@/lib/api";
 import type { Dictionary } from "@/i18n/dictionaries";
@@ -25,7 +26,6 @@ export function ResultView({ dict, result, preview, onReset }: {
   const place = result.place!;
   const label = confidenceLabel(result.confidence);
   const pct = Math.round(result.confidence * 100);
-  const mapsUrl = `https://www.openstreetmap.org/?mlat=${place.lat}&mlon=${place.lon}#map=17/${place.lat}/${place.lon}`;
   const more = result.productions_total - result.productions.length;
   const lang = usePathname()?.split("/")[1] || "en";
   const addLink = `/${lang}/add?${new URLSearchParams({ place: place.name, city: place.city })}`;
@@ -122,9 +122,7 @@ export function ResultView({ dict, result, preview, onReset }: {
         <section className="flex flex-col gap-3 lg:col-span-3">
           <SpotMap lat={place.lat} lon={place.lon} name={place.name} />
           <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-            <a href={mapsUrl} rel="noopener noreferrer" className="font-medium text-accent hover:text-accent-strong">
-              {dict.result.openMap} ↗
-            </a>
+            <Directions lat={place.lat} lon={place.lon} name={place.name} text={dict.directions} />
             <span className="text-xs text-muted">{fill(dict.result.modelVersion, { version: result.model_version })}</span>
           </div>
         </section>

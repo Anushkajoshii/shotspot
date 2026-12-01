@@ -22,7 +22,7 @@ describe("page addresses", () => {
 
   it("builds paths for every page type", () => {
     expect(placePath("en", 12, "Gateway of India")).toBe("/en/place/12-gateway-of-india");
-    expect(titlePath("hi", 5, "Squid Game")).toBe("/hi/title/5-squid-game");
+    expect(titlePath("en", 5, "Squid Game")).toBe("/en/title/5-squid-game");
     expect(starPath("en", 9, "हवा")).toBe("/en/star/9");
     expect(cityPath("en", "Los Angeles")).toBe("/en/explore/los-angeles");
   });
@@ -78,9 +78,7 @@ describe("roles", () => {
   it("translates each role of someone with several", async () => {
     const { roleLabel } = await import("@/components/ExploreParts");
     const en = (await import("@/i18n/dictionaries/en.json")).default;
-    const hi = (await import("@/i18n/dictionaries/hi.json")).default;
     expect(roleLabel("actor, director", en)).toBe("Actor, Director");
-    expect(roleLabel("actor, director", hi)).toBe("अभिनेता, निर्देशक");
     expect(roleLabel("producer", en)).toBe("producer");
   });
 });

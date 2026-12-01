@@ -144,11 +144,8 @@ def test_person_trail_hides_events_under_30_days_old(db):
 def test_feed_is_newest_first_within_the_window(db):
     rows = call(db, "select * from feed(14)")
     kinds = {(r["item_kind"], r["title"]) for r in rows}
-    assert ("place", "Gateway of India") in kinds
     assert ("shot", "Film A") in kinds
-    assert ("place", "Hawa Mahal") not in kinds  # added 40 days ago
-    assert ("production", "Series B") not in kinds
-    assert all(r["title"] != "Secret C" or r["item_kind"] == "production" for r in rows)
+    assert all(r["title"] != "Secret C" for r in rows)  # pending shot never shows
     events = [r["subtitle"] for r in rows if r["item_kind"] == "event"]
     assert events == ["premiere at Marine Drive"]  # the 10-day-old concert stays hidden
     times = [r["added_at"] for r in rows]
@@ -158,8 +155,11 @@ def test_feed_is_newest_first_within_the_window(db):
 def test_feed_filters_by_kind_and_checks_it(db):
     import psycopg
 
-    rows = call(db, "select * from feed(14, 'place')")
-    assert rows and {r["item_kind"] for r in rows} == {"place"}
+    rows = call(db, "select * from feed(14, 'shot')")
+    assert rows and {r["item_kind"] for r in rows} == {"shot"}
+    # Titles without a place and places without a title have no map: left out.
+    assert call(db, "select * from feed(14, 'place')") == []
+    assert call(db, "select * from feed(14, 'production')") == []
     with pytest.raises(psycopg.errors.InvalidParameterValue):
         call(db, "select * from feed(14, 'users')")
 
@@ -168,36 +168,61 @@ def test_feed_shows_shots_first_when_added_together(db):
     # SEED adds everything in one transaction, so most rows share added_at.
     rows = call(db, "select * from feed(14)")
     assert rows[0]["item_kind"] == "shot"
-    order = ["shot", "event", "production", "place"]
+    order = ["shot", "event"]
     for city in ("Mumbai", "Jaipur"):
-        kinds = [r["item_kind"] for r in rows if (r["subtitle"] or "").endswith(city)]
+        kinds = [r["item_kind"] for r in rows if city in (r["subtitle"] or "")]
         assert kinds == sorted(kinds, key=order.index)
 
 
 def test_feed_lets_cities_take_turns(db):
     # Mumbai has two new shots and Jaipur one: Jaipur must not wait behind Mumbai.
     shots = [r["subtitle"] for r in call(db, "select * from feed(14, 'shot')")]
-    assert {shots[0].split(", ")[-1], shots[1].split(", ")[-1]} == {"Mumbai", "Jaipur"}
+    cities = [s.split(" · ")[0].split(", ")[-1] for s in shots]
+    assert set(cities[:2]) == {"Mumbai", "Jaipur"}
 
 
-def test_feed_city_level_shot_names_the_country(db):
+def test_feed_hides_a_city_level_row_when_the_title_has_spots(db):
     with db.transaction():
         db.execute("set local role postgres")
         db.execute("""
-            insert into places (name, city, country, geom, source)
-            values ('Seoul', 'Seoul', 'South Korea', 'SRID=4326;POINT(126.98 37.57)', 'test');
+            insert into places (name, city, country, geom, precision, source)
+            values ('Seoul', 'Seoul', 'South Korea',
+                    'SRID=4326;POINT(126.98 37.57)', 'city', 'test');
             insert into shots (production_id, place_id, source)
             select pr.id, p.id, 'test' from productions pr, places p
             where pr.title = 'Film A' and p.name = 'Seoul';
         """)
         db.execute("set local role anon")  # back to a visitor for the checks below
     rows = call(db, "select * from feed(14, 'shot')")
-    assert "Seoul, South Korea" in {r["subtitle"] for r in rows}
+    # Film A has exact spots, so the city-level Seoul row doesn't repeat it.
+    film_a = [r for r in rows if r["title"] == "Film A"]
+    assert len(film_a) == 1
+    assert film_a[0]["subtitle"].endswith(", Mumbai · 1 more place")
+
+
+def test_feed_shows_each_title_once_and_names_the_country_for_city_only(db):
+    with db.transaction():
+        db.execute("set local role postgres")
+        db.execute("""
+            insert into places (name, city, country, geom, precision, source)
+            values ('Seoul', 'Seoul', 'South Korea',
+                    'SRID=4326;POINT(126.98 37.57)', 'city', 'test');
+            insert into productions (title, type, year, source)
+            values ('Film D', 'film', 2024, 'test');
+            insert into shots (production_id, place_id, source)
+            select pr.id, p.id, 'test' from productions pr, places p
+            where pr.title = 'Film D' and p.name = 'Seoul';
+        """)
+        db.execute("set local role anon")
+    rows = call(db, "select * from feed(14, 'shot')")
+    titles = [r["title"] for r in rows]
+    assert len(titles) == len(set(titles))
+    assert [r["subtitle"] for r in rows if r["title"] == "Film D"] == ["Seoul, South Korea"]
 
 
 def test_feed_caps_the_window_at_90_days(db):
     rows = call(db, "select * from feed(100000)")
-    assert ("place", "Hawa Mahal") in {(r["item_kind"], r["title"]) for r in rows}
+    assert ("shot", "Series B") in {(r["item_kind"], r["title"]) for r in rows}
     assert len(rows) <= 200
 
 

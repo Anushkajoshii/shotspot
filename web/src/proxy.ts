@@ -1,10 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { isLocale, pickLocale } from "@/i18n/config";
+import { defaultLocale, isLocale } from "@/i18n/config";
 
 /**
  * Runs before every page:
- *  1. Sends visitors without a language in the URL to /en or /hi, based on
- *     their browser's language.
+ *  1. Sends visitors without /en in the URL to the English page. Old Hindi
+ *     links (/hi/...) go to the same page in English.
  *  2. Sets a strict Content-Security-Policy with a fresh random nonce, so the
  *     browser only runs scripts that came from ShotSpot itself.
  */
@@ -12,9 +12,14 @@ export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const first = pathname.split("/")[1] ?? "";
 
+  if (first === "hi") {
+    const url = request.nextUrl.clone();
+    url.pathname = `/${defaultLocale}${pathname.slice(3)}`;
+    return NextResponse.redirect(url, 308);
+  }
   if (!isLocale(first)) {
     const url = request.nextUrl.clone();
-    url.pathname = `/${pickLocale(request.headers.get("accept-language"))}${pathname === "/" ? "" : pathname}`;
+    url.pathname = `/${defaultLocale}${pathname === "/" ? "" : pathname}`;
     return NextResponse.redirect(url);
   }
 

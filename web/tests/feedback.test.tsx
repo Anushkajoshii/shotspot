@@ -3,7 +3,6 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { FeedbackButtons } from "@/components/FeedbackButtons";
 import { sendFeedback } from "@/lib/api";
 import en from "@/i18n/dictionaries/en.json";
-import hi from "@/i18n/dictionaries/hi.json";
 
 const ID = "3f2b8c1e-0000-4000-8000-000000000001";
 
@@ -25,12 +24,12 @@ describe("feedback buttons", () => {
     expect(JSON.parse(init.body)).toEqual({ upload_id: ID, correct: true });
   });
 
-  it("a thumbs down is sent as correct: false, in Hindi too", async () => {
+  it("a thumbs down is sent as correct: false", async () => {
     const fetch = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
     vi.stubGlobal("fetch", fetch);
-    render(<FeedbackButtons uploadId={ID} text={hi.feedback} />);
-    fireEvent.click(screen.getByRole("button", { name: new RegExp(hi.feedback.no) }));
-    expect(await screen.findByText(hi.feedback.thanks)).toBeTruthy();
+    render(<FeedbackButtons uploadId={ID} text={en.feedback} />);
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(en.feedback.no) }));
+    expect(await screen.findByText(en.feedback.thanks)).toBeTruthy();
     expect(JSON.parse(fetch.mock.calls[0][1].body).correct).toBe(false);
   });
 

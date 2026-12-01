@@ -1,27 +1,30 @@
 import { describe, expect, it } from "vitest";
-import { pickLocale } from "@/i18n/config";
-import en from "@/i18n/dictionaries/en.json";
-import hi from "@/i18n/dictionaries/hi.json";
+import { NextRequest } from "next/server";
+import { isLocale } from "@/i18n/config";
+import { proxy } from "@/proxy";
 
-function keys(obj: object, prefix = ""): string[] {
-  return Object.entries(obj).flatMap(([k, v]) =>
-    v && typeof v === "object" && !Array.isArray(v) ? keys(v, `${prefix}${k}.`) : [`${prefix}${k}`],
-  );
-}
+const go = (path: string) => proxy(new NextRequest(`https://shotspot.test${path}`));
 
-describe("languages", () => {
-  it("picks Hindi for Hindi browsers and English otherwise", () => {
-    expect(pickLocale("hi-IN,hi;q=0.9,en;q=0.8")).toBe("hi");
-    expect(pickLocale("en-GB,en;q=0.9")).toBe("en");
-    expect(pickLocale("fr-FR,fr;q=0.9")).toBe("en");
-    expect(pickLocale("fr;q=0.9,hi;q=0.5")).toBe("hi");
-    expect(pickLocale(null)).toBe("en");
-    expect(pickLocale("hi;q=0")).toBe("en");
+describe("language", () => {
+  it("is English only", () => {
+    expect(isLocale("en")).toBe(true);
+    expect(isLocale("hi")).toBe(false);
   });
 
-  it("has every English text in Hindi too", () => {
-    expect(keys(hi).sort()).toEqual(keys(en).sort());
-    expect(hi.notKnown.tips).toHaveLength(en.notKnown.tips.length);
-    expect(hi.privacy.points).toHaveLength(en.privacy.points.length);
+  it("old Hindi links open the same page in English", () => {
+    const res = go("/hi/place/3-hawa-mahal?x=1");
+    expect(res.status).toBe(308);
+    expect(res.headers.get("location")).toBe("https://shotspot.test/en/place/3-hawa-mahal?x=1");
+    expect(go("/hi").headers.get("location")).toBe("https://shotspot.test/en");
+  });
+
+  it("pages without a language go to English", () => {
+    expect(go("/").headers.get("location")).toBe("https://shotspot.test/en");
+    expect(go("/explore").headers.get("location")).toBe("https://shotspot.test/en/explore");
+  });
+
+  it("English pages get a fresh CSP nonce", () => {
+    const csp = go("/en").headers.get("content-security-policy") ?? "";
+    expect(csp).toMatch(/script-src 'self' 'nonce-[A-Za-z0-9+/=]+'/);
   });
 });

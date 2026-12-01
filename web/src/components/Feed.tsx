@@ -32,12 +32,12 @@ export function Feed({ items, text, lang }: { items: FeedItem[] | null; text: Fe
   const visible = useMemo(() => (items ?? []).filter((i) => matches(i, filter)), [items, filter]);
   const date = useMemo(
     () =>
-      new Intl.DateTimeFormat(lang === "hi" ? "hi-IN" : "en-IN", {
+      new Intl.DateTimeFormat("en-IN", {
         day: "numeric",
         month: "short",
         timeZone: "Asia/Kolkata", // same answer on the server and in every browser
       }),
-    [lang],
+    [],
   );
 
   return (
