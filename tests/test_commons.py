@@ -1,4 +1,10 @@
-from data_pipeline.commons import clean_html, licence_allowed, parse_pages, strip_tracking
+from data_pipeline.commons import (
+    clean_author,
+    clean_html,
+    licence_allowed,
+    parse_pages,
+    strip_tracking,
+)
 
 
 def page(pid, licence, mime="image/jpeg", w=2000, h=1500, artist="<a href='x'>Jane</a>"):
@@ -51,3 +57,20 @@ def test_parse_pages_filters_and_records_credit():
 def test_tracking_params_are_removed():
     url = "https://upload.wikimedia.org/a.jpg?utm_source=commons&utm_campaign=x&width=5"
     assert strip_tracking(url) == "https://upload.wikimedia.org/a.jpg?width=5"
+
+
+def test_clean_author_never_repeats_an_email():
+    assert clean_author("KenWalker kgw@lunar.ca") == "KenWalker"
+    assert clean_author("Gary B. Edstrom <gedstrom@pacbell.net>") == "Gary B. Edstrom"
+    assert "@" not in clean_author("Frederick Noronha fredericknoronha1@gmail.com from Goa, India")
+
+
+def test_clean_author_tidies_commons_wording():
+    assert clean_author("Ranga27 ( talk )") == "Ranga27"
+    assumed = "No machine-readable author provided. Aam422~commonswiki assumed"
+    assert clean_author(f"{assumed} (based on copyright claims).") == "Aam422"
+    long = clean_author("This image was produced by me, David Castor. " + "word " * 60)
+    assert (
+        len(long) <= 121 and long.endswith("…") and long.startswith("This image was produced by me")
+    )
+    assert clean_author("Jane Doe") == "Jane Doe"

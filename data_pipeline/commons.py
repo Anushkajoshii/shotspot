@@ -58,6 +58,31 @@ def clean_html(text: str) -> str:
     return " ".join(html.unescape(TAG_RE.sub(" ", text)).split())
 
 
+EMAIL_RE = re.compile(r"<?\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b>?")
+ASSUMED_RE = re.compile(
+    r"^No machine-readable author provided\. (.+?) assumed \(based on copyright claims\)\.?$"
+)
+MAX_CREDIT = 120
+
+
+def clean_author(text: str) -> str:
+    """A short, tidy photo credit that never repeats anyone's email address.
+
+    Commons "Artist" fields are free text. Some include the photographer's
+    email, talk-page links or a paragraph of licence wording. The full credit
+    stays one click away on the Commons file page we link to.
+    """
+    s = EMAIL_RE.sub(" ", text)
+    s = s.replace("( talk )", " ").replace("~commonswiki", "")
+    s = " ".join(s.split())
+    if m := ASSUMED_RE.match(s):
+        s = m.group(1)
+    s = s.strip(" ,;:-")
+    if len(s) > MAX_CREDIT:
+        s = s[:MAX_CREDIT].rsplit(" ", 1)[0].rstrip(" ,;:-(") + "…"
+    return s
+
+
 def strip_tracking(url: str) -> str:
     """Drop utm_* tracking parameters that Commons adds to file URLs."""
     parts = urlsplit(url)
@@ -81,7 +106,7 @@ def parse_pages(pages: Iterable[dict], place_key: str) -> list[Photo]:
         licence = _meta(ext, "LicenseShortName")
         if not licence_allowed(licence):
             continue
-        author = clean_html(_meta(ext, "Artist")) or "Unknown author"
+        author = clean_author(clean_html(_meta(ext, "Artist"))) or "Unknown author"
         photos.append(
             Photo(
                 place_key=place_key,
