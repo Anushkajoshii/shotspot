@@ -6,6 +6,8 @@
    id). A film only matches a TMDB movie and a series only a TMDB TV show,
    so the wrong kind of title can never be linked.
 2. POSTERS: stores a link to TMDB's image server (never a copy, ADR-011).
+   TRAILERS: the official YouTube trailer's id, played only through
+   YouTube's own embed (ADR-011).
 3. CAST: the top-billed actors and the directors of each matched title.
 4. NEW RELEASES: films now in cinemas in India and Korea, which become
    "New title" items in the feed (the weekly run looks for their filming
@@ -24,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import re
 import sys
 from collections.abc import Iterable, Sequence
 from datetime import date, timedelta
@@ -60,6 +63,36 @@ def pick(found: dict, kind: str) -> dict | None:
     """The first result of the right kind from a /find answer."""
     results = found.get(f"{kind}_results") or []
     return results[0] if results else None
+
+
+YOUTUBE_ID = re.compile(r"^[A-Za-z0-9_-]{11}$")
+VIDEO_PREFERENCE = ("Trailer", "Teaser", "Clip")
+
+
+def pick_trailer(answer: dict) -> str | None:
+    """The best official YouTube video from a /videos answer: a trailer, else a
+    teaser, else a clip. Only official uploads, only real YouTube ids."""
+    best = None
+    for v in answer.get("results") or []:
+        key = v.get("key")
+        if (
+            v.get("site") != "YouTube"
+            or not v.get("official")
+            or not isinstance(key, str)
+            or not YOUTUBE_ID.match(key)
+        ):
+            continue
+        rank = VIDEO_PREFERENCE.index(v["type"]) if v.get("type") in VIDEO_PREFERENCE else None
+        if rank is None:
+            continue
+        if best is None or rank < best[0]:
+            best = (rank, key)
+    return best[1] if best else None
+
+
+def fetch_trailer(client: PoliteClient, prod_type: str, tmdb_id: int) -> str | None:
+    kind = "movie" if prod_type == "film" else "tv"
+    return pick_trailer(client.get_json(f"{API}/{kind}/{tmdb_id}/videos"))
 
 
 def find(client: PoliteClient, prod: Production) -> TmdbMatch | None:
@@ -164,6 +197,7 @@ def run(client: PoliteClient, productions: Iterable[Production]) -> dict[str, in
     for i, prod in enumerate(prods, 1):
         m = find(client, prod)
         if m:
+            m = m.model_copy(update={"youtube_id": fetch_trailer(client, prod.type, m.tmdb_id)})
             matches.append(m)
             ps, cs = fetch_credits(client, prod.type, m.tmdb_id)
             people.update({p.tmdb_id: p for p in ps})
@@ -172,6 +206,10 @@ def run(client: PoliteClient, productions: Iterable[Production]) -> dict[str, in
             log.info("  %d / %d titles checked, %d found", i, len(prods), len(matches))
 
     releases = new_releases(client)
+    releases = [
+        r.model_copy(update={"youtube_id": fetch_trailer(client, "film", r.tmdb_id)})  # type: ignore[arg-type]
+        for r in releases
+    ]
     for r in releases:
         ps, cs = fetch_credits(client, "film", r.tmdb_id)  # type: ignore[arg-type]
         people.update({p.tmdb_id: p for p in ps})

@@ -5,6 +5,7 @@ import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
 import { ExploreFrame, fill } from "@/components/ExploreParts";
 import { TrailMapLazy } from "@/components/TrailMapLazy";
+import { FollowButton } from "@/components/MineButtons";
 import { placePath, slugify, type CitySummary } from "@/lib/explore";
 import { pageMeta } from "@/lib/meta";
 import { getCities, getCityPlaces } from "@/lib/supabase";
@@ -42,6 +43,9 @@ export default async function City({ params }: PageProps<"/[lang]/explore/[city]
           {fill(e.cityTitle, { city: found.city })}
         </h1>
         <p className="mt-2 text-muted">{fill(e.citySubtitle, { places: found.places, shots: found.shots })}</p>
+        <div className="mt-4">
+          <FollowButton target={{ city: found.city }} text={dict.mine} lang={lang} />
+        </div>
       </section>
       {sorted.length === 0 ? (
         <p className="rounded-xl border border-line p-5 text-sm text-muted">{e.noPlaces}</p>
