@@ -141,7 +141,8 @@ function Figure({ src, caption, credit }: { src: string; caption: string; credit
   return (
     <figure className="overflow-hidden rounded-2xl border border-line bg-surface-2">
       {/* eslint-disable-next-line @next/next/no-img-element -- local blob or credited Commons thumbnail */}
-      <img src={src} alt={caption} className="aspect-[4/3] w-full object-cover" loading="lazy" referrerPolicy="no-referrer" />
+      <img src={src} alt={caption} className="aspect-[4/3] w-full object-cover" loading="lazy" referrerPolicy="no-referrer"
+           crossOrigin={src.startsWith("https:") ? "anonymous" : undefined} />
       <figcaption className="px-3 py-2 text-xs text-muted">
         <span className="font-medium text-text">{caption}</span>
         {credit && <span className="block truncate">{credit}</span>}

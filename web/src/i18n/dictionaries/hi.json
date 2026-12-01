@@ -164,7 +164,8 @@
     "placeMeta": "{name}, {city} में शूट हुई फ़िल्में, सीरीज़ और म्यूज़िक वीडियो।",
     "titleMeta": "{title} की हर शूटिंग जगह।",
     "starMeta": "{name} की फ़िल्मों और सीरीज़ की शूटिंग जगहें।",
-    "watchOn": "IMDb"
+    "watchOn": "IMDb",
+    "showMap": "नक्शा दिखाएँ"
   },
   "ask": {
     "title": "ShotSpot से पूछें",

@@ -47,7 +47,11 @@ export function TrailMap({ points, label }: { points: MapPoint[]; label: string 
         const pin = document.createElement("button");
         pin.type = "button";
         pin.setAttribute("aria-label", p.name);
-        pin.className = "h-4 w-4 rounded-full border-2 border-white bg-[var(--accent)] shadow-md";
+        // 24 px to tap (accessibility guideline), with the usual 16 px dot inside.
+        pin.className = "flex h-6 w-6 items-center justify-center rounded-full";
+        const dot = document.createElement("span");
+        dot.className = "h-4 w-4 rounded-full border-2 border-white bg-[var(--accent)] shadow-md";
+        pin.append(dot);
         // Built from text nodes, never HTML strings, so a name can't inject markup.
         const box = document.createElement("div");
         box.className = "text-sm text-black";

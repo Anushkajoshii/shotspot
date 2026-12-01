@@ -71,6 +71,8 @@ export default async function Title({ params }: PageProps<"/[lang]/title/[slug]"
           {prod.youtube_id && <PlayTheScene youtubeId={prod.youtube_id} title={prod.title} text={dict.scene} />}
           {points.length > 0 && (
             <TrailMapLazy
+              load="tap"
+              showLabel={e.showMap}
               label={fill(e.mapOf, { name: prod.title })}
               points={points.map((p) => ({ ...p, href: placePath(lang, p.id, p.name) }))}
             />

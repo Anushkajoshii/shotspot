@@ -39,7 +39,8 @@ export function PlayTheScene({ youtubeId, title, text }: { youtubeId: string; ti
             <img
               src={`https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg`}
               alt=""
-              loading="lazy"
+              width={480}
+              height={360}
               referrerPolicy="no-referrer"
               className="h-full w-full object-cover opacity-90 group-hover:opacity-100"
             />

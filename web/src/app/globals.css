@@ -9,10 +9,11 @@
   --text: #1b1815;
   --muted: #6a625a;
   --border: rgb(27 24 21 / 0.1);
-  --accent: #b86e00;
-  --accent-strong: #8f5400;
+  /* #9a5800: 5.6:1 with white text and on the page (WCAG AA needs 4.5:1). */
+  --accent: #9a5800;
+  --accent-strong: #7a4500;
   --accent-ink: #ffffff;
-  --accent-soft: rgb(184 110 0 / 0.12);
+  --accent-soft: rgb(154 88 0 / 0.12);
   --teal: #0f766e;
   --danger: #b42318;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px rgb(0 0 0 / 0.06);

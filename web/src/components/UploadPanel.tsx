@@ -101,9 +101,9 @@ export function UploadPanel({ dict, busy, step, preview, useLocation, onUseLocat
           </label>
         </div>
       )}
-      <input ref={fileInput} type="file" accept={ACCEPT} className="sr-only" tabIndex={-1}
+      <input ref={fileInput} type="file" accept={ACCEPT} className="sr-only" tabIndex={-1} aria-label={dict.upload.browse}
              onChange={(e) => { pick(e.target.files); e.target.value = ""; }} />
-      <input ref={cameraInput} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1}
+      <input ref={cameraInput} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} aria-label={dict.upload.camera}
              onChange={(e) => { pick(e.target.files); e.target.value = ""; }} />
     </section>
   );

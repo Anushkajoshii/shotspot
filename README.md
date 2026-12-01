@@ -177,6 +177,8 @@ The endpoints are described in [docs/api.md](docs/api.md), and releases in [docs
 
 To create the database, make a free Supabase project, put its connection string in `.env` as `SUPABASE_DB_URL`, and run `make db-migrate`. Run `make help` for every command. The free accounts you need are listed in [docs/setup.md](docs/setup.md).
 
+Before a release, friends test it on real phones with the kit in [docs/testing-with-friends.md](docs/testing-with-friends.md) (English and Hindi), which also records the Lighthouse scores.
+
 ## Project structure
 
 ```

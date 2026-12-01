@@ -47,7 +47,16 @@ export default async function Place({ params }: PageProps<"/[lang]/place/[slug]"
           {photoUrl && place.photo && (
             <figure className="overflow-hidden rounded-3xl border border-line bg-surface-2">
               {/* eslint-disable-next-line @next/next/no-img-element -- credited Wikimedia Commons photo */}
-              <img src={photoUrl} alt={place.name} className="aspect-[16/10] w-full object-cover" referrerPolicy="no-referrer" />
+              <img
+                src={photoUrl}
+                alt={place.name}
+                width={960}
+                height={600}
+                fetchPriority="high"
+                crossOrigin="anonymous"
+                referrerPolicy="no-referrer"
+                className="aspect-[16/10] w-full object-cover"
+              />
               <figcaption className="px-4 py-2 text-xs text-muted">
                 {safeUrl(place.photo.source_url) ? (
                   <a href={safeUrl(place.photo.source_url)!} rel="noopener noreferrer" className="underline decoration-line underline-offset-2 hover:text-text">
@@ -63,7 +72,12 @@ export default async function Place({ params }: PageProps<"/[lang]/place/[slug]"
               </figcaption>
             </figure>
           )}
-          <TrailMapLazy label={fill(e.mapOf, { name: place.name })} points={[{ id: place.id, name: place.name, lat: place.lat, lon: place.lon }]} />
+          <TrailMapLazy
+            load="tap"
+            showLabel={e.showMap}
+            label={fill(e.mapOf, { name: place.name })}
+            points={[{ id: place.id, name: place.name, lat: place.lat, lon: place.lon }]}
+          />
           <div className="flex flex-wrap gap-4 text-sm">
             <a href={osm} rel="noopener noreferrer" className="font-medium text-accent hover:text-accent-strong">{e.openMap} ↗</a>
             {safeUrl(place.source_url) && (
