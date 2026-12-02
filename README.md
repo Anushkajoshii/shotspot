@@ -6,7 +6,7 @@
 
 [![CI](https://github.com/Anushkajoshii/shotspot/actions/workflows/ci.yml/badge.svg)](https://github.com/Anushkajoshii/shotspot/actions/workflows/ci.yml)
 [![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)](https://www.python.org/)
-[![License: all rights reserved](https://img.shields.io/badge/license-all%20rights%20reserved-lightgrey.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-261230.svg)](https://github.com/astral-sh/ruff)
 ![Status](https://img.shields.io/badge/status-live-brightgreen)
 [![Live](https://img.shields.io/badge/try%20it-live-brightgreen)](https://shotspot-by-aj.vercel.app)
@@ -230,7 +230,7 @@ Full details in [docs/ROADMAP.md](docs/ROADMAP.md) and the [issues](https://gith
 
 ## Credits and licence
 
-© 2026 Anushka Joshi. All rights reserved. The code is public to read, not to reuse: see [LICENSE](LICENSE). Data keeps its own licences, listed in [DATA_CREDITS.md](DATA_CREDITS.md).
+MIT © 2026 Anushka Joshi. See [LICENSE](LICENSE). Data keeps its own licences, listed in [DATA_CREDITS.md](DATA_CREDITS.md).
 
 This product uses the TMDB API but is not endorsed or certified by TMDB.
 
