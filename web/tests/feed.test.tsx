@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { Feed } from "@/components/Feed";
-import { availableFilters, cleanFeed, diversify, mapUrl, type FeedItem } from "@/lib/feed";
+import { availableFilters, cleanFeed, diversify, mapUrl, sourceLink, type FeedItem } from "@/lib/feed";
 import en from "@/i18n/dictionaries/en.json";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
@@ -177,5 +177,24 @@ describe("directions", () => {
     expect(appleDirections(18.922, 72.8347, "Gateway of India")).toBe(
       "https://maps.apple.com/?daddr=18.922000,72.834700&q=Gateway%20of%20India",
     );
+  });
+});
+
+describe("source links", () => {
+  it("land on the place article's mention of the title", () => {
+    const fort = item({ title: "Sonar Kella", production_id: 9, source: "wikipedia",
+                        source_url: "https://en.wikipedia.org/wiki/Nahargarh_Fort" });
+    expect(sourceLink(fort)).toEqual({
+      href: "https://en.wikipedia.org/wiki/Nahargarh_Fort#:~:text=Sonar%20Kella",
+      label: "Wikipedia: Nahargarh Fort",
+    });
+  });
+
+  it("leave film articles and Wikidata as they are", () => {
+    const film = item({ source: "wikipedia+groq", source_url: "https://en.wikipedia.org/wiki/Dhobi_Ghat_(film)" });
+    expect(sourceLink(film)?.href).toBe("https://en.wikipedia.org/wiki/Dhobi_Ghat_(film)");
+    const wd = item({ source: "wikidata", source_url: "https://www.wikidata.org/wiki/Q1#P915" });
+    expect(sourceLink(wd)).toEqual({ href: "https://www.wikidata.org/wiki/Q1#P915", label: "wikidata.org" });
+    expect(sourceLink(item({ source_url: null }))).toBeNull();
   });
 });

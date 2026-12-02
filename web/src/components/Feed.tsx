@@ -2,7 +2,7 @@
 
 import { ListLink } from "@/components/ListLink";
 import { useMemo, useState } from "react";
-import { availableFilters, mapUrl, matches, type FeedItem, type Filter } from "@/lib/feed";
+import { availableFilters, mapUrl, matches, sourceLink, type FeedItem, type Filter } from "@/lib/feed";
 import { placePath, posterUrl, titlePath } from "@/lib/explore";
 import type { Locale } from "@/i18n/config";
 
@@ -106,6 +106,7 @@ export function Feed({ items, text, lang }: { items: FeedItem[] | null; text: Fe
 
 function FeedCard({ item, text, date, lang }: { item: FeedItem; text: FeedText; date: Intl.DateTimeFormat; lang: Locale }) {
   const map = mapUrl(item);
+  const source = sourceLink(item);
   const poster = posterUrl(item.poster_url, "w154");
   // Where the title and the place line lead.
   const titleHref =
@@ -177,8 +178,9 @@ function FeedCard({ item, text, date, lang }: { item: FeedItem; text: FeedText; 
               {text.map} ↗
             </a>
           )}
-          {item.source_url && (
-            <a href={item.source_url} target="_blank" rel="noopener noreferrer" className="hover:text-text">
+          {source && (
+            <a href={source.href} title={source.label} aria-label={`${text.source}: ${source.label}`}
+               target="_blank" rel="noopener noreferrer" className="hover:text-text">
               {text.source} ↗
             </a>
           )}

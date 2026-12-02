@@ -95,3 +95,28 @@ export function mapUrl(item: FeedItem): string | null {
   if (item.lat == null || item.lon == null) return null;
   return googleDirections(item.lat, item.lon);
 }
+
+/**
+ * Where "Source" leads, and what it says on hover. A spot read from a place's
+ * Wikipedia article (source "wikipedia") links to that article, which is the
+ * page that says the title was filmed there; the link jumps to and highlights
+ * the title's name in it (a text fragment), so it doesn't look like a link
+ * about the place alone.
+ */
+export function sourceLink(item: FeedItem): { href: string; label: string } | null {
+  if (!item.source_url) return null;
+  let url: URL;
+  try {
+    url = new URL(item.source_url);
+  } catch {
+    return null;
+  }
+  if (!url.hostname.endsWith(".wikipedia.org")) {
+    return { href: item.source_url, label: url.hostname.replace(/^www\./, "") };
+  }
+  const page = decodeURIComponent(url.pathname.replace(/^\/wiki\//, "")).replace(/_/g, " ");
+  if (item.source === "wikipedia" && item.production_id != null && !url.hash) {
+    url.hash = `:~:text=${encodeURIComponent(item.title)}`;
+  }
+  return { href: url.toString(), label: `Wikipedia: ${page}` };
+}
