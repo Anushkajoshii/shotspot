@@ -91,3 +91,19 @@ def test_progress_is_saved_and_finished_places_are_skipped(tmp_path, monkeypatch
     out = tmp_path / "out"
     assert len(out.joinpath("shots.jsonl").read_text().splitlines()) == 3
     assert len(out.joinpath("productions.jsonl").read_text().splitlines()) == 1
+
+
+def test_drops_clauses_where_filming_was_denied():
+    text = (
+        "The station was a filming location for ''[[Slumdog Millionaire]],'' and "
+        "''[[Ra.One]],''; and is represented in the 2013 film ''[[The Attacks of 26/11]]'', "
+        "though permission to film at the station was denied."
+    )
+    titles = [t for _, ts in filming_sentences(text) for t in ts]
+    assert titles == ["Slumdog Millionaire", "Ra.One"]
+
+
+def test_uses_the_all_languages_label_when_there_is_no_english_one():
+    ent = _ent("Q11424")
+    ent["labels"] = {"mul": {"value": "Slumdog Millionaire"}}
+    assert parse_entity("Q125076", ent).title == "Slumdog Millionaire"

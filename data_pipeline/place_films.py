@@ -57,7 +57,12 @@ FILMED = re.compile(
     r"\b(shot|filmed|filming|picturi[sz]ed|shooting location|location for|backdrop)\b", re.I
 )
 # "shot" also means gunfire; those sentences are about events, not films.
-VIOLENCE = re.compile(r"\b(shot (dead|and killed|at by|by)|gunshot|shot down|shootout)\b", re.I)
+# Gunfire ("shot dead"), and filming that didn't happen here.
+NOT_HERE = re.compile(
+    r"\b(shot (dead|and killed|at by|by)|gunshot|shot down|shootout|denied|refused|"
+    r"not (allowed|permitted)|instead|recreated|replica|set (was )?built)\b",
+    re.I,
+)
 # ''[[Title]]'', ''[[Title (film)|Title]],'' or [[Title (film)|''Title'']]
 ITALIC_LINK = re.compile(
     r"''\s*\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\][,.;:]?\s*''"
@@ -111,8 +116,10 @@ def filming_sentences(wikitext: str) -> list[tuple[str, list[str]]]:
         para = para.strip().lstrip("*#:; ")
         if not para or para.startswith(("==", "[[File:", "[[Image:", "|", "!")):
             continue
-        for sentence in split_sentences(para):
-            if not FILMED.search(sentence) or VIOLENCE.search(sentence):
+        for sentence in (c for s in split_sentences(para) for c in s.split(";")):
+            # Clause by clause: "filmed here for X; represented in Y, though
+            # permission to film was denied" keeps X and drops Y.
+            if not FILMED.search(sentence) or NOT_HERE.search(sentence):
                 continue
             titles = [(a or b).strip() for a, b in ITALIC_LINK.findall(sentence)]
             if titles:
@@ -157,7 +164,7 @@ def productions_for(client: PoliteClient, qids: Sequence[str]) -> dict[str, Prod
         answer = client.get_json(
             WIKIDATA_API,
             {"action": "wbgetentities", "ids": "|".join(chunk), "props": "labels|claims",
-             "languages": "en", "format": "json"},
+             "languages": "en|mul", "format": "json"},
         )  # fmt: skip
         for qid, ent in (answer.get("entities") or {}).items():
             production = parse_entity(qid, ent)
@@ -178,7 +185,9 @@ def _claim_values(ent: dict, prop: str) -> list:
 def parse_entity(qid: str, ent: dict) -> Production | None:
     classes = [v.get("id") for v in _claim_values(ent, "P31") if isinstance(v, dict)]
     kinds = [FILM_CLASSES[c] for c in classes if c in FILM_CLASSES]
-    title = ((ent.get("labels") or {}).get("en") or {}).get("value")
+    labels = ent.get("labels") or {}
+    # Many well-known titles now only have a "mul" (all languages) label.
+    title = (labels.get("en") or labels.get("mul") or {}).get("value")
     if not kinds or not title:
         return None
     years = [
