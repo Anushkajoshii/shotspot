@@ -17,7 +17,7 @@ Each place's split comes from a hash of its ID, so it's random but always the sa
 
 For val and test places, up to 4 photos per place (never more than half) become **queries**, and the rest go into the index as the **gallery**, so the right answer is always findable. The model has still never been trained on these places.
 
-**Test set v2:** 431 photos of 125 held-out places, plus 201 photos of places not in the database: **632 images** in total. v1 had one photo per place, 326 images.
+**Test set v3:** 424 photos of 133 held-out places, plus 248 photos of places not in the database: **672 images** across nine cities. v2 (before Delhi, Agra, Hyderabad, Udaipur and Jodhpur were added and Seoul was retired) had 632; v1 had one photo per place, 326 images. Because splits come from a stable hash, places that were in test before are still in test.
 
 ## 2. Close the sneaky leaks
 
@@ -41,7 +41,7 @@ For val and test places, up to 4 photos per place (never more than half) become 
 | **AUROC** | How well the confidence score separates known from unknown places (1.0 is perfect, 0.5 is a coin flip) |
 | **p50 / p95 latency** | Time to load, embed and search one photo on a CPU, like the free server |
 | **95% confidence interval** | The range the number could reasonably fall in by chance, given the test-set size (bootstrap: the test photos are resampled 2,000 times). If two models' intervals overlap a lot, their difference may not be real |
-| **Recall@1 by city** | The same metric for Mumbai, Jaipur, Goa, Los Angeles and Seoul separately, because ShotSpot is India-first |
+| **Recall@1 by city** | The same metric for each city separately, because ShotSpot is India-first |
 
 Results have three columns:
 
@@ -81,12 +81,12 @@ Results are saved to `evals/results/<model>.json` and `.md`, and logged to MLflo
 ## 6. Quality gates
 
 ### Smoke eval on every pull request (`evals/smoke.py`)
-- **60 photos** from held-out test places (labels in `evals/smoke/labels.csv`; the photos stay in the private bucket), shared across all five cities.
+- **60 photos** from held-out test places (labels in `evals/smoke/labels.csv`; the photos stay in the private bucket), shared across all nine cities (v2 of the set, picked from test set v3).
 - Scored with the **same code path as the API** (preprocessing, ONNX model, index, calibration), against the bundle named in `api/BUNDLE_VERSION`. So it catches broken code as well as worse models.
 - The live index contains every photo, so each smoke photo is searched with **itself left out** ("leave-one-out"). The place's other photos remain, so it behaves like a new photo of a known place.
 - **CI fails if Recall@5 drops more than 3 points** below `evals/smoke/baseline.json`. A PR that changes the model on purpose runs `make smoke-baseline` and commits the new baseline, so the change is visible in review.
-- Smoke numbers run higher than the headline test numbers (Recall@5 70% against 50%), because leave-one-out still sees the place's other test photos. They're only compared with each other, never reported as the headline.
-- Checked: the live model passes (70.0%), the int8 model passes (70.0%), and the older off-the-shelf model is **blocked** (53.3%).
+- Smoke numbers run higher than the headline test numbers (Recall@5 73% against 55%), because leave-one-out still sees the place's other test photos. They're only compared with each other, never reported as the headline.
+- Checked: the live model sets the baseline (73.3%). The previous model scores 35.0% on this set, because its index doesn't have the new cities' places; that's why a new smoke set comes with each change of coverage.
 - CI reads the bundle with a **read-only** Google identity in its own pool, so it can never deploy. Pull requests from forks get no identity and skip the check.
 
 ### Full eval before promotion (`make promote`, `ml/registry.py`)
@@ -95,7 +95,7 @@ Promoting a bundle to production requires its full test-set results:
 - right answers within 3 points of the calibration promise;
 - and the smoke gate.
 
-Only then is it registered in the **MLflow model registry on DagsHub** (`shotspot-recognition`, with the `production` alias), and `api/BUNDLE_VERSION` is set for a PR. Checked: the off-the-shelf model is refused (Recall@5 43.9% against a floor of 46.9%), and the live model is registered as v1.
+Only then is it registered in the **MLflow model registry on DagsHub** (`shotspot-recognition`, with the `production` alias), and `api/BUNDLE_VERSION` is set for a PR. Checked: the off-the-shelf model is refused (Recall@5 43.9% against a floor of 46.9%), the previous model is registered as v1, and the live model as v2.
 
 ## 7. Live numbers and failed queries
 
