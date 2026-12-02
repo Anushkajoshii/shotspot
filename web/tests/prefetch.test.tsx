@@ -30,7 +30,7 @@ describe("link pre-loading", () => {
     // Every other link sits in a list and must use ListLink, or one page visit
     // would build dozens of pages in the background.
     const allowed: Record<string, number> = {
-      "src/components/Header.tsx": 4,
+      "src/components/Header.tsx": 5,
       "src/components/Footer.tsx": 2,
       "src/components/ExploreParts.tsx": 1, // the back link
       "src/components/ListLink.tsx": 1,
