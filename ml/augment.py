@@ -82,7 +82,7 @@ def person_in_front(img: Image.Image, rng: np.random.Generator) -> Image.Image:
     cx = w * rng.uniform(0.25, 0.75)  # off-centre as often as centred
     bw = w * rng.uniform(0.22, 0.5)  # body width
     top = h * rng.uniform(0.3, 0.6)  # where the head starts
-    head = bw * 0.45
+    head = min(bw * 0.45, h * 0.25)  # panoramas: keep the figure inside the frame
     skin = tuple(int(c) for c in rng.uniform([90, 60, 40], [230, 190, 160]))
     cloth = tuple(int(c) for c in rng.integers(0, 256, 3))
     d.ellipse((cx - head / 2, top, cx + head / 2, top + head * 1.25), fill=skin)

@@ -1,15 +1,18 @@
 {
-  "bundle": "dinov2-small-ft-film-20261129-cal-all",
+  "bundle": "dinov2-small-ft-people-20261201-all",
   "n": 60,
-  "recall@1": 0.48333333333333334,
-  "recall@5": 0.7,
-  "answered": 0.4,
-  "right_answers": 0.9583333333333334,
+  "recall@1": 0.55,
+  "recall@5": 0.7333333333333333,
+  "answered": 0.4166666666666667,
+  "right_answers": 0.84,
   "recall@1_by_city": {
-    "Goa": 0.1,
-    "Jaipur": 0.8333333333333334,
-    "Los Angeles": 0.38461538461538464,
-    "Mumbai": 0.6153846153846154,
-    "Seoul": 0.4166666666666667
+    "Agra": 0.0,
+    "Delhi": 0.5555555555555556,
+    "Goa": 0.4444444444444444,
+    "Hyderabad": 0.4444444444444444,
+    "Jaipur": 0.8888888888888888,
+    "Jodhpur": 0.5,
+    "Los Angeles": 0.5,
+    "Mumbai": 0.75
   }
 }

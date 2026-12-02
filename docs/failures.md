@@ -3,12 +3,12 @@
 Where the model goes wrong, with real photos from the place-held-out test
 set. Knowing *how* a model fails tells you more than its Recall@1.
 
-- **Model:** `dinov2-small-ft-film` with the calibrated "not a known spot"
+- **Model:** `dinov2-small-ft-people` with the calibrated "not a known spot"
   threshold, the version live on the site.
-- **Test set:** 632 photos: 431 of 125 places the model never saw in
-  training, plus 201 of places that aren't in the database at all.
+- **Test set:** 672 photos: 424 of 133 places the model never saw in
+  training, plus 248 of places that aren't in the database at all.
 - **Made by:** `uv run python -m evals.failures`, which writes every case to
-  [evals/results/dinov2-small-ft-film-failures.json](../evals/results/dinov2-small-ft-film-failures.json).
+  [evals/results/dinov2-small-ft-people-failures.json](../evals/results/dinov2-small-ft-people-failures.json).
 
 Photos are shown straight from Wikimedia Commons with their credit, never
 copied into this repository ([ADR-011](adr/0011-link-dont-copy.md)).
@@ -17,140 +17,149 @@ copied into this repository ([ADR-011](adr/0011-link-dont-copy.md)).
 
 | What happened | Photos | What the visitor sees |
 |---|---|---|
-| Answered with the wrong place | 12 | A wrong spot (the worst case) |
-| A place not in the database, answered anyway | 11 | A wrong spot |
-| Right place not in the top 5, and it held back | 205 | "Not a known spot" (honest, but not helpful) |
+| Answered with the wrong place | 7 | A wrong spot (the worst case) |
+| A place not in the database, answered anyway | 15 | A wrong spot |
+| Right place not in the top 5, and it held back | 185 | "Not a known spot" (honest, but not helpful) |
 
-ShotSpot gave 116 answers on test and 23 were wrong, so **80% of its answers
-are right**, the target it was calibrated for.
+ShotSpot gave 131 answers on test and 22 were wrong, so **83% of its answers
+are right**, above the 80% it was calibrated for.
 
-- **22 of the 23 wrong answers were in the right city**, and 16 were within
-  10 km of the true spot.
-- **11 of the 23 were one Seoul metro station mistaken for another.** Seoul
-  has 203 of the 431 test photos, and its stations are built to a shared
-  design.
-- Of the 205 held-back photos, 110 are in Seoul (92 of them metro stations)
-  and 69 in Los Angeles. Jaipur had just one.
+- **16 of the 19 wrong answers listed in the report were in the right
+  city**, and 14 were within 10 km of the true spot.
+- **Most wrong answers are near misses:** a place inside or beside the right
+  one, or a building of the same style a few streets away.
 
-## 1. Places built to one design
+## 1. Places inside places
 
-The model learns what a place *looks like*. When places are built from the
-same plan, there's nothing visual to tell them apart.
+The model is right about what it sees. The labels disagree.
 
-#### Donong Station → Yongsan Station (96% sure, 19 km apart)
+#### Man Sagar Lake → Jal Mahal (71% sure, 0.3 km apart)
 
 | Your photo | What it matched |
 |---|---|
-| <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Donong_Station_20221228_004.jpg?width=300" width="300" alt=""><br><sub><a href="https://commons.wikimedia.org/wiki/File:Donong_Station_20221228_004.jpg">Mobius6</a>, CC BY-SA 4.0</sub> | <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Yongsan_Station_20230408_002.jpg?width=300" width="300" alt=""><br><sub><a href="https://commons.wikimedia.org/wiki/File:Yongsan_Station_20230408_002.jpg">Mobius6</a>, CC BY-SA 4.0</sub> |
+| <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Jal_Mahal_004.jpg?width=300" width="300" alt=""><br><sub><a href="https://commons.wikimedia.org/wiki/File:Jal_Mahal_004.jpg">Anupamg</a>, CC BY-SA 4.0</sub> | <img src="https://commons.wikimedia.org/wiki/Special:FilePath/JAIPUR_%287%29.jpg?width=300" width="300" alt=""><br><sub><a href="https://commons.wikimedia.org/wiki/File:JAIPUR_%287%29.jpg">Ajaydubedi</a>, CC BY-SA 3.0</sub> |
 
-Same sign family, same colours, same layout; only the station name differs.
-The model can't read, so it's confident and wrong. **Fix to try:** read the
-text in the photo (OCR) and use it as one more signal.
+Jal Mahal stands in the middle of Man Sagar Lake, and this photo is filed
+under the lake. Any photo of one shows the other.
 
-#### Saejeol Station → Jeungsan Station (81% sure, 0.9 km apart)
-
-| Your photo | What it matched |
-|---|---|
-| <img src="https://commons.wikimedia.org/wiki/Special:FilePath/%EC%83%88%EC%A0%88%EC%97%AD_%EB%B4%89%ED%99%94%EC%82%B0%ED%96%89_%EC%8A%B9%EA%B0%95%EC%9E%A5-2.jpg?width=300" width="300" alt=""><br><sub><a href="https://commons.wikimedia.org/wiki/File:%EC%83%88%EC%A0%88%EC%97%AD_%EB%B4%89%ED%99%94%EC%82%B0%ED%96%89_%EC%8A%B9%EA%B0%95%EC%9E%A5-2.jpg">이경준</a>, CC BY-SA 3.0</sub> | <img src="https://commons.wikimedia.org/wiki/Special:FilePath/%EC%A6%9D%EC%82%B0%EC%97%AD_%EC%8A%B9%EA%B0%95%EC%9E%A5_%28old%29.jpg?width=300" width="300" alt=""><br><sub><a href="https://commons.wikimedia.org/wiki/File:%EC%A6%9D%EC%82%B0%EC%97%AD_%EC%8A%B9%EA%B0%95%EC%9E%A5_%28old%29.jpg">이경준</a>, CC BY-SA 3.0</sub> |
-
-Neighbouring stations on the same line, with the same tiles, pillars and
-screen doors. Even a person would struggle. **Fix to try:** with GPS,
-ShotSpot already limits the search to about 2 km
-([ADR-005](adr/0005-gps-narrows-vision-decides.md)), which removes most mix-ups
-like this. Without GPS, two stations this alike should be shown as "one of
-these".
-
-#### Mumbai Central → Bandra Terminus (81% sure, 10 km apart)
+#### Mehtab Bagh → Taj Mahal (77% sure, 0.5 km apart)
 
 | Your photo | What it matched |
 |---|---|
-| <img src="https://commons.wikimedia.org/wiki/Special:FilePath/12921_Flying_Ranee_at_Mumbai_Central.jpg?width=300" width="300" alt=""><br><sub><a href="https://commons.wikimedia.org/wiki/File:12921_Flying_Ranee_at_Mumbai_Central.jpg">Superfast1111</a>, CC BY-SA 4.0</sub> | <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Bandra_Terminus_Delhi_Sarai_Rohilla_Express_at_Borivali.jpg?width=300" width="300" alt=""><br><sub><a href="https://commons.wikimedia.org/wiki/File:Bandra_Terminus_Delhi_Sarai_Rohilla_Express_at_Borivali.jpg">Superfast1111</a>, CC BY-SA 3.0</sub> |
+| <img src="https://commons.wikimedia.org/wiki/Special:FilePath/A_chattri_on_the_Yamuna_Bank.JPG?width=300" width="300" alt=""><br><sub><a href="https://commons.wikimedia.org/wiki/File:A_chattri_on_the_Yamuna_Bank.JPG">Arpita Roy08</a>, CC BY-SA 3.0</sub> | <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Mehtab_Bagh_on_the_river_bank_opposite_the_Taj_Mahal%2C_2011-12-28.JPG?width=300" width="300" alt=""><br><sub><a href="https://commons.wikimedia.org/wiki/File:Mehtab_Bagh_on_the_river_bank_opposite_the_Taj_Mahal%2C_2011-12-28.JPG">Andrew Gray</a>, CC BY-SA 3.0</sub> |
 
-Mumbai Central isn't in the database, and the photo shows the train, not the
-station. Indian Railways coaches look the same at every station. **Fix to
-try:** leave out reference photos that are mostly a vehicle.
+Mehtab Bagh is the garden across the river from the Taj Mahal; you go there
+to photograph the Taj. **Fix to try:** link places that contain or face each
+other, so either answer counts as right.
 
-#### Warner Bros. Studios → Paramount Pictures Studios (83% sure, 7 km apart)
+#### Akbari Mahal → Jahangiri Mahal (93% sure, 0.3 km apart)
 
 | Your photo | What it matched |
 |---|---|
-| <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Vattentornet_vid_Warner_Bros.jpg?width=300" width="300" alt=""><br><sub><a href="https://commons.wikimedia.org/wiki/File:Vattentornet_vid_Warner_Bros.jpg">David Castor</a>, CC0</sub> | <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Paramount_Filmstudios_Hollywood_%28125512435%29.jpeg?width=300" width="300" alt=""><br><sub><a href="https://commons.wikimedia.org/wiki/File:Paramount_Filmstudios_Hollywood_%28125512435%29.jpeg">Dronepicr</a>, CC BY 3.0</sub> |
+| <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Akbari_Mahal.jpg?width=300" width="300" alt=""><br><sub><a href="https://commons.wikimedia.org/wiki/File:Akbari_Mahal.jpg">Saumya Pareek</a>, CC BY-SA 4.0</sub> | <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Agra_Fort_05_%28Friar%27s_Balsam_Flickr%29.jpg?width=300" width="300" alt=""><br><sub><a href="https://commons.wikimedia.org/wiki/File:Agra_Fort_05_%28Friar%27s_Balsam_Flickr%29.jpg">Christopher John SSF from Stroud, NSW, Australia</a>, CC BY 2.0</sub> |
 
-A real lookalike: both studio lots have a water tower beside low brick
-buildings.
+Both palaces are inside Agra Fort, 300 m apart, in the same red sandstone.
 
 ## 2. Photos that aren't really of the place
 
-Commons categories sometimes hold photos *about* a place that don't show
-it. The model then learns the wrong thing.
+Some Commons photos are filed under a place but show something else: a
+person, an animal, a sign. They teach the model the wrong thing and make
+some test answers impossible.
 
-#### Hollywood Burbank Airport → Long Beach Airport (83% sure, 47 km apart)
-
-| Your photo | What it matched |
-|---|---|
-| <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Ford_B1782_NLGRF_photo_contact_sheet_%281976-10-08%29%28Gerald_Ford_Library%29.jpg?width=300" width="300" alt=""><br><sub><a href="https://commons.wikimedia.org/wiki/File:Ford_B1782_NLGRF_photo_contact_sheet_%281976-10-08%29%28Gerald_Ford_Library%29.jpg">White House Photographic Office (WHPO) - Thomas</a>, Public domain</sub> | <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Ford_B1961_NLGRF_photo_contact_sheet_%281976-10-19%29%28Gerald_Ford_Library%29.jpg?width=300" width="300" alt=""><br><sub><a href="https://commons.wikimedia.org/wiki/File:Ford_B1961_NLGRF_photo_contact_sheet_%281976-10-19%29%28Gerald_Ford_Library%29.jpg">White House Photographic Office (WHPO) - Schumacher</a>, Public domain</sub> |
-
-Neither photo shows an airport: both are scanned contact sheets from a
-presidential photo archive, so the model matched "contact sheet" to
-"contact sheet". **Fix to try:** filter out scans, documents and contact
-sheets when collecting reference photos.
-
-#### Church of Our Lady of the Rosary → Se Cathedral (83% sure, 0.8 km apart)
+#### Annapurna Studios → Universal City (57% sure, 14,012 km apart)
 
 | Your photo | What it matched |
 |---|---|
-| <img src="https://commons.wikimedia.org/wiki/Special:FilePath/The_placard_outside_Church_of_Lady_of_Rosary.JPG?width=300" width="300" alt=""><br><sub><a href="https://commons.wikimedia.org/wiki/File:The_placard_outside_Church_of_Lady_of_Rosary.JPG">Aakash.gautam</a>, CC BY-SA 3.0</sub> | <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Plaque_outside_Se_Cathedral%2C_Old_Goa%2C_Goa.jpg?width=300" width="300" alt=""><br><sub><a href="https://commons.wikimedia.org/wiki/File:Plaque_outside_Se_Cathedral%2C_Old_Goa%2C_Goa.jpg">RoyenFernandes</a>, CC BY-SA 4.0</sub> |
+| <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Shruti_Haasan_-_TeachAIDS_Recording_Session.jpg?width=300" width="300" alt=""><br><sub><a href="https://commons.wikimedia.org/wiki/File:Shruti_Haasan_-_TeachAIDS_Recording_Session.jpg">TeachAIDS</a>, CC BY-SA 2.0</sub> | <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Photograph_of_Mrs._Reagan_speaking_at_a_%22Just_Say_No%22_Rally_in_Los_Angeles_-_NARA_-_198584.jpg?width=300" width="300" alt=""><br><sub><a href="https://commons.wikimedia.org/wiki/File:Photograph_of_Mrs._Reagan_speaking_at_a_%22Just_Say_No%22_Rally_in_Los_Angeles_-_NARA_-_198584.jpg">Unknown author Unknown author or not provided</a>, Public domain</sub> |
 
-The church isn't in the database, and both photos are history plaques. One
-text plaque looks like any other. **Fix to try:** the same filter, for
-photos that are mostly text.
+A portrait at a recording session, filed under Annapurna Studios, matched a
+photo of a speech in Los Angeles. People photos say nothing about the place
+(that's why the model is now trained with people standing in front of
+places, and why this answer is half-confident rather than certain).
 
-## 3. Places inside places
-
-#### Man Sagar Lake → Jal Mahal (99% sure, 0.3 km apart)
+#### Deer Park → Sajjangarh Biological Park (90% sure, 564 km apart)
 
 | Your photo | What it matched |
 |---|---|
-| <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Jaipur-Man_Sagar_Lake-20131017.jpg?width=300" width="300" alt=""><br><sub><a href="https://commons.wikimedia.org/wiki/File:Jaipur-Man_Sagar_Lake-20131017.jpg">Daniel VILLAFRUELA</a>, CC BY-SA 3.0</sub> | <img src="https://commons.wikimedia.org/wiki/Special:FilePath/A_historical_monument_on_a_lake%2C_India_%282015%29.jpg?width=300" width="300" alt=""><br><sub><a href="https://commons.wikimedia.org/wiki/File:A_historical_monument_on_a_lake%2C_India_%282015%29.jpg">Nayan Jyoti Nath</a>, CC BY-SA 4.0</sub> |
+| <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Animal%28anshumaan%27s_photography%29.jpg?width=300" width="300" alt=""><br><sub><a href="https://commons.wikimedia.org/wiki/File:Animal%28anshumaan%27s_photography%29.jpg">Anshumaan001</a>, CC BY-SA 4.0</sub> | <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Caged_deers.jpg?width=300" width="300" alt=""><br><sub><a href="https://commons.wikimedia.org/wiki/File:Caged_deers.jpg">Manoj Malviya96</a>, CC BY-SA 4.0</sub> |
 
-Arguably not wrong: Jal Mahal is the palace standing in the middle of Man
-Sagar Lake, and the photo shows it. The test labels say "Man Sagar Lake"
-only because of the Commons category the photo came from. Cases like this
-make the 80% figure slightly pessimistic.
+A deer at Delhi's Deer Park matched caged deer at a park in Udaipur.
+
+#### Nahur railway station → Thane railway station (97% sure, 4.6 km apart)
+
+| Your photo | What it matched |
+|---|---|
+| <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Nahur_Station_Banner.jpg?width=300" width="300" alt=""><br><sub><a href="https://commons.wikimedia.org/wiki/File:Nahur_Station_Banner.jpg">BhailalK</a>, CC BY-SA 4.0</sub> | <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Thane_Station_History_Board.jpg?width=300" width="300" alt=""><br><sub><a href="https://commons.wikimedia.org/wiki/File:Thane_Station_History_Board.jpg">Feroze Ahmad 2</a>, CC BY-SA 4.0</sub> |
+
+A station name board matched a history board at another station. The model
+can't read, so all boards look alike. **Fix to try:** read the text in the
+photo (OCR) and use it as one more signal.
+
+## 3. Lookalikes
+
+#### Mumba Devi Temple → Babulnath (100% sure, 2.8 km apart)
+
+| Your photo | What it matched |
+|---|---|
+| <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Indian_Folk_Cultural_Monument_%28211%29.jpg?width=300" width="300" alt=""><br><sub><a href="https://commons.wikimedia.org/wiki/File:Indian_Folk_Cultural_Monument_%28211%29.jpg">AmanAgrahari01</a>, CC BY-SA 4.0</sub> | <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Babulnath_Temple_in_Mumbai%2C_Maharashtra.jpg?width=300" width="300" alt=""><br><sub><a href="https://commons.wikimedia.org/wiki/File:Babulnath_Temple_in_Mumbai%2C_Maharashtra.jpg">AmanAgrahari01</a>, CC BY-SA 4.0</sub> |
+
+Two Mumbai temples 3 km apart, with the same white shikhara and saffron
+flags. This was the most confident mistake on test (99.8%).
+
+#### Zeenat-ul-Masajid → Jama Masjid, Delhi (60% sure, 1.2 km apart)
+
+| Your photo | What it matched |
+|---|---|
+| <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Zinat-ul-Masjid_-_22972474093.jpg?width=300" width="300" alt=""><br><sub><a href="https://commons.wikimedia.org/wiki/File:Zinat-ul-Masjid_-_22972474093.jpg">Varun Shiv Kapur</a>, CC BY 2.0</sub> | <img src="https://commons.wikimedia.org/wiki/Special:FilePath/After_so_long_time_at_jama_masjid%2C_Delhi.jpg?width=300" width="300" alt=""><br><sub><a href="https://commons.wikimedia.org/wiki/File:After_so_long_time_at_jama_masjid%2C_Delhi.jpg">Oye yogesh</a>, CC BY-SA 4.0</sub> |
+
+Mughal mosques in Old Delhi share red sandstone, white marble domes and
+the same plan.
+
+#### Warner Bros. Studios, Burbank → Paramount Pictures Studios (76% sure, 7.2 km apart)
+
+| Your photo | What it matched |
+|---|---|
+| <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Vattentornet_vid_Warner_Bros.jpg?width=300" width="300" alt=""><br><sub><a href="https://commons.wikimedia.org/wiki/File:Vattentornet_vid_Warner_Bros.jpg">This image was produced by me, David Castor ( user:dcastor ). The pictures I submit to the Wikipedia Project are…</a>, CC0</sub> | <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Paramount_Filmstudios_Hollywood_%28125512435%29.jpeg?width=300" width="300" alt=""><br><sub><a href="https://commons.wikimedia.org/wiki/File:Paramount_Filmstudios_Hollywood_%28125512435%29.jpeg">Dronepicr</a>, CC BY 3.0</sub> |
+
+Hollywood studio lots have the same water towers and sound stages.
 
 ## 4. Where holding back worked
 
 Confidence was low for these, so the visitor saw "not a known spot" instead
 of a wrong guess.
 
-#### Mani Bhavan, Mumbai → Los Angeles Central Library (44% sure, held back)
+#### Big Foot Museum → Birla Science Museum (31% sure, held back, 530 km apart)
 
 | Your photo | What it matched |
 |---|---|
-| <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Mani_Bhavan_02.jpg?width=300" width="300" alt=""><br><sub><a href="https://commons.wikimedia.org/wiki/File:Mani_Bhavan_02.jpg">KenWalker</a>, CC BY-SA 3.0</sub> | <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Central_Library_Commemoration_Plaque.jpg?width=300" width="300" alt=""><br><sub><a href="https://commons.wikimedia.org/wiki/File:Central_Library_Commemoration_Plaque.jpg">Visitor7</a>, CC BY-SA 3.0</sub> |
+| <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Big_Foot_%28Meera_Sculpture%29_-_panoramio.jpg?width=300" width="300" alt=""><br><sub><a href="https://commons.wikimedia.org/wiki/File:Big_Foot_%28Meera_Sculpture%29_-_panoramio.jpg">Deepak Patil</a>, CC BY-SA 3.0</sub> | <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Birla_Science_Museum_Hyderabad_012.jpg?width=300" width="300" alt=""><br><sub><a href="https://commons.wikimedia.org/wiki/File:Birla_Science_Museum_Hyderabad_012.jpg">balajijagadesh</a>, CC BY-SA 3.0</sub> |
 
-A plaque matched to a plaque on the other side of the world. The threshold
-did its job: a guess 14,000 km off never reached the visitor.
+A sculpture in Goa matched a museum in Hyderabad, 530 km away. The
+threshold kept it from reaching the visitor.
 
-#### Fatorda Stadium, Goa → Incheon Munhak Stadium (34% sure, held back)
+#### Jaigarh Fort → Chhatrapati Shivaji Maharaj Vastu Sangrahalaya (27% sure, held back, 947 km apart)
 
 | Your photo | What it matched |
 |---|---|
-| <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Fatorda_Stadium%2C_Margao%2C_Goa.png?width=300" width="300" alt=""><br><sub><a href="https://commons.wikimedia.org/wiki/File:Fatorda_Stadium%2C_Margao%2C_Goa.png">Ramit.mukherjee.1994</a>, CC BY-SA 4.0</sub> | <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Munhak_Stadium_Corner.jpg?width=300" width="300" alt=""><br><sub><a href="https://commons.wikimedia.org/wiki/File:Munhak_Stadium_Corner.jpg">주전자 (Korean Wikipedia)</a>, CC BY-SA 2.5</sub> |
+| <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Dara_Shikoh_With_Mian_Mir_And_Mulla_Shah.jpg?width=300" width="300" alt=""><br><sub><a href="https://commons.wikimedia.org/wiki/File:Dara_Shikoh_With_Mian_Mir_And_Mulla_Shah.jpg">Originally uploaded by Bhadani (Transferred by sridhar1000 )</a>, Public domain</sub> | <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Bhishma_Pitamah%2C_lying_on_a_bed_of_arrows%2C_Razmnama_Illustration%2C_circa_1598_CE%2C_CSMVS%2C_Mumbai.jpg?width=300" width="300" alt=""><br><sub><a href="https://commons.wikimedia.org/wiki/File:Bhishma_Pitamah%2C_lying_on_a_bed_of_arrows%2C_Razmnama_Illustration%2C_circa_1598_CE%2C_CSMVS%2C_Mumbai.jpg">SpeakingArch</a>, CC BY-SA 4.0</sub> |
 
-Floodlit stadiums at night look alike everywhere. Low confidence correctly
-turned this into "not a known spot".
+A miniature painting filed under Jaigarh Fort matched a painting in a
+Mumbai museum. Paintings look like paintings everywhere; low confidence
+correctly turned this into "not a known spot".
 
 ## What this changes
 
-1. **Clean the reference photos.** Leave out contact sheets, documents,
-   plaques and vehicle close-ups: they teach the model the wrong thing (§2).
-2. **Read the text in the photo.** Station signs and plaques carry the
-   answer as text; OCR would fix many cases in §1 and §2.
-3. **Group lookalikes.** When the top places are close together and look
-   alike (stations on one line), say "one of these" instead of picking one.
-4. **Link places inside places.** Treat Jal Mahal and Man Sagar Lake as
-   connected, so neither answer counts as wrong (§3).
+1. **Clean the reference photos.** This release already leaves out Commons
+   files whose names say they show a map, plan, logo, ticket or document
+   instead of the place. People, animals and boards still get through
+   (§2).
+2. **Read the text in the photo.** Station boards and plaques carry the
+   answer as text; OCR would fix the cases in §2.
+3. **Link places inside places.** Treat Jal Mahal and Man Sagar Lake, or
+   Mehtab Bagh and the Taj Mahal, as connected, so neither answer counts as
+   wrong (§1).
+4. **Group lookalikes.** When the top places are close together and look
+   alike, say "one of these" instead of picking one (§3).
 
 The live report ([evals/live_report.py](../evals/live_report.py)) looks for the
 same kinds of failures in real uploads, without keeping any photo.
