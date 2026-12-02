@@ -162,7 +162,11 @@ def _query(client: PoliteClient, extra: dict) -> list[dict]:
 SUBCATEGORY_SKIP = re.compile(
     r"replica|\bmodels?\b|miniature|\bin art\b|painting|drawing|engraving|illustration|"
     r"\bmaps?\b|\bplans?\b|logo|stamp|postcard|\bcoins?\b|banknote|\bpeople\b|portrait|"
-    r"\bin popular culture\b|\bvisits?\b|\bcrowds?\b",
+    r"\bin popular culture\b|\bvisits?\b|\bcrowds?\b|"
+    # People and happenings filed under a place, not the place itself.
+    r"burials|\bgraves?\b|alumni|faculty|students|staff|employees|professors|\bmembers\b|"
+    r"\bevents?\b|concerts?|\bawards?\b|ceremon|festival|exhibitions?|"
+    r"collections? of|objects|artworks|\bpeople\b|\bmen\b|\bwomen\b",
     re.I,
 )
 MAX_SUBCATEGORIES = 8
@@ -200,6 +204,19 @@ def _subcategories(client: PoliteClient, name: str) -> list[str]:
     return [t for t in titles if not SUBCATEGORY_SKIP.search(t)][:MAX_SUBCATEGORIES]
 
 
+def _stem(name: str) -> str:
+    """'Holy Cross Cemetery (Culver City)' -> 'holy cross cemetery'."""
+    return re.sub(r"\s*\(.*?\)|,.*$", "", name).replace("_", " ").strip().lower()
+
+
+def mentions_place(subcategory: str, place: Place, parent: str) -> bool:
+    """A subcategory named after the place ("Interior of the Taj Mahal") is about
+    it; one named after a person or an event filed there ("James Caan",
+    "The Vortex Dome") usually isn't."""
+    sub = subcategory.replace("_", " ").lower()
+    return any(n and n in sub for n in {_stem(place.name), _stem(parent)})
+
+
 def categories_for(client: PoliteClient, place: Place, need: int) -> list[str]:
     """The Commons categories to take photos from, best first.
 
@@ -218,7 +235,11 @@ def categories_for(client: PoliteClient, place: Place, need: int) -> list[str]:
     if files < need:
         for c in list(chosen):
             if sizes[c][1]:
-                chosen += [s for s in _subcategories(client, c) if s not in chosen]
+                chosen += [
+                    s
+                    for s in _subcategories(client, c)
+                    if s not in chosen and mentions_place(s, place, c)
+                ]
     return chosen
 
 
