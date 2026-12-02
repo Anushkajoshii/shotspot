@@ -20,6 +20,8 @@ export interface FeedItem {
   added_at: string;
   source: string | null;
   source_url: string | null;
+  /** How exact the place is: "spot", "area" or "city" (migration 0017). */
+  place_precision?: string | null;
 }
 
 /** The filter chips, in the order they appear. */
@@ -90,9 +92,12 @@ export function diversify(items: FeedItem[]): FeedItem[] {
   return out;
 }
 
-/** Directions to an item's place in Google Maps (opens the app on phones). */
+/**
+ * Directions to an item's place in Google Maps (opens the app on phones).
+ * None for a whole city: directions to the middle of Delhi help nobody.
+ */
 export function mapUrl(item: FeedItem): string | null {
-  if (item.lat == null || item.lon == null) return null;
+  if (item.lat == null || item.lon == null || item.place_precision === "city") return null;
   return googleDirections(item.lat, item.lon);
 }
 

@@ -124,7 +124,9 @@
     "showMore": "Show more",
     "empty": "Nothing new in the last two weeks. Check back soon.",
     "unavailable": "The feed is taking a break. Please try again in a little while.",
-    "noMatches": "Nothing of this kind yet. Try another filter."
+    "noMatches": "Nothing of this kind yet. Try another filter.",
+    "cityOnly": "City only",
+    "cityOnlyHelp": "We only know the city this was filmed in, not the exact spot."
   },
   "explore": {
     "title": "Explore filming spots",

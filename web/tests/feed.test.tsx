@@ -64,6 +64,14 @@ describe("feed data", () => {
     expect(mapUrl(item())).toBe("https://www.google.com/maps/dir/?api=1&destination=18.922000,72.834700");
     expect(mapUrl(item({ lat: null, lon: null }))).toBeNull();
   });
+
+  it("gives no directions to a whole city, and says it's city only", () => {
+    const delhi = item({ title: "Nayak", subtitle: "Delhi, India", place_precision: "city" });
+    expect(mapUrl(delhi)).toBeNull();
+    render(<Feed items={[delhi]} text={{ ...en.feed, types: en.types }} lang="en" />);
+    expect(screen.getByText(en.feed.cityOnly)).toBeTruthy();
+    expect(screen.queryByRole("link", { name: new RegExp(en.feed.map) })).toBeNull();
+  });
 });
 
 describe("feed section", () => {
