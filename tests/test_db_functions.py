@@ -502,3 +502,21 @@ def test_list_sentences_stop_being_scene_notes(db):
     assert notes["Gateway of India/Film A"] is None
     assert notes["Gateway of India/Series B"] is None
     assert notes["Marine Drive/Film A"] == "Film A @ Marine Drive"  # its own note stays
+
+
+def test_feed_says_when_a_place_is_a_whole_city(db):
+    with db.transaction():
+        db.execute("set local role postgres")
+        db.execute("""
+            insert into places (name, city, country, geom, precision, source)
+            values ('Delhi', 'Delhi', 'India', 'SRID=4326;POINT(77.21 28.61)', 'city', 'test');
+            insert into productions (title, type, year, source)
+            values ('Nayak', 'film', 1966, 'test');
+            insert into shots (production_id, place_id, source)
+            select pr.id, p.id, 'test' from productions pr, places p
+            where pr.title = 'Nayak' and p.name = 'Delhi';
+        """)
+        db.execute("set local role anon")
+    rows = {r["title"]: r for r in call(db, "select * from feed(14, 'shot')")}
+    assert rows["Nayak"]["place_precision"] == "city"
+    assert rows["Film A"]["place_precision"] == "spot"

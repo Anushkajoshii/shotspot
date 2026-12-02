@@ -16,6 +16,8 @@ export interface FeedText {
   types: Record<string, string>;
   added: string;
   map: string;
+  cityOnly: string;
+  cityOnlyHelp: string;
   source: string;
   showMore: string;
   empty: string;
@@ -173,11 +175,13 @@ function FeedCard({ item, text, date, lang }: { item: FeedItem; text: FeedText; 
         )}
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
           <span>{text.added.replace("{date}", date.format(new Date(item.added_at)))}</span>
-          {map && (
+          {map ? (
             <a href={map} target="_blank" rel="noopener noreferrer" className="hover:text-text">
               {text.map} ↗
             </a>
-          )}
+          ) : item.place_precision === "city" ? (
+            <span title={text.cityOnlyHelp}>{text.cityOnly}</span>
+          ) : null}
           {source && (
             <a href={source.href} title={source.label} aria-label={`${text.source}: ${source.label}`}
                target="_blank" rel="noopener noreferrer" className="hover:text-text">
