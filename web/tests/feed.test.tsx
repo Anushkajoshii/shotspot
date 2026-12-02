@@ -153,7 +153,7 @@ describe("posters and credits", () => {
   it("the footer carries TMDB's notice and the copyright", () => {
     expect(en.footer.tmdb).toBe("This product uses the TMDB API but is not endorsed or certified by TMDB.");
     expect(en.footer.data).toContain("TMDB");
-    expect(en.footer.rights).toBe("All rights reserved.");
+    expect(en.footer.rights).toBe("MIT licence.");
   });
 });
 

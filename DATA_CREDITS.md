@@ -1,6 +1,6 @@
 # Data credits
 
-ShotSpot's code is © Anushka Joshi, all rights reserved (see LICENSE). The data it uses keeps its own licence. Here is where everything comes from.
+ShotSpot's code is © Anushka Joshi under the MIT licence (see LICENSE). The data it uses keeps its own licence. Here is where everything comes from.
 
 | Source | What we use | Licence | How we credit it |
 |---|---|---|---|
