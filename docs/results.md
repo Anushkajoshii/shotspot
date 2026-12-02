@@ -5,31 +5,43 @@ script that made it is named next to it.
 
 ## Recognising a place
 
-**Test set v2** is place-held-out: 431 photos of 125 places the model never
-saw in training or tuning, plus 201 photos of places that aren't in the
-database at all. Brackets show 95% confidence intervals.
+**Test set v3** is place-held-out: 424 photos of 133 places the model never
+saw in training or tuning, plus 248 photos of places that aren't in the
+database at all, across nine cities. Brackets show 95% confidence intervals.
+The previous model was re-scored on the same photos, so the two rows compare
+fairly.
 
-| Model | Recall@1 | Recall@5 | Recall@5 · film look | Median distance error |
+| Model | Recall@1 | Recall@5 | Recall@1 · film look | Median distance error |
 |---|---|---|---|---|
-| Off-the-shelf DINOv2-small | 32.0% (28 to 36) | 43.9% (39 to 48) | 40.1% (35 to 45) | 7.2 km |
-| **Fine-tuned + film-look (live)** | **35.5% (31 to 40)** | **49.9% (45 to 55)** | **44.5% (40 to 49)** | **4.9 km** |
+| Previous: fine-tuned + film look | 38.0% (33 to 43) | 54.5% (50 to 59) | 31.4% | 4.9 km |
+| **Live: + people in front, more Indian photos** | **40.3% (36 to 45)** | **55.4% (51 to 60)** | **34.2%** | **3.5 km** |
+
+**Photos like testers upload** ([evals/views_eval.py](../evals/views_eval.py)):
+
+| | Previous | Live |
+|---|---|---|
+| A person standing in front of the place, Recall@1 | 36.3% | **38.0%** |
+| A cinema screenshot (2.39:1 with black bars), Recall@1 | 25.0% | 24.1% |
 
 **"Not a known spot"**, calibrated on val so answers are right at least 80%
 of the time:
 
-| | Live model on test |
-|---|---|
-| Answers that are right | **80.2%** |
-| Unknown places that get "not a known spot" | **94.5%** |
-| Known-place photos answered (and right) | 21.6% |
-| Calibration error (lower is better) | 0.046 |
+| | Previous | Live model on test |
+|---|---|---|
+| Answers that are right | 71.3% | **83.2%** |
+| Unknown places that get "not a known spot" | 87.9% | **94.0%** |
+| Known-place photos answered (and right) | 30.0% | 25.7% |
+| Calibration error (lower is better) | 0.058 | 0.043 |
 
 It answers about a quarter of known-place photos. The rest get an honest
 "not a known spot" rather than a guess; the [failure gallery](failures.md)
 shows why.
 
-Source: [evals/results/ablation.md](../evals/results/ablation.md), made by
-`evals/ablations.py` from the saved results of `evals/run_eval.py`.
+Sources: [evals/results/dinov2-small-ft-people.md](../evals/results/dinov2-small-ft-people.md)
+and [dinov2-small-ft-film-v3.md](../evals/results/dinov2-small-ft-film-v3.md),
+made by `evals/run_eval.py`. The earlier step-by-step ablation on test set v2
+(off-the-shelf → fine-tuned → film look) is in
+[evals/results/ablation.md](../evals/results/ablation.md).
 
 ## Speed and size
 
@@ -38,7 +50,7 @@ Production Docker image, limited to 2 CPUs and 2 GB like the free server,
 
 | Model | p50 | p95 | Memory | Bundle |
 |---|---|---|---|---|
-| **fp32 (live)** | **81 ms** | **88 ms** | 327 MB | 107 MB |
+| **fp32 (live)** | **81 ms** | **88 ms** | 327 MB | 116 MB |
 | int8 (ready, not live) | 45 ms | 49 ms | 159 MB | 47 MB |
 
 int8 is 1.8× faster but costs about a point of accuracy, so fp32 stays live
@@ -79,8 +91,8 @@ blocking time from 1.1 s to 30 ms.
 
 | | |
 |---|---|
-| Python tests (pipeline, model, API, database) | 219 |
-| Web tests (Vitest + Testing Library) | 100 |
+| Python tests (pipeline, model, API, database) | 233 |
+| Web tests (Vitest + Testing Library) | 94 |
 | Database checks in CI | Every migration applied to PostGIS; row-level security and privacy tested |
 | Model gate | 60-photo smoke eval on every PR; Recall@5 may not drop more than 3 points |
 | Security | gitleaks and GitGuardian secret scans, dependency audit, on every PR |
