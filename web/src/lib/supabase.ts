@@ -131,3 +131,28 @@ export const getNearby = (lat: number, lon: number, radiusM: number) =>
     isList,
     REVALIDATE_SECONDS,
   );
+
+/** A Wikidata item ID, as the recognition API returns it (e.g. "Q864862"). */
+export const isQid = (x: string) => /^Q[1-9]\d{0,11}$/.test(x);
+
+/**
+ * The live place with this Wikidata ID. The recognition API's own list of
+ * titles comes with the model and only changes with a model release; this
+ * one includes everything the weekly job has added since.
+ */
+export async function getPlaceByQid(qid: string): Promise<PlaceDetail | null> {
+  if (!supabaseConfigured() || !isQid(qid)) return null;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/places?select=id&wikidata_qid=eq.${qid}&limit=1`, {
+      headers: { apikey: SUPABASE_KEY },
+      next: { revalidate: REVALIDATE_SECONDS },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) return null;
+    const rows = (await res.json()) as { id: number }[];
+    return rows[0] ? await getPlace(rows[0].id) : null;
+  } catch (err) {
+    console.error("place by qid unavailable:", err instanceof Error ? err.name : "unknown");
+    return null;
+  }
+}

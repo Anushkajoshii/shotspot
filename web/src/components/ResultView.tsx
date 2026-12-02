@@ -1,18 +1,49 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useEffect, useState } from "react";
 import { ListLink } from "./ListLink";
 import { FeedbackButtons } from "./FeedbackButtons";
 import { Directions } from "./Directions";
 import { usePathname } from "next/navigation";
 import { confidenceLabel, type RecogniseResult } from "@/lib/api";
 import type { Dictionary } from "@/i18n/dictionaries";
+import type { Locale } from "@/i18n/config";
+import { placePath, titlePath } from "@/lib/explore";
+import type { ProductionType } from "@/lib/feed";
 
 // The map library is large; load it only when there's a result to show.
 const SpotMap = dynamic(() => import("./SpotMap").then((m) => m.SpotMap), {
   ssr: false,
   loading: () => <div className="h-72 animate-pulse rounded-2xl bg-surface-2 sm:h-96" />,
 });
+
+/** How many titles a result lists before "and N more". */
+const SHOW = 8;
+
+interface LiveFilms {
+  place_id: number;
+  productions: { id: number; title: string; type: ProductionType; year: number | null }[];
+}
+
+/**
+ * Titles filmed at the place, from the live database. The model's own list
+ * only changes with a model release, so a place can have films the model
+ * doesn't know about yet. Falls back to the model's list if this fails.
+ */
+function useLiveFilms(qid: string | null): LiveFilms | null {
+  const [live, setLive] = useState<LiveFilms | null>(null);
+  useEffect(() => {
+    if (!qid) return;
+    const ctrl = new AbortController();
+    fetch(`/api/place-films?qid=${encodeURIComponent(qid)}`, { signal: ctrl.signal })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: LiveFilms | null) => { if (data && Array.isArray(data.productions)) setLive(data); })
+      .catch(() => {});
+    return () => ctrl.abort();
+  }, [qid]);
+  return live;
+}
 
 const fill = (text: string, vars: Record<string, string | number>) =>
   text.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ""));
@@ -27,7 +58,8 @@ export function ResultView({ dict, result, preview, onReset }: {
   const label = confidenceLabel(result.confidence);
   const pct = Math.round(result.confidence * 100);
   const more = result.productions_total - result.productions.length;
-  const lang = usePathname()?.split("/")[1] || "en";
+  const lang = (usePathname()?.split("/")[1] || "en") as Locale;
+  const live = useLiveFilms(place.wikidata_qid);
   const addLink = `/${lang}/add?${new URLSearchParams({ place: place.name, city: place.city })}`;
 
   return (
@@ -77,7 +109,26 @@ export function ResultView({ dict, result, preview, onReset }: {
       <div className="grid gap-6 lg:grid-cols-5">
         <section className="rounded-3xl border border-line bg-surface p-5 shadow-card sm:p-6 lg:col-span-2">
           <h3 className="font-semibold">{dict.result.productionsTitle}</h3>
-          {result.productions.length > 0 ? (
+          {live && live.productions.length > 0 ? (
+            <ul className="mt-3 divide-y divide-line">
+              {live.productions.slice(0, SHOW).map((p) => (
+                <li key={p.id} className="py-2.5">
+                  <ListLink href={titlePath(lang, p.id, p.title)} className="block min-w-0 hover:text-accent">
+                    <span className="block truncate font-medium">{p.title}</span>
+                    <span className="text-xs text-muted">{dict.types[p.type]}{p.year ? ` · ${p.year}` : ""}</span>
+                  </ListLink>
+                </li>
+              ))}
+              <li className="py-2.5 text-sm">
+                <ListLink href={placePath(lang, live.place_id, place.name)} className="font-medium text-accent hover:text-accent-strong">
+                  {live.productions.length > SHOW
+                    ? `${fill(dict.result.productionsMore, { n: live.productions.length - SHOW })} · `
+                    : ""}
+                  {fill(dict.result.placePage, { place: place.name })} →
+                </ListLink>
+              </li>
+            </ul>
+          ) : result.productions.length > 0 ? (
             <ul className="mt-3 divide-y divide-line">
               {result.productions.map((p) => (
                 <li key={`${p.wikidata_qid ?? p.title}-${p.year}`} className="flex items-center justify-between gap-3 py-2.5">

@@ -466,3 +466,39 @@ def test_people_only_see_and_change_their_own_saves_and_follows(db):
 
     as_user(db, ALICE)
     assert db.execute("select count(*) from saves").fetchone()["count"] == 1  # Alice's still there
+
+
+def test_list_sentences_stop_being_scene_notes(db):
+    from pathlib import Path
+
+    db.execute("reset role")
+    shared = "Several films, such as Film A and Series B, have been shot here."
+    db.execute(
+        "update shots s set scene_note = %s from places p "
+        "where p.id = s.place_id and p.name = 'Gateway of India'",
+        (shared,),
+    )
+    db.execute(
+        "insert into shots (production_id, place_id, scene_note, status, source) "
+        "select pr.id, p.id, %s, 'live', 'test' from productions pr, places p "
+        "where pr.title = 'Series B' and p.name = 'Gateway of India'",
+        (shared,),
+    )
+    sql = (
+        Path(__file__).parents[1]
+        / "db"
+        / "migrations"
+        / "0015_no_list_sentences_as_scene_notes.sql"
+    )
+    db.execute(sql.read_text())
+    db.execute(sql.read_text())  # safe to run twice
+    notes = dict(
+        (r["name"], r["scene_note"])
+        for r in db.execute(
+            "select p.name || '/' || pr.title as name, s.scene_note from shots s "
+            "join places p on p.id = s.place_id join productions pr on pr.id = s.production_id"
+        ).fetchall()
+    )
+    assert notes["Gateway of India/Film A"] is None
+    assert notes["Gateway of India/Series B"] is None
+    assert notes["Marine Drive/Film A"] == "Film A @ Marine Drive"  # its own note stays

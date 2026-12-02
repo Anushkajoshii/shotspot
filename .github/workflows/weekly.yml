@@ -37,7 +37,7 @@ jobs:
       PIPE_BUCKET: ${{ vars.GCP_PIPELINE_BUCKET }}
       BUNDLES_BUCKET: ${{ vars.GCP_PROJECT }}-shotspot-bundles
       # Model-experiment files (keypoints, film-look frames) aren't needed weekly.
-      SKIP: "^(aliked|film_look)/"
+      SKIP: "^(aliked|film_look|views_eval)/"
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
