@@ -48,6 +48,7 @@ from data_pipeline.models import (
 
 WIKIDATA_DIR = PROCESSED_DIR / "wikidata"
 TMDB_DIR = PROCESSED_DIR / "tmdb"
+ARTICLE_DIRS = ("extract", "place_films")  # spots read from Wikipedia articles
 
 
 @dataclass
@@ -105,10 +106,12 @@ def read_catalog(processed: Path = PROCESSED_DIR) -> Catalog:
         for p in _read(wd / "productions.jsonl", Production, c, "productions")
         if p.wikidata_qid
     }
-    # Titles that only article reading found spots for (extract.py).
-    for p in _read(processed / "extract" / "productions.jsonl", Production, c, "article titles"):
-        if p.wikidata_qid:
-            prods.setdefault(p.wikidata_qid, p)
+    # Titles that only article reading found spots for (extract.py reads film
+    # articles, place_films.py reads place articles).
+    for d in ARTICLE_DIRS:
+        for p in _read(processed / d / "productions.jsonl", Production, c, "article titles"):
+            if p.wikidata_qid:
+                prods.setdefault(p.wikidata_qid, p)
     _add_tmdb(c, prods, processed / "tmdb")
     c.productions = list(prods.values())
 
@@ -120,8 +123,13 @@ def read_catalog(processed: Path = PROCESSED_DIR) -> Catalog:
             pairs.add((s.production_qid, s.place_key))
         else:
             c.drop("shots: unknown place or production")
-    # Spots found in articles (data_pipeline/extract.py). Wikidata wins a tie.
-    for s in _read(processed / "extract" / "shots.jsonl", Shot, c, "article shots"):
+    # Spots found in articles. Wikidata wins a tie, then film articles.
+    article_shots = [
+        s
+        for d in ARTICLE_DIRS
+        for s in _read(processed / d / "shots.jsonl", Shot, c, "article shots")
+    ]
+    for s in article_shots:
         if s.place_key not in place_keys or s.production_qid not in titles:
             c.drop("article shots: unknown place or title")
         elif (s.production_qid, s.place_key) in pairs:
