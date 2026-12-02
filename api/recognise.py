@@ -26,7 +26,6 @@ from PIL import Image
 from ml import preprocess
 from ml.bundle import BUNDLE_FILES, sha256
 from ml.calibrate import Calibrator
-from ml.calibrate import features as cal_features
 from ml.index import Index, PlaceHit
 from ml.views import fuse, split_panels
 
@@ -102,6 +101,11 @@ class Recogniser:
         self.threshold = calibrator.threshold if calibrator else threshold
         self.version = version
         self.gps_radius_m = gps_radius_m
+        # Where each place is: the calibrator treats places within a few hundred
+        # metres of the top answer as the same site (ml/calibrate.py).
+        self._coords = {
+            k: (float(v["lat"]), float(v["lon"])) for k, v in catalog.items() if "lat" in v
+        }
         keys = [k for k in catalog if k in set(index.place_keys)]
         self._gps_keys = keys
         self._gps_coords = np.radians(
@@ -134,7 +138,8 @@ class Recogniser:
             return 0.0
         if self.calibrator:
             # Never claim certainty: calibration wasn't fitted on cases that extreme.
-            return min(MAX_CONFIDENCE, float(self.calibrator.proba(cal_features(hits))[0]))
+            signals = self.calibrator.signals(hits, self._coords)
+            return min(MAX_CONFIDENCE, float(self.calibrator.proba(signals)[0]))
         return hits[0].score
 
     def places_near(self, lat: float, lon: float) -> set[str]:

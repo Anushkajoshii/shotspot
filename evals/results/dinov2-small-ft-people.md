@@ -22,16 +22,16 @@ Brackets: 95% confidence interval (bootstrap over test photos).
 | Los Angeles | 149 | 32.2% |
 | Mumbai | 94 | 45.7% |
 
-**Not a known spot** (threshold 0.503, chosen on val, calibrated for 80% right answers):
-abstain precision 88.4%, unknown places caught 92.6%, wrong-but-confident 18.4%, known photos answered 26.7%, AUROC 0.620.
+**Not a known spot** (threshold 0.505, chosen on val, calibrated for 80% right answers):
+abstain precision 88.2%, unknown places caught 93.0%, wrong-but-confident 19.1%, known photos answered 26.9%, AUROC 0.620.
 
 Calibration error on test (ECE): 0.043. Precision target chosen on val, checked on test:
 
 | Target | Right answers (test) | Known photos answered | Unknown caught |
 |---|---|---|---|
-| 60% | 58.8% | 41.7% | 77.7% |
-| 70% | 70.7% | 33.9% | 86.3% |
-| 80% | 81.6% | 26.7% | 92.6% |
-| 90% | 89.3% | 21.9% | 97.3% |
+| 60% | 58.9% | 41.7% | 77.3% |
+| 70% | 72.1% | 33.5% | 87.5% |
+| 80% | 80.9% | 26.9% | 93.0% |
+| 90% | 88.9% | 21.2% | 97.7% |
 
-**Latency** (load + embed + search, one photo at a time, CPU): p50 25 ms, p95 33 ms.
+**Latency** (load + embed + search, one photo at a time, CPU): p50 28 ms, p95 46 ms.

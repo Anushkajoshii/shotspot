@@ -58,3 +58,22 @@ def test_calibrator_round_trips_through_the_bundle_manifest():
     again = C.Calibrator.from_dict(cal.to_dict())
     x = np.array([0.8, 0.2, 0.1])
     assert again.proba(x) == pytest.approx(cal.proba(x))
+
+
+def test_places_on_the_same_site_dont_count_as_doubt():
+    from ml.calibrate import Calibrator, features
+    from ml.index import PlaceHit
+
+    hits = [PlaceHit("minar", 0.80, 1, 9), PlaceHit("complex", 0.75, 2, 9),
+            PlaceHit("pillar", 0.73, 3, 17), PlaceHit("far", 0.60, 4, 2)]  # fmt: skip
+    coords = {"minar": (28.5245, 77.1855), "complex": (28.5244, 77.1852),
+              "pillar": (28.5246, 77.1850), "far": (28.6129, 77.2295)}  # fmt: skip
+    old = features(hits)  # margin against the second place
+    new = features(hits, coords=coords, same_site_km=0.25)  # against the best place elsewhere
+    assert round(old[1], 2) == 0.05 and round(new[1], 2) == 0.20
+    assert old[0] == new[0] and old[2] == new[2]
+    # A bundle fitted before this change keeps measuring the old way.
+    cal = Calibrator(weights=[1, 1, 1], bias=0, mean=[0, 0, 0], std=[1, 1, 1])
+    assert list(cal.signals(hits, coords)) == list(old)
+    cal.same_site_km = 0.25
+    assert list(cal.signals(hits, coords)) == list(new)

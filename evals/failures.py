@@ -51,6 +51,7 @@ def find_failures(model_name: str, per_kind: int = 12) -> dict:
     for p in read_jsonl(PROCESSED_DIR / "places_merged.jsonl"):
         places[p["wikidata_qid"] or f"{p['name'].lower()}@{p['lat']:.4f},{p['lon']:.4f}"] = p
     photos = {int(p["commons_id"]): p for p in read_jsonl(PROCESSED_DIR / "photos.jsonl")}
+    coords = {k: (p["lat"], p["lon"]) for k, p in places.items()}
 
     queries = []
     for r in read_splits(SPLITS_CSV):
@@ -66,7 +67,7 @@ def find_failures(model_name: str, per_kind: int = 12) -> dict:
     for (r, truth), h in zip(queries, hits, strict=True):
         if not h:
             continue
-        prob = float(cal.proba(C.features(h))[0])
+        prob = float(cal.proba(cal.signals(h, coords))[0])
         answered = prob >= cal.threshold
         top = h[0]
         top5 = [x.place_key for x in h[:5]]

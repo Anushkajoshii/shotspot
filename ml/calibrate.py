@@ -5,7 +5,10 @@ the best and the second-best place (the margin) predicts correctness much
 better. So we combine three cheap signals from the search:
 
     similarity   best photo's cosine similarity
-    margin       best place's similarity minus the second place's
+    margin       best place's similarity minus the best place elsewhere: places
+                 within SAME_SITE_KM of the top one (Qutb Minar, the Qutb
+                 complex and the Iron Pillar) are one site, so a close
+                 runner-up there isn't doubt about where the photo is
     votes        share of the top photo hits that belong to the best place
 
 into a probability that the top answer is right, with a small logistic
@@ -19,7 +22,7 @@ above the threshold. Test photos are never used to fit or choose anything.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import asdict, dataclass, field
 from itertools import pairwise
 
@@ -27,14 +30,47 @@ import numpy as np
 
 FEATURES = ("similarity", "margin", "votes")
 K_PHOTOS = 50
+SAME_SITE_KM = 0.25
 
 
-def features(hits: Sequence, k_photos: int = K_PHOTOS) -> np.ndarray:
-    """Signals for one query from its ranked PlaceHits (score, votes)."""
+def place_coords(places: Iterable[dict]) -> dict[str, tuple[float, float]]:
+    """{place key: (lat, lon)} from place records (wikidata_qid or key)."""
+    out = {}
+    for p in places:
+        key = p.get("key") or p.get("wikidata_qid")
+        if key and p.get("lat") is not None and p.get("lon") is not None:
+            out[key] = (float(p["lat"]), float(p["lon"]))
+    return out
+
+
+def _km(a: tuple[float, float], b: tuple[float, float]) -> float:
+    la1, lo1, la2, lo2 = map(np.radians, (a[0], a[1], b[0], b[1]))
+    h = np.sin((la2 - la1) / 2) ** 2 + np.cos(la1) * np.cos(la2) * np.sin((lo2 - lo1) / 2) ** 2
+    return float(2 * 6371.0 * np.arcsin(np.sqrt(h)))
+
+
+def features(
+    hits: Sequence,
+    k_photos: int = K_PHOTOS,
+    coords: dict[str, tuple[float, float]] | None = None,
+    same_site_km: float = 0.0,
+) -> np.ndarray:
+    """Signals for one query from its ranked PlaceHits (score, votes).
+
+    With coords and same_site_km > 0, the margin is measured against the best
+    place more than same_site_km away from the top one."""
     if not hits:
         return np.zeros(len(FEATURES))
     s1 = hits[0].score
-    s2 = hits[1].score if len(hits) > 1 else 0.0
+    rest = hits[1:]
+    top = coords.get(hits[0].place_key) if coords and same_site_km > 0 else None
+    if top is not None:
+        rest = [
+            h
+            for h in rest
+            if h.place_key not in coords or _km(top, coords[h.place_key]) > same_site_km
+        ]
+    s2 = rest[0].score if rest else 0.0
     return np.array([s1, s1 - s2, hits[0].votes / k_photos], dtype=float)
 
 
@@ -47,6 +83,13 @@ class Calibrator:
     threshold: float = 0.5  # probability needed to give an answer
     target_precision: float = 0.8
     features: list[str] = field(default_factory=lambda: list(FEATURES))
+    # Margin against places farther than this (0 = against the second place,
+    # as bundles before 2026-12 were fitted).
+    same_site_km: float = 0.0
+
+    def signals(self, hits: Sequence, coords: dict[str, tuple[float, float]]) -> np.ndarray:
+        """features() measured the way this calibrator was fitted."""
+        return features(hits, coords=coords, same_site_km=self.same_site_km)
 
     def proba(self, x: np.ndarray) -> np.ndarray:
         z = (np.atleast_2d(x) - np.array(self.mean)) / np.array(self.std)
