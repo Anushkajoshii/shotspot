@@ -30,6 +30,7 @@ import re
 import sys
 from collections.abc import Iterable, Sequence
 from datetime import date, timedelta
+from pathlib import Path
 from typing import Any
 
 from data_pipeline.config import PROCESSED_DIR, get_settings
@@ -189,7 +190,28 @@ def new_releases(client: PoliteClient, today: date | None = None) -> list[Produc
     return list(seen.values())
 
 
-def run(client: PoliteClient, productions: Iterable[Production]) -> dict[str, int]:
+# Titles that only reading Wikipedia articles found (extract.py, place_films.py).
+ARTICLE_DIRS = ("extract", "place_films")
+
+
+def our_titles(processed: Path = PROCESSED_DIR) -> list[Production]:
+    """Every title we have: Wikidata's, then those only articles found. All of
+    them need a poster, not just Wikidata's."""
+    prods: dict[str, Production] = {}
+    sources = [processed / "wikidata" / "productions.jsonl"]
+    sources += [processed / d / "productions.jsonl" for d in ARTICLE_DIRS]
+    for path in sources:
+        if path.exists():
+            for r in read_jsonl(path):
+                p = Production.model_validate(r)
+                if p.wikidata_qid:
+                    prods.setdefault(p.wikidata_qid, p)
+    return list(prods.values())
+
+
+def run(
+    client: PoliteClient, productions: Iterable[Production], releases: bool = True
+) -> dict[str, int]:
     matches: list[TmdbMatch] = []
     people: dict[int, TmdbPerson] = {}
     credits: list[TmdbCredit] = []
@@ -205,46 +227,55 @@ def run(client: PoliteClient, productions: Iterable[Production]) -> dict[str, in
         if i % 250 == 0:
             log.info("  %d / %d titles checked, %d found", i, len(prods), len(matches))
 
-    releases = new_releases(client)
-    releases = [
-        r.model_copy(update={"youtube_id": fetch_trailer(client, "film", r.tmdb_id)})  # type: ignore[arg-type]
-        for r in releases
-    ]
-    for r in releases:
+    out: list[Production] = []
+    if releases:
+        out = [
+            r.model_copy(update={"youtube_id": fetch_trailer(client, "film", r.tmdb_id)})  # type: ignore[arg-type]
+            for r in new_releases(client)
+        ]
+    for r in out:
         ps, cs = fetch_credits(client, "film", r.tmdb_id)  # type: ignore[arg-type]
         people.update({p.tmdb_id: p for p in ps})
         credits.extend(cs)
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    return {
+    counts = {
         "matches": write_jsonl(OUT_DIR / "matches.jsonl", matches),
         "people": write_jsonl(
             OUT_DIR / "people.jsonl", sorted(people.values(), key=lambda p: p.tmdb_id)
         ),
         "credits": write_jsonl(OUT_DIR / "credits.jsonl", credits),
-        "releases": write_jsonl(OUT_DIR / "releases.jsonl", releases),
     }
+    # Without a releases check, last run's list stays as it was.
+    if releases:
+        counts["releases"] = write_jsonl(OUT_DIR / "releases.jsonl", out)
+    else:
+        path = OUT_DIR / "releases.jsonl"
+        counts["releases"] = sum(1 for _ in read_jsonl(path)) if path.exists() else 0
+    return counts
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.parse_args(argv)
+    parser.add_argument(
+        "--no-releases",
+        action="store_true",
+        help="Only match our titles (the weekly job's second pass, after article reading).",
+    )
+    args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     token = get_settings().tmdb_api_key
     if not token.startswith("eyJ"):
         print("Set TMDB_API_KEY in .env to your TMDB 'API Read Access Token' (it starts with eyJ).")
         return 1
-    prods = [
-        Production.model_validate(r)
-        for r in read_jsonl(PROCESSED_DIR / "wikidata" / "productions.jsonl")
-    ]
+    prods = our_titles()
     # TMDB allows about 50 requests a second; we stay well under that.
     with PoliteClient(
         min_interval_s=0.05,
         headers={"Authorization": f"Bearer {token}"},
         auth_host="api.themoviedb.org",
     ) as client:
-        counts = run(client, prods)
+        counts = run(client, prods, releases=not args.no_releases)
     print(
         f"TMDB: {counts['matches']} of {len(prods)} titles matched, {counts['people']} people, "
         f"{counts['credits']} credits, {counts['releases']} new releases -> {OUT_DIR}"
