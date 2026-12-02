@@ -20,7 +20,7 @@ flowchart TB
     end
 
     subgraph GCP["Google Cloud · asia-south1"]
-        API["Model API · FastAPI on Cloud Run<br/>2 vCPU · scales to zero<br/>/recognise · /ask · /submit · /feedback"]
+        API["Model API · FastAPI on Cloud Run<br/>2 vCPU · scales to zero<br/>/recognise · /ask · /submit · /feedback · /forget · /hint"]
         BKT[("Private bucket<br/>model bundles")]
         SM["Secret Manager"]
     end
@@ -56,7 +56,7 @@ flowchart TB
 | Part | Where it runs | What it does |
 |---|---|---|
 | Web app | Vercel (Next.js, React, Tailwind, MapLibre) | Upload, results, maps, directions, Explore, Near me, camera view, sign-in |
-| Model API | Google Cloud Run (Docker, 2 vCPU, scales to zero) | `/recognise`, `/ask`, `/submit`, `/feedback`, `/health` |
+| Model API | Google Cloud Run (Docker, 2 vCPU, scales to zero) | `/recognise`, `/ask`, `/submit`, `/feedback`, `/forget`, `/hint`, `/health` |
 | Database | Supabase (Postgres + PostGIS) | Places, productions, people, shots, feed, saves and follows |
 | Sign-in | Supabase Auth | Email link or Google; no passwords stored by ShotSpot |
 | Model bundles | Private Cloud Storage bucket | Model + index + place catalogue, one folder per version |

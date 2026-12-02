@@ -4,6 +4,8 @@
     POST /ask         a question about filming locations, answered only from the database
     POST /submit      suggest a filming spot (waits for review)
     POST /feedback    thumbs up / down on a result
+    POST /forget      delete a photo the person chose to give us (api/kept.py)
+    POST /hint        the person says where a photo they gave us really is
     GET  /health      model and index versions, places indexed
 
 Run locally:  uv run --group api uvicorn api.main:app --reload --port 7860
@@ -11,6 +13,7 @@ Run locally:  uv run --group api uvicorn api.main:app --reload --port 7860
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import time
 import uuid
@@ -26,6 +29,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from api.ask import Asker, AskIn, AskOut, AskUnavailableError
+from api.kept import KeptPhotos, clean_jpeg
 from api.ratelimit import RateLimiter
 from api.recognise import Recogniser
 from api.settings import Settings, get_settings
@@ -100,11 +104,21 @@ class RecogniseOut(BaseModel):
     productions_total: int = 0
     used_gps: bool = False
     latency_ms: int
+    kept: bool = Field(default=False, description="The person gave us this photo for training")
 
 
 class FeedbackIn(BaseModel):
     upload_id: uuid.UUID
     correct: bool
+
+
+class ForgetIn(BaseModel):
+    upload_id: uuid.UUID
+
+
+class HintIn(BaseModel):
+    upload_id: uuid.UUID
+    place: str = Field(min_length=2, max_length=120, description="Where the photo really is")
 
 
 class HealthOut(BaseModel):
@@ -139,6 +153,7 @@ def create_app(
     upload_log: UploadLog | None = None,
     asker: Asker | None = None,
     submissions: SubmissionStore | None = None,
+    kept: KeptPhotos | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
 
@@ -150,6 +165,11 @@ def create_app(
         app.state.upload_log = upload_log or UploadLog(
             settings.supabase_url, settings.supabase_service_role_key
         )
+        app.state.kept = kept or KeptPhotos(
+            settings.supabase_url, settings.supabase_service_role_key
+        )
+        # Old kept photos go on every start (Cloud Run starts often), in the background.
+        app.state.prune_task = asyncio.create_task(app.state.kept.prune())
         app.state.limiter = RateLimiter(settings.rate_limit_per_minute)
         app.state.ask_limiter = RateLimiter(settings.ask_per_minute)
         # 3 suggestions every 10 minutes per visitor.
@@ -170,6 +190,8 @@ def create_app(
             "on" if app.state.upload_log.enabled else "off",
         )
         yield
+        app.state.prune_task.cancel()
+        await app.state.kept.close()
         await app.state.upload_log.close()
         await app.state.asker.close()
         await app.state.submissions.close()
@@ -272,6 +294,7 @@ def create_app(
         image: Annotated[UploadFile, File(description="JPEG, PNG or WebP, up to 8 MB")],
         lat: Annotated[float | None, Form(ge=-90, le=90)] = None,
         lon: Annotated[float | None, Form(ge=-180, le=180)] = None,
+        keep: Annotated[bool, Form(description="Give us this photo to train the model")] = False,
     ) -> RecogniseOut:
         enforce_rate_limit(request)
         started = time.perf_counter()
@@ -291,13 +314,18 @@ def create_app(
         except BadImageError as err:
             raise HTTPException(status_code=400, detail="not_an_image") from err
         finally:
-            del data  # the photo is never written anywhere (ADR-010)
+            del data  # the uploaded file itself is never written anywhere (ADR-010)
 
         r: Recogniser = request.app.state.recogniser
         result = await run_in_threadpool(r.recognise, img, lat, lon)
+        upload_id = str(uuid.uuid4())
+        # Only with the person's tick: a fresh JPEG of the pixels, no EXIF or GPS.
+        kept = False
+        if keep and request.app.state.kept.enabled:
+            jpeg = await run_in_threadpool(clean_jpeg, img)
+            kept = await request.app.state.kept.save(upload_id, jpeg)
         img.close()
 
-        upload_id = str(uuid.uuid4())
         latency_ms = int(1000 * (time.perf_counter() - started))
         await request.app.state.upload_log.record(
             upload_id,
@@ -306,6 +334,7 @@ def create_app(
             result.score,
             abstained=result.status == "not_known",
             latency_ms=latency_ms,
+            kept=kept,
         )
 
         out = RecogniseOut(
@@ -315,6 +344,7 @@ def create_app(
             confidence=round(result.score, 4),
             used_gps=result.used_gps,
             latency_ms=latency_ms,
+            kept=kept,
         )
         if result.place_key:
             entry = r.catalog[result.place_key]
@@ -365,6 +395,23 @@ def create_app(
         ok = await request.app.state.upload_log.feedback(str(body.upload_id), body.correct)
         if not ok and request.app.state.upload_log.enabled:
             raise HTTPException(status_code=404, detail="unknown_upload")
+
+    @app.post("/forget", status_code=204)
+    async def forget(request: Request, body: ForgetIn) -> None:
+        """Delete a kept photo. Only the person's browser knows the random id.
+        Always 204, so nobody can probe which ids exist."""
+        enforce_rate_limit(request)
+        upload_id = str(body.upload_id)
+        if await request.app.state.kept.forget([upload_id]):
+            await request.app.state.upload_log.unkeep(upload_id)
+
+    @app.post("/hint", status_code=204)
+    async def hint(request: Request, body: HintIn) -> None:
+        """Only for a photo the person gave us, once. Always 204."""
+        enforce_rate_limit(request)
+        text = " ".join("".join(ch for ch in body.place if ch.isprintable()).split())
+        if len(text) >= 2:
+            await request.app.state.upload_log.hint(str(body.upload_id), text)
 
     return app
 

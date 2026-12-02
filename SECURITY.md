@@ -35,5 +35,5 @@ The audit runs with **no exceptions**. If a package has a known vulnerability, t
 
 ## Personal data
 - Commits use a GitHub no-reply email.
-- Uploaded photos are deleted after each search. No image or GPS is ever logged.
+- Uploaded photos are deleted after each search. No GPS or IP is ever logged. A photo is kept only if the person ticks "Help improve ShotSpot" for it: EXIF stripped, private bucket readable only by the service key, deletable via `/forget`, removed after 180 days (ADR-020).
   See [ADR-010](docs/adr/0010-privacy-by-default.md).

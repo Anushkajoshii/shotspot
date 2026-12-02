@@ -138,11 +138,20 @@ def read_catalog(processed: Path = PROCESSED_DIR) -> Catalog:
             c.shots.append(s)
             pairs.add((s.production_qid, s.place_key))
 
+    # Cast from the city step, plus cast fetched later for article titles.
+    credit_dirs = (wd, processed / "credits")
     people = {
-        p.wikidata_qid: p for p in _read(wd / "people.jsonl", Person, c, "people") if p.wikidata_qid
+        p.wikidata_qid: p
+        for d in credit_dirs
+        for p in _read(d / "people.jsonl", Person, c, "people")
+        if p.wikidata_qid
     }
     used: set[str] = set()
-    for cr in _read(wd / "credits.jsonl", Credit, c, "credits"):
+    seen_credits: set[tuple[str, str, str]] = set()
+    for cr in (cr for d in credit_dirs for cr in _read(d / "credits.jsonl", Credit, c, "credits")):
+        if (cr.production_qid, cr.person_qid, cr.role) in seen_credits:
+            continue
+        seen_credits.add((cr.production_qid, cr.person_qid, cr.role))
         if cr.production_qid in prods and cr.person_qid in people:
             c.credits.append(cr)
             used.add(cr.person_qid)

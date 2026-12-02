@@ -10,12 +10,14 @@ interface Props {
   preview: string | null;
   useLocation: boolean;
   onUseLocationChange: (v: boolean) => void;
+  keep: boolean;
+  onKeepChange: (v: boolean) => void;
   onFile: (file: File) => void;
 }
 
 const ACCEPT = "image/jpeg,image/png,image/webp,image/heic,image/heif";
 
-export function UploadPanel({ dict, busy, step, preview, useLocation, onUseLocationChange, onFile }: Props) {
+export function UploadPanel({ dict, busy, step, preview, useLocation, onUseLocationChange, keep, onKeepChange, onFile }: Props) {
   const [dragging, setDragging] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const cameraInput = useRef<HTMLInputElement>(null);
@@ -97,6 +99,18 @@ export function UploadPanel({ dict, busy, step, preview, useLocation, onUseLocat
             <span>
               <span className="font-medium">{dict.upload.useLocation}</span>
               <span className="block text-muted">{dict.upload.useLocationHelp}</span>
+            </span>
+          </label>
+          <label className="flex max-w-md cursor-pointer items-start gap-3 rounded-xl bg-surface-2 px-4 py-3 text-left text-sm">
+            <input
+              type="checkbox"
+              checked={keep}
+              onChange={(e) => onKeepChange(e.target.checked)}
+              className="mt-0.5 h-4 w-4 accent-[var(--accent)]"
+            />
+            <span>
+              <span className="font-medium">{dict.upload.keep}</span>
+              <span className="block text-muted">{dict.upload.keepHelp}</span>
             </span>
           </label>
         </div>

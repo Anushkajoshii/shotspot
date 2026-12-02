@@ -85,3 +85,57 @@ def test_files_that_dont_show_the_place_are_left_out():
     for name in ("File:Gateway of India at dusk.jpg", "File:Marine Drive skyline.jpg",
                  "File:Staircase inside Mehrangarh.jpg"):  # fmt: skip
         assert shows_the_place(name), name
+
+
+class FakeCommons:
+    """Answers categoryinfo and subcategory queries from a dict of categories."""
+
+    def __init__(self, cats: dict[str, tuple[int, list[str]]]):
+        self.cats = cats
+
+    def get_json(self, url, params):
+        if params.get("prop") == "categoryinfo":
+            pages = []
+            for t in params["titles"].split("|"):
+                name = t.removeprefix("Category:")
+                if name in self.cats:
+                    files, subs = self.cats[name]
+                    pages.append(
+                        {"title": t, "categoryinfo": {"files": files, "subcats": len(subs)}}
+                    )
+                else:
+                    pages.append({"title": t, "missing": True})
+            return {"query": {"pages": pages}}
+        name = params["cmtitle"].removeprefix("Category:")
+        subs = self.cats[name][1]
+        return {"query": {"categorymembers": [{"title": f"Category:{s}"} for s in subs]}}
+
+
+def _place(cat):
+    from data_pipeline.models import Place
+
+    return Place(name="Marine Drive", city="Mumbai", country="India", lat=0, lon=0,
+                 precision="spot", commons_category=cat, wikidata_qid="Q1", source="t")  # fmt: skip
+
+
+def test_an_empty_wikidata_category_falls_back_to_name_and_city():
+    from data_pipeline.commons import categories_for
+
+    fake = FakeCommons({"Marine Drive": (0, []), "Marine Drive, Mumbai": (169, ["Sunsets at it"])})
+    assert categories_for(fake, _place("Marine Drive"), need=20) == ["Marine Drive, Mumbai"]
+
+
+def test_few_files_add_subcategories_but_not_replicas_or_maps():
+    from data_pipeline.commons import categories_for
+
+    subs = ["Marine Drive at night", "Replicas of Marine Drive", "Maps of Marine Drive", "Sunsets"]
+    fake = FakeCommons({"Marine Drive": (3, subs)})
+    assert categories_for(fake, _place("Marine Drive"), need=20) == [
+        "Marine Drive", "Marine Drive at night", "Sunsets"
+    ]  # fmt: skip
+
+
+def test_no_category_at_all_gives_nothing():
+    from data_pipeline.commons import categories_for
+
+    assert categories_for(FakeCommons({}), _place(None), need=20) == []

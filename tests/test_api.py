@@ -338,3 +338,40 @@ def test_cors_allows_only_your_own_preview_sites():
         assert not allowed("https://shotspot-abc123-otherteam.vercel.app")  # someone else's
         assert not allowed("https://evil.example/https://shotspot-x-myteam.vercel.app")
         assert not allowed("https://shotspot-x-myteam.vercel.app.evil.com")
+
+
+def _collage(frames=5, w=300, fh=150):
+    """Frames stacked with hard cuts between them, like a shared film collage."""
+    img = Image.new("RGB", (w, frames * fh))
+    for i in range(frames):
+        img.paste((40 + 50 * (i % 2) * 3, 60, 200 - 30 * i), (0, i * fh, w, (i + 1) * fh))
+    return img
+
+
+def test_a_film_collage_is_searched_frame_by_frame():
+    # Whole collage and the faces look like nothing; one frame is the Hawa Mahal.
+    noise = l2_normalise(np.random.default_rng(7).normal(size=(5, DIM)))
+    seen = []
+
+    def embed(images):
+        seen.append(len(images))
+        return np.vstack([noise[:1], noise[1:3], CENTRES[[1]], noise[3:5]])
+
+    r = make_recogniser(lambda: None)
+    r.embed = embed
+    out = r.recognise(_collage())
+    assert seen == [6]  # the whole picture plus its five frames
+    assert out.status == "match" and out.place_key == "Q1"
+
+
+def test_an_ordinary_photo_is_searched_once():
+    seen = []
+
+    def embed(images):
+        seen.append(len(images))
+        return CENTRES[[0]]
+
+    r = make_recogniser(lambda: None)
+    r.embed = embed
+    assert r.recognise(Image.new("RGB", (640, 480))).place_key == "Q0"
+    assert seen == [1]

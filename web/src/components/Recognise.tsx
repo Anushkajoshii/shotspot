@@ -8,6 +8,7 @@ import type { Dictionary } from "@/i18n/dictionaries";
 import { UploadPanel } from "./UploadPanel";
 import { ResultView } from "./ResultView";
 import { NotKnown } from "./NotKnown";
+import { KeptNote } from "./KeptNote";
 
 type State =
   | { kind: "idle" }
@@ -18,6 +19,8 @@ type State =
 export function Recognise({ dict }: { dict: Dictionary }) {
   const [state, setState] = useState<State>({ kind: "idle" });
   const [useLocation, setUseLocation] = useState(false);
+  // Off by default and reset after each photo: consent is per photo.
+  const [keep, setKeep] = useState(false);
   const [locationNote, setLocationNote] = useState<string | null>(null);
   const resultRef = useRef<HTMLDivElement>(null);
   const previewRef = useRef<string | null>(null);
@@ -42,13 +45,14 @@ export function Recognise({ dict }: { dict: Dictionary }) {
           throw new ApiError(e instanceof Error && e.message === "image_too_large" ? "image_too_large" : "unsupported");
         }
         setState({ kind: "working", step: "searching", preview });
-        const result = await recognise(image, coords);
+        const result = await recognise(image, coords, fetch, keep);
+        setKeep(false);
         setState({ kind: "done", result, preview });
       } catch (e) {
         setState({ kind: "error", code: e instanceof ApiError ? e.code : "server", preview });
       }
     },
-    [useLocation, dict.upload.noLocationInPhoto],
+    [useLocation, keep, dict.upload.noLocationInPhoto],
   );
 
   useEffect(() => {
@@ -70,6 +74,8 @@ export function Recognise({ dict }: { dict: Dictionary }) {
         preview={state.kind === "working" ? state.preview : null}
         useLocation={useLocation}
         onUseLocationChange={setUseLocation}
+        keep={keep}
+        onKeepChange={setKeep}
         onFile={run}
       />
 
@@ -82,6 +88,9 @@ export function Recognise({ dict }: { dict: Dictionary }) {
         )}
         {state.kind === "done" && state.result.status === "not_known" && (
           <NotKnown dict={dict} preview={state.preview} onReset={reset} />
+        )}
+        {state.kind === "done" && state.result.kept && (
+          <KeptNote key={state.result.upload_id} uploadId={state.result.upload_id} text={dict.kept} />
         )}
         {state.kind === "error" && (
           <div role="alert" className="rounded-2xl border border-danger/30 bg-danger/10 p-5 text-sm">

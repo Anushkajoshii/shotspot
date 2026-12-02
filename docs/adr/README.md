@@ -23,3 +23,4 @@ Short notes on the big choices behind ShotSpot: what we chose and why.
 | [017](0017-keypoint-reranking-not-shipped-yet.md) | Keypoint re-ranking is built and measured, but not switched on yet |
 | [018](0018-calibrated-not-a-known-spot.md) | Calibrated "not a known spot" |
 | [019](0019-weekly-job-reports-index-changes.md) | The weekly job refreshes data, not the model's index |
+| [020](0020-opt-in-photos-for-training.md) | Photos for training only with a tick, per photo |

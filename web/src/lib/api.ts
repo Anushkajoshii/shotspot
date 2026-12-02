@@ -44,6 +44,8 @@ export interface RecogniseResult {
   productions_total: number;
   used_gps: boolean;
   latency_ms: number;
+  /** The person ticked "help improve ShotSpot" and the photo was kept. */
+  kept?: boolean;
 }
 
 export type ErrorCode =
@@ -75,9 +77,11 @@ export async function recognise(
   image: Blob,
   coords?: { lat: number; lon: number } | null,
   fetchImpl: typeof fetch = fetch,
+  keep = false,
 ): Promise<RecogniseResult> {
   const form = new FormData();
   form.append("image", image, "photo.jpg");
+  if (keep) form.append("keep", "true");
   if (coords) {
     form.append("lat", coords.lat.toFixed(5));
     form.append("lon", coords.lon.toFixed(5));
@@ -123,4 +127,28 @@ export async function sendFeedback(uploadId: string, correct: boolean, fetchImpl
   } catch {
     return false;
   }
+}
+
+async function postJson(path: string, body: unknown, fetchImpl: typeof fetch): Promise<boolean> {
+  try {
+    const res = await fetchImpl(`${API_URL}${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(10_000),
+    });
+    return res.status === 204;
+  } catch {
+    return false;
+  }
+}
+
+/** Delete a photo the person gave us. */
+export function forgetPhoto(uploadId: string, fetchImpl: typeof fetch = fetch): Promise<boolean> {
+  return postJson("/forget", { upload_id: uploadId }, fetchImpl);
+}
+
+/** Where a photo the person gave us really is, in their words. */
+export function sendPlaceHint(uploadId: string, place: string, fetchImpl: typeof fetch = fetch): Promise<boolean> {
+  return postJson("/hint", { upload_id: uploadId, place: place.trim().slice(0, 120) }, fetchImpl);
 }
