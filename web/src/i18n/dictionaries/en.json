@@ -167,13 +167,13 @@
   "ask": {
     "title": "Ask ShotSpot",
     "subtitle": "Ask where something was filmed, or what was filmed somewhere.",
-    "placeholder": "Where was Squid Game shot?",
+    "placeholder": "What was filmed at the Gateway of India?",
     "button": "Ask",
     "asking": "Looking…",
     "examples": [
-      "Where was Squid Game shot?",
-      "Jon Favreau filming locations",
-      "Series filmed in Mumbai"
+      "What was filmed at the Gateway of India?",
+      "Films shot in Hyderabad",
+      "Where was The Dark Knight Rises shot?"
     ],
     "notFound": "That's not in ShotSpot yet. Try another title, star or place.",
     "unavailable": "Asking isn't available right now. Please try again later.",

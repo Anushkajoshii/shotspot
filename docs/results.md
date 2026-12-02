@@ -61,17 +61,17 @@ Source: [evals/results/quantization.json](../evals/results/quantization.json).
 
 | | |
 |---|---|
-| Places | 925 (6,952 credited Commons photos) |
-| Films and series | 2,302 |
-| People | 23,149 |
-| Filming shots | 2,672 |
-| Cities | Mumbai, Jaipur, Goa, Los Angeles, Seoul |
+| Places | 1,031 (8,247 credited Commons photos) |
+| Films and series | 2,458 |
+| People | 22,672 |
+| Filming shots | 2,862 (327 in India) |
+| Cities | Mumbai, Delhi, Hyderabad, Jaipur, Agra, Udaipur, Jodhpur, Goa, Los Angeles |
 
-Counted from the live database on 1 December 2026. The weekly job adds to
+Counted from the live database on 2 December 2026. The weekly job adds to
 these every Monday.
 
 **Real uploads so far** (`make live-report`, last 90 days): 32 searches with
-the current model, 62.5% answered, p50 85 ms. This is mostly testing by the
+the previous model, 62.5% answered, p50 85 ms. This is mostly testing by the
 author, so it isn't a measure of quality yet; it becomes one after friend
 testing.
 
@@ -91,8 +91,8 @@ blocking time from 1.1 s to 30 ms.
 
 | | |
 |---|---|
-| Python tests (pipeline, model, API, database) | 233 |
-| Web tests (Vitest + Testing Library) | 94 |
+| Python tests (pipeline, model, API, database) | 235 |
+| Web tests (Vitest + Testing Library) | 99 |
 | Database checks in CI | Every migration applied to PostGIS; row-level security and privacy tested |
 | Model gate | 60-photo smoke eval on every PR; Recall@5 may not drop more than 3 points |
 | Security | gitleaks and GitGuardian secret scans, dependency audit, on every PR |

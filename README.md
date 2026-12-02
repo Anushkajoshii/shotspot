@@ -15,7 +15,7 @@
 
 [How it works](#how-it-works) · [Features](#features) · [Results](#evaluation) · [Failure gallery](docs/failures.md) · [Architecture](docs/architecture.md)
 
-<img src="docs/images/demo.gif" width="320" alt="ShotSpot on a phone: a photo of City Palace, Jaipur is recognised, then its place page, map, the film The Fall, Near me and the Hindi home page">
+<img src="docs/images/demo.gif" width="320" alt="ShotSpot on a phone: a selfie in front of the Gateway of India is recognised, with the films shot there, then Ask answers what was filmed in Hyderabad">
 
 <sub>The live site on a phone. Photos: Antoine Taveneaux (uploaded, CC BY-SA 3.0) and Rakesh Krishna Kumar (reference, CC BY-SA 2.0), via Wikimedia Commons; poster from TMDB.</sub>
 
@@ -199,7 +199,7 @@ shotspot/
 
 - **Decisions are written down:** 19 [ADRs](docs/adr/) explain the "why" behind the design, including two features that were built, measured and *not* shipped.
 - **Small, conventional commits** (`feat:`, `data:`, `eval:`, `ci:`) on feature branches, merged through pull requests with CI.
-- **Tested:** 233 Python tests and 94 web tests; every database migration is applied to PostGIS in CI, with row-level security and privacy checks.
+- **Tested:** 235 Python tests and 99 web tests; every database migration is applied to PostGIS in CI, with row-level security and privacy checks.
 - **Secure by default:** every commit and PR is scanned for secrets, and no keys live in the repo. The API validates uploads, rate-limits clients without storing IPs, and runs as a non-root user.
 - **Production-like CI:** every PR builds the real Docker image and calls its endpoints. Merges to `main` deploy automatically.
 - **Quality gates:** every PR runs a 60-photo smoke eval through the API's own code, and CI blocks it if Recall@5 drops more than 3 points. Promoting a model needs its full test-set results and registers it in the MLflow model registry.
