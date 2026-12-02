@@ -168,7 +168,7 @@ Testers uploaded selfies at Marine Drive and screenshots from films, and the liv
 - **By city:** Jaipur 83% and Mumbai 56% Recall@1 are strong; Goa (10%, only 10 test photos) was the weakest.
 - **Keypoint re-ranking (ALIKED + LightGlue + MAGSAC) was built and measured, but isn't switched on.** On the same search it fixed 15 answers and broke 11 (+0.9 points, within the margin), made "not a known spot" weaker, and costs +0.46 s per photo. Commons photos of one place are often taken from very different angles, so few points line up. See [ADR-017](docs/adr/0017-keypoint-reranking-not-shipped-yet.md).
 - **int8 quantization was built and measured.** It's 1.8× faster (45 ms against 81 ms per photo on 2 CPUs), uses half the memory, and the model is 3.5× smaller, but it consistently costs about one point of accuracy. Both are already fast, so fp32 stays live and int8 is ready for when traffic grows ([ADR-007](docs/adr/0007-onnx-int8-on-free-cpu.md)).
-- **In production, every photo is indexed** (8,102 photos of 914 places), not just the evaluation's reference set. Held-out photos only exist to measure the model honestly.
+- **In production, every photo is indexed** (8,616 photos of 924 places), not just the evaluation's reference set. Held-out photos only exist to measure the model honestly.
 
 Film frames and site photos are reported separately, because the gap between them is the problem this project sets out to close.
 

@@ -125,13 +125,18 @@ def test_an_empty_wikidata_category_falls_back_to_name_and_city():
     assert categories_for(fake, _place("Marine Drive"), need=20) == ["Marine Drive, Mumbai"]
 
 
-def test_few_files_add_subcategories_but_not_replicas_or_maps():
+def test_few_files_add_subcategories_about_the_place_only():
     from data_pipeline.commons import categories_for
 
-    subs = ["Marine Drive at night", "Replicas of Marine Drive", "Maps of Marine Drive", "Sunsets"]
+    subs = [
+        "Marine Drive at night", "Replicas of Marine Drive", "Maps of Marine Drive", "Sunsets",
+        "James Caan", "Burials at Marine Drive", "Events at Marine Drive",
+    ]  # fmt: skip
     fake = FakeCommons({"Marine Drive": (3, subs)})
+    # Not replicas or maps, not a person or burials or events filed there, and
+    # not a subcategory that doesn't name the place at all.
     assert categories_for(fake, _place("Marine Drive"), need=20) == [
-        "Marine Drive", "Marine Drive at night", "Sunsets"
+        "Marine Drive", "Marine Drive at night"
     ]  # fmt: skip
 
 
