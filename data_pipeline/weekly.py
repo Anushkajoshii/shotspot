@@ -9,10 +9,11 @@ data from the last good run, except the final load, which fails the job:
 1. wikidata  new filming locations, titles and cast (asked fresh, not cached)
 2. places    merge them with the landmarks
 3. tmdb      posters, cast and films now in cinemas
-4. extract   filming spots from articles, the next batch of titles
-5. load      everything into Supabase; new rows get added_at = now, which is
+4. extract   filming spots from film articles, the next batch of titles
+5. place_films  films named in the articles of places not read yet
+6. load      everything into Supabase; new rows get added_at = now, which is
              what fills the "New on ShotSpot" feed
-6. index     how many places the live search index doesn't know yet. The
+7. index     how many places the live search index doesn't know yet. The
              index ships with the model and only changes through the gated
              model release (ADR-014), so this step reports, it never deploys.
 
@@ -41,7 +42,8 @@ from data_pipeline.io import read_jsonl
 log = logging.getLogger(__name__)
 
 REPORT_DIR = PROCESSED_DIR / "weekly"
-STEPS = ("wikidata", "places", "tmdb", "extract", "load", "index")
+PLACE_ARTICLES_PER_RUN = 200  # about 10 minutes at Wikipedia's polite pace
+STEPS = ("wikidata", "places", "tmdb", "extract", "place_films", "load", "index")
 
 
 @dataclass
@@ -84,13 +86,14 @@ def new_places(catalog_path: Path | None) -> tuple[int, list[str]]:
 
 
 def run(skip: set[str], extract_limit: int, catalog: Path | None) -> list[StepResult]:
-    from data_pipeline import extract, load, merge, tmdb, wikidata
+    from data_pipeline import extract, load, merge, place_films, tmdb, wikidata
 
     steps: dict[str, Callable[[], int | None]] = {
         "wikidata": lambda: wikidata.main(["--fresh"]),
         "places": merge.main,
         "tmdb": lambda: tmdb.main([]),
         "extract": lambda: extract.main(["--limit", str(extract_limit)]),
+        "place_films": lambda: place_films.main(["--limit", str(PLACE_ARTICLES_PER_RUN)]),
         "load": lambda: load.main([]),
     }
     results = []

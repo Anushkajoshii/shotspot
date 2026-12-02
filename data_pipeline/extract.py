@@ -44,7 +44,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from data_pipeline.config import CACHE_DIR, CITIES, PROCESSED_DIR, get_settings
-from data_pipeline.http import PoliteClient
+from data_pipeline.http import PoliteClient, RateLimitedError
 from data_pipeline.io import read_jsonl, write_jsonl
 from data_pipeline.models import Place, Production, Shot
 
@@ -377,7 +377,9 @@ def process(
             return Done(production_qid=qid, outcome="guard_blocked"), [], []
         found = ask_model(client, prod.title, prod.year, text)
     except Exception as err:  # one bad title must not stop the batch
-        log.warning("Skipped %s: %s", prod.title, type(err).__name__)
+        # A rate limit says which host and how long (no secrets); others only their type.
+        why = str(err) if isinstance(err, RateLimitedError) else type(err).__name__
+        log.warning("Skipped %s: %s", prod.title, why)
         return Done(production_qid=qid, outcome="error"), [], []
 
     url = article_url(title)
