@@ -1,0 +1,38 @@
+[
+  {
+    "slug": "gateway-of-india",
+    "place": "Gateway of India",
+    "city": "Mumbai",
+    "commons_id": 72898481,
+    "author": "Rohanpunekar",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Gate_way_india_view.jpg"
+  },
+  {
+    "slug": "hawa-mahal",
+    "place": "Hawa Mahal",
+    "city": "Jaipur",
+    "commons_id": 177132884,
+    "author": "Dudva",
+    "licence": "CC0",
+    "source": "https://commons.wikimedia.org/wiki/File:East_facade_of_the_Hawa_Mahal.jpg"
+  },
+  {
+    "slug": "charminar",
+    "place": "Charminar",
+    "city": "Hyderabad",
+    "commons_id": 194013215,
+    "author": "Sannjuu",
+    "licence": "CC BY 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Charminaar_on_july.jpg"
+  },
+  {
+    "slug": "griffith-observatory",
+    "place": "Griffith Observatory",
+    "city": "Los Angeles",
+    "commons_id": 14716812,
+    "author": "Plane777 at English Wikipedia",
+    "licence": "Public domain",
+    "source": "https://commons.wikimedia.org/wiki/File:Griffith_Observatory,_Los_Angeles,_California.jpg"
+  }
+]

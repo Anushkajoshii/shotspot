@@ -9,6 +9,7 @@ import { UploadPanel } from "./UploadPanel";
 import { ResultView } from "./ResultView";
 import { NotKnown } from "./NotKnown";
 import { KeptNote } from "./KeptNote";
+import { Samples } from "./Samples";
 
 type State =
   | { kind: "idle" }
@@ -78,6 +79,8 @@ export function Recognise({ dict }: { dict: Dictionary }) {
         onKeepChange={setKeep}
         onFile={run}
       />
+
+      {state.kind !== "done" && <Samples text={dict.samples} busy={busy} onPick={run} />}
 
       <div ref={resultRef} tabIndex={-1} aria-live="polite" className="scroll-mt-6 outline-none">
         {locationNote && state.kind !== "idle" && (
