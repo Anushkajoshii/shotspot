@@ -5,37 +5,40 @@ script that made it is named next to it.
 
 ## Recognising a place
 
-**Test set v3** is place-held-out: 424 photos of 133 places the model never
-saw in training or tuning, plus 248 photos of places that aren't in the
-database at all, across nine cities. Brackets show 95% confidence intervals.
-The previous model was re-scored on the same photos, so the two rows compare
-fairly.
+**Live model:** `dinov2-small-ft-people-20261202b-all` (8,616 photos of 924
+places in the live index).
 
-| Model | Recall@1 | Recall@5 | Recall@1 · film look | Median distance error |
-|---|---|---|---|---|
-| Previous: fine-tuned + film look | 38.0% (33 to 43) | 54.5% (50 to 59) | 31.4% | 4.9 km |
-| **Live: + people in front, more Indian photos** | **40.3% (36 to 45)** | **55.4% (51 to 60)** | **34.2%** | **3.5 km** |
+**Test set v3** is place-held-out: 439 photos of 133 places the model never
+saw in training or tuning, plus 256 photos of places that aren't in the
+database at all (695 images, nine cities). Brackets show 95% confidence
+intervals.
 
-**Photos like testers upload** ([evals/views_eval.py](../evals/views_eval.py)):
-
-| | Previous | Live |
+| | Site photos | Simulated film look |
 |---|---|---|
-| A person standing in front of the place, Recall@1 | 36.3% | **38.0%** |
-| A cinema screenshot (2.39:1 with black bars), Recall@1 | 25.0% | 24.1% |
+| Recall@1 | **40.1%** (35 to 45) | 33.9% (29 to 38) |
+| Recall@5 | **56.0%** (51 to 61) | 50.1% (45 to 55) |
+| Median distance error | 3.8 km | 8.5 km |
 
 **"Not a known spot"**, calibrated on val so answers are right at least 80%
-of the time:
+of the time, checked on test:
 
-| | Previous | Live model on test |
-|---|---|---|
-| Answers that are right | 71.3% | **83.2%** |
-| Unknown places that get "not a known spot" | 87.9% | **94.0%** |
-| Known-place photos answered (and right) | 30.0% | 25.7% |
-| Calibration error (lower is better) | 0.058 | 0.043 |
+| | Live model |
+|---|---|
+| Answers that are right | **80.9%** |
+| Unknown places that get "not a known spot" | **93.0%** |
+| Known-place photos answered (and right) | 26.9% |
+| Calibration error (lower is better) | 0.043 |
 
 It answers about a quarter of known-place photos. The rest get an honest
 "not a known spot" rather than a guess; the [failure gallery](failures.md)
-shows why.
+shows why. "Right" counts an answer within the same site (places under
+250 m apart, like a monument and its gate) as one answer
+([ADR-018](adr/0018-calibrated-not-a-known-spot.md)).
+
+**Photos like testers upload** ([evals/views_eval.py](../evals/views_eval.py),
+measured on the 1 December model and the 672-photo version of test set v3):
+a person standing in front, Recall@1 38.0%; a cinema screenshot (2.39:1 with
+black bars), Recall@1 24.1%.
 
 Sources: [evals/results/dinov2-small-ft-people.md](../evals/results/dinov2-small-ft-people.md)
 and [dinov2-small-ft-film-v3.md](../evals/results/dinov2-small-ft-film-v3.md),
@@ -91,8 +94,61 @@ blocking time from 1.1 s to 30 ms.
 
 | | |
 |---|---|
-| Python tests (pipeline, model, API, database) | 235 |
-| Web tests (Vitest + Testing Library) | 99 |
+| Python tests (pipeline, model, API, database) | 256 |
+| Web tests (Vitest + Testing Library) | 108 |
 | Database checks in CI | Every migration applied to PostGIS; row-level security and privacy tested |
 | Model gate | 60-photo smoke eval on every PR; Recall@5 may not drop more than 3 points |
 | Security | gitleaks and GitGuardian secret scans, dependency audit, on every PR |
+
+## How the live model got here (earlier releases)
+
+### 1 December retrain: more Indian places, people in front
+
+Testers uploaded selfies at Marine Drive and screenshots from films, and the live model said "not a known spot" to all of them. This release adds Delhi, Agra, Hyderabad, Udaipur and Jodhpur, about twice the reference photos for Indian places (8,300 photos of 916 places), and trains with a person-shaped figure in front of 35% of training photos, so a person in the frame stops mattering. Both models were scored on the same new test set (v3, above). Full reports: [new](../evals/results/dinov2-small-ft-people.md), [previous](../evals/results/dinov2-small-ft-film-v3.md), [selfies and screenshots](../evals/results/dinov2-small-ft-people-views.md).
+
+| Test photos | Measure | Previous model | New model |
+|---|---|---|---|
+| Site photos | Recall@1 | 38.0% (33 to 43) | **40.3%** (36 to 45) |
+| Site photos | Recall@5 | 54.5% | **55.4%** |
+| Simulated film look | Recall@1 | 31.4% | **34.2%** |
+| Person in front (selfie) | Recall@1 | 36.3% | **38.0%** |
+| Cinema screenshot (2.39:1, bars) | Recall@1 | 25.0% | 24.1% |
+| All | Right answers when it answers | 71.3% | **83.2%** |
+| All | Unknown places caught | 87.9% | **94.0%** |
+| By city, Recall@1 | Delhi / Mumbai / Hyderabad | 44.6% / 44.7% / 28.8% | **51.8%** / **45.7%** / 28.8% |
+
+- **It's better at what testers did most:** plain and selfie photos, and it's much more often right when it answers (83% against 71%).
+- **Cinema screenshots didn't improve.** Recall@1 is flat (24% against 25%, within the margin). Trimming black bars and looking at three squares instead of the centre ([ml/views.py](../ml/views.py)) was measured too and didn't help either, so it isn't shipped. Real film frames for training are the next step.
+- **Gains are modest and the intervals overlap.** It was released because it's ahead on every measure except screenshots, cleared the release gates (Recall@5 floor and the 60-photo smoke test), and holds back better.
+
+### Ablation (on test set v2)
+
+**Test set v2:** 431 photos of 125 held-out places, plus 201 photos of places not in the database (632 images). Brackets show 95% confidence intervals. Full report: [evals/results/ablation.md](../evals/results/ablation.md), generated by `evals/ablations.py` from the saved results.
+
+| Step | Recall@1 · site | Recall@5 · site | Recall@1 · film look | Recall@5 · film look |
+|---|---|---|---|---|
+| Off-the-shelf DINOv2-small | 32.0% (28 to 36) | 43.9% (39 to 48) | 28.1% (24 to 32) | 40.1% (35 to 45) |
+| + fine-tuned (Multi-Similarity) | 33.9% (29 to 39) | 47.8% (43 to 53) | 27.8% (23 to 32) | 43.4% (39 to 48) |
+| + film-look augmentations | 35.5% (31 to 40) | 49.9% (45 to 55) | 28.5% (24 to 33) | 44.5% (40 to 49) |
+| + keypoint re-ranking (not shipped, see ADR-017) | 36.4% (32 to 41) | 49.9% (45 to 55) | 30.4% (26 to 35) | 44.5% (40 to 49) |
+| + int8 quantised (ready, not shipped, see ADR-007) | 34.1% (30 to 39) | 49.2% (45 to 54) | 27.8% (24 to 32) | 42.9% (38 to 48) |
+
+**Saying "not a known spot" (calibrated so answers are right at least 80% of the time):**
+
+| Step | Right answers (test) | Known photos answered correctly | Unknown caught | Calibration error |
+|---|---|---|---|---|
+| Off-the-shelf DINOv2-small | 82.3% | 18.3% | 95.5% | 0.034 |
+| + fine-tuned (Multi-Similarity) | 74.8% | 20.0% | 92.5% | 0.038 |
+| + film-look augmentations | 80.2% | 21.6% | 94.5% | 0.046 |
+
+**What the numbers say:**
+- **Calibration (milestone 18) made answers trustworthy.** Before, 57.5% of answers were wrong. Now three search signals become a probability, calibrated on val, and ShotSpot answers only when it should be right at least 80% of the time. On test, 80.2% of answers are right, 94.5% of unknown places get "not a known spot", and the calibration error is just 0.046. The trade-off is that it answers about a quarter of known-place photos (see [ADR-018](adr/0018-calibrated-not-a-known-spot.md)).
+- **Recall improves modestly.** Recall@5 on site photos rose 6 points (44% → 50%), and its confidence intervals barely overlap. The Recall@1 gain (+3.5) is within the intervals, so it's not certain yet.
+- **Before calibration, fine-tuning had already made "not a known spot" safer.** With one threshold on raw similarity, it caught 70% of unknown places (up from 43%) and confident wrong answers fell from 71% to 58%.
+- **A correction.** On the smaller v1 test set (123 photos), film-look Recall@1 seemed to rise from 31.7% to 39.0%. On v2 (431 photos) it's flat (28% → 28.5%), so that gain was mostly chance. The film-frame gap is still open; real film frames and keypoint re-ranking are next.
+- **By city:** Jaipur 83% and Mumbai 56% Recall@1 are strong; Goa (10%, only 10 test photos) was the weakest.
+- **Keypoint re-ranking (ALIKED + LightGlue + MAGSAC) was built and measured, but isn't switched on.** On the same search it fixed 15 answers and broke 11 (+0.9 points, within the margin), made "not a known spot" weaker, and costs +0.46 s per photo. Commons photos of one place are often taken from very different angles, so few points line up. See [ADR-017](adr/0017-keypoint-reranking-not-shipped-yet.md).
+- **int8 quantization was built and measured.** It's 1.8× faster (45 ms against 81 ms per photo on 2 CPUs), uses half the memory, and the model is 3.5× smaller, but it consistently costs about one point of accuracy. Both are already fast, so fp32 stays live and int8 is ready for when traffic grows ([ADR-007](adr/0007-onnx-int8-on-free-cpu.md)).
+- **In production, every photo is indexed** (8,616 photos of 924 places), not just the evaluation's reference set. Held-out photos only exist to measure the model honestly.
+
+Film frames and site photos are reported separately, because the gap between them is the problem this project sets out to close.

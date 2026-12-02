@@ -14,6 +14,26 @@ tested code, merged through a pull request with CI.
 | 7. Community | Add-a-spot and review queue, upload log, feedback buttons, failed-query export | Done |
 | 8. On-site fun | Near me, camera view, Play the scene, bucket list, follow, phone audit, final docs | Done |
 
+## Freeze: 9 December 2026
+
+Model work (more training data, retraining) continues until **9 December
+2026**. After that date only bug fixes go in, and the numbers below are
+final.
+
+| Metric | Now (2 Dec, `20261202b`) | Final (9 Dec) |
+|---|---|---|
+| Recall@1, site photos, place-held-out | 40.1% | |
+| Recall@5, site photos | 56.0% | |
+| Right answers when it answers | 80.9% | |
+| Unknown places caught | 93.0% | |
+| p50 / p95 latency, 2 free CPUs | 81 / 88 ms | |
+| Index size | 8,616 photos, 924 places | |
+| Friend-test thumbs-up rate | not measured yet | |
+| Friend-test "not a known spot" rate | not measured yet | |
+
+Test set v3 at freeze: 695 images (439 photos of 133 held-out places, 256 of
+places not in the database). Sources: [results.md](results.md).
+
 ## Next
 
 1. **Friend testing**, then fix what two or more people hit.
