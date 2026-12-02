@@ -1,0 +1,1101 @@
+{
+  "model": "dinov2-small-ft-people",
+  "threshold": 0.5049983251134129,
+  "test_photos": 672,
+  "counts": {
+    "confident_wrong": 7,
+    "unknown_answered": 15,
+    "missed": 185
+  },
+  "confident_wrong": [
+    {
+      "query": {
+        "commons_id": 162820593,
+        "url": "https://upload.wikimedia.org/wikipedia/commons/f/f0/Indian_Folk_Cultural_Monument_%28211%29.jpg",
+        "file_name": "Indian Folk Cultural Monument (211).jpg",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q3520892/162820593.jpg",
+        "author": "AmanAgrahari01"
+      },
+      "truth": {
+        "key": "Q3520892",
+        "name": "Mumba Devi Temple",
+        "city": "Mumbai"
+      },
+      "in_database": true,
+      "guess": {
+        "key": "Q4838092",
+        "name": "Babulnath",
+        "city": "Mumbai"
+      },
+      "matched_photo": {
+        "commons_id": 162820649,
+        "url": "https://upload.wikimedia.org/wikipedia/commons/1/11/Babulnath_Temple_in_Mumbai%2C_Maharashtra.jpg",
+        "file_name": "Babulnath Temple in Mumbai, Maharashtra.jpg",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q4838092/162820649.jpg",
+        "author": "AmanAgrahari01"
+      },
+      "confidence": 0.998,
+      "similarity": 0.971,
+      "km_apart": 2.8,
+      "true_rank_in_top5": 2
+    },
+    {
+      "query": {
+        "commons_id": 51049502,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/Akbari_Mahal.jpg/960px-Akbari_Mahal.jpg",
+        "file_name": "Akbari Mahal.jpg",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q97881897/51049502.jpg",
+        "author": "Saumya Pareek"
+      },
+      "truth": {
+        "key": "Q97881897",
+        "name": "Akbari Mahal",
+        "city": "Agra"
+      },
+      "in_database": true,
+      "guess": {
+        "key": "Q3612475",
+        "name": "Jahangiri Mahal",
+        "city": "Agra"
+      },
+      "matched_photo": {
+        "commons_id": 37506973,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/61/Agra_Fort_05_%28Friar%27s_Balsam_Flickr%29.jpg/960px-Agra_Fort_05_%28Friar%27s_Balsam_Flickr%29.jpg",
+        "file_name": "Agra Fort 05 (Friar's Balsam Flickr).jpg",
+        "licence": "CC BY 2.0",
+        "licence_url": "https://creativecommons.org/licenses/by/2.0",
+        "local_path": "data/raw/photos/Q3612475/37506973.jpg",
+        "author": "Christopher John SSF from Stroud, NSW, Australia"
+      },
+      "confidence": 0.932,
+      "similarity": 0.835,
+      "km_apart": 0.3,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 40681953,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/Animal%28anshumaan%27s_photography%29.jpg/960px-Animal%28anshumaan%27s_photography%29.jpg",
+        "file_name": "Animal(anshumaan's photography).jpg",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q5250803/40681953.jpg",
+        "author": "Anshumaan001"
+      },
+      "truth": {
+        "key": "Q5250803",
+        "name": "Deer Park",
+        "city": "Delhi"
+      },
+      "in_database": true,
+      "guess": {
+        "key": "Q22080053",
+        "name": "Sajjangarh Biological Park",
+        "city": "Udaipur"
+      },
+      "matched_photo": {
+        "commons_id": 49804298,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/66/Caged_deers.jpg/960px-Caged_deers.jpg",
+        "file_name": "Caged deers.jpg",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q22080053/49804298.jpg",
+        "author": "Manoj Malviya96"
+      },
+      "confidence": 0.902,
+      "similarity": 0.76,
+      "km_apart": 564.36,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 21117290,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/A_chattri_on_the_Yamuna_Bank.JPG/960px-A_chattri_on_the_Yamuna_Bank.JPG",
+        "file_name": "A chattri on the Yamuna Bank.JPG",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "local_path": "data/raw/photos/Q12061618/21117290.jpg",
+        "author": "Arpita Roy08"
+      },
+      "truth": {
+        "key": "Q12061618",
+        "name": "Mehtab Bagh",
+        "city": "Agra"
+      },
+      "in_database": true,
+      "guess": {
+        "key": "Q9141",
+        "name": "Taj Mahal",
+        "city": "Agra"
+      },
+      "matched_photo": {
+        "commons_id": 27963131,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/67/Mehtab_Bagh_on_the_river_bank_opposite_the_Taj_Mahal%2C_2011-12-28.JPG/960px-Mehtab_Bagh_on_the_river_bank_opposite_the_Taj_Mahal%2C_2011-12-28.JPG",
+        "file_name": "Mehtab Bagh on the river bank opposite the Taj Mahal, 2011-12-28.JPG",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "local_path": "data/raw/photos/Q9141/27963131.jpg",
+        "author": "Andrew Gray"
+      },
+      "confidence": 0.767,
+      "similarity": 0.839,
+      "km_apart": 0.53,
+      "true_rank_in_top5": 4
+    },
+    {
+      "query": {
+        "commons_id": 58610805,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bc/Vattentornet_vid_Warner_Bros.jpg/960px-Vattentornet_vid_Warner_Bros.jpg",
+        "file_name": "Vattentornet vid Warner Bros.jpg",
+        "licence": "CC0",
+        "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "local_path": "data/raw/photos/Q16683162/58610805.jpg",
+        "author": "This image was produced by me, David Castor ( user:dcastor ). The pictures I submit to the Wikipedia Project are…"
+      },
+      "truth": {
+        "key": "Q16683162",
+        "name": "Warner Bros. Studios, Burbank",
+        "city": "Los Angeles"
+      },
+      "in_database": true,
+      "guess": {
+        "key": "Q16668873",
+        "name": "Paramount Pictures Studios",
+        "city": "Los Angeles"
+      },
+      "matched_photo": {
+        "commons_id": 74217337,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/Paramount_Filmstudios_Hollywood_%28125512435%29.jpeg/960px-Paramount_Filmstudios_Hollywood_%28125512435%29.jpeg",
+        "file_name": "Paramount Filmstudios Hollywood (125512435).jpeg",
+        "licence": "CC BY 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by/3.0",
+        "local_path": "data/raw/photos/Q16668873/74217337.jpg",
+        "author": "Dronepicr"
+      },
+      "confidence": 0.755,
+      "similarity": 0.725,
+      "km_apart": 7.25,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 162815111,
+        "url": "https://upload.wikimedia.org/wikipedia/commons/7/71/Indian_Folk_Cultural_Monument_%28223%29.jpg",
+        "file_name": "Indian Folk Cultural Monument (223).jpg",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q3520892/162815111.jpg",
+        "author": "AmanAgrahari01"
+      },
+      "truth": {
+        "key": "Q3520892",
+        "name": "Mumba Devi Temple",
+        "city": "Mumbai"
+      },
+      "in_database": true,
+      "guess": {
+        "key": "Q4838092",
+        "name": "Babulnath",
+        "city": "Mumbai"
+      },
+      "matched_photo": {
+        "commons_id": 162820649,
+        "url": "https://upload.wikimedia.org/wikipedia/commons/1/11/Babulnath_Temple_in_Mumbai%2C_Maharashtra.jpg",
+        "file_name": "Babulnath Temple in Mumbai, Maharashtra.jpg",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q4838092/162820649.jpg",
+        "author": "AmanAgrahari01"
+      },
+      "confidence": 0.625,
+      "similarity": 0.827,
+      "km_apart": 2.8,
+      "true_rank_in_top5": 2
+    },
+    {
+      "query": {
+        "commons_id": 31502655,
+        "url": "https://upload.wikimedia.org/wikipedia/commons/9/92/Shruti_Haasan_-_TeachAIDS_Recording_Session.jpg",
+        "file_name": "Shruti Haasan - TeachAIDS Recording Session.jpg",
+        "licence": "CC BY-SA 2.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
+        "local_path": "data/raw/photos/Q4768004/31502655.jpg",
+        "author": "TeachAIDS"
+      },
+      "truth": {
+        "key": "Q4768004",
+        "name": "Annapurna Studios",
+        "city": "Hyderabad"
+      },
+      "in_database": true,
+      "guess": {
+        "key": "Q1376480",
+        "name": "Universal City",
+        "city": "Los Angeles"
+      },
+      "matched_photo": {
+        "commons_id": 17112675,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/40/Photograph_of_Mrs._Reagan_speaking_at_a_%22Just_Say_No%22_Rally_in_Los_Angeles_-_NARA_-_198584.jpg/960px-Photograph_of_Mrs._Reagan_speaking_at_a_%22Just_Say_No%22_Rally_in_Los_Angeles_-_NARA_-_198584.jpg",
+        "file_name": "Photograph of Mrs. Reagan speaking at a \"Just Say No\" Rally in Los Angeles - NARA - 198584.jpg",
+        "licence": "Public domain",
+        "licence_url": null,
+        "local_path": "data/raw/photos/Q1376480/17112675.jpg",
+        "author": "Unknown author Unknown author or not provided"
+      },
+      "confidence": 0.571,
+      "similarity": 0.691,
+      "km_apart": 14012.3,
+      "true_rank_in_top5": null
+    }
+  ],
+  "unknown_answered": [
+    {
+      "query": {
+        "commons_id": 71205468,
+        "url": "https://upload.wikimedia.org/wikipedia/commons/0/0b/Nahur_Station_Banner.jpg",
+        "file_name": "Nahur Station Banner.jpg",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q6959458/71205468.jpg",
+        "author": "BhailalK"
+      },
+      "truth": {
+        "key": "Q6959458",
+        "name": "Nahur railway station",
+        "city": "Mumbai"
+      },
+      "in_database": false,
+      "guess": {
+        "key": "Q7710247",
+        "name": "Thane railway station",
+        "city": "Mumbai"
+      },
+      "matched_photo": {
+        "commons_id": 60796314,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/Thane_Station_History_Board.jpg/960px-Thane_Station_History_Board.jpg",
+        "file_name": "Thane Station History Board.jpg",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q7710247/60796314.jpg",
+        "author": "Feroze Ahmad 2"
+      },
+      "confidence": 0.974,
+      "similarity": 0.801,
+      "km_apart": 4.59,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 64895405,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/Dayal%2C_Raja_Lala_Deen_-_Inneres_des_Falaknuma_Schlosses_%28Zeno_Fotografie%29.jpg/960px-Dayal%2C_Raja_Lala_Deen_-_Inneres_des_Falaknuma_Schlosses_%28Zeno_Fotografie%29.jpg",
+        "file_name": "Dayal, Raja Lala Deen - Inneres des Falaknuma Schlosses (Zeno Fotografie).jpg",
+        "licence": "Public domain",
+        "licence_url": null,
+        "local_path": "data/raw/photos/Q2263539/64895405.jpg",
+        "author": "Dayal, Raja Lala Deen"
+      },
+      "truth": {
+        "key": "Q2263539",
+        "name": "Falaknuma Palace",
+        "city": "Hyderabad"
+      },
+      "in_database": false,
+      "guess": {
+        "key": "Q4866788",
+        "name": "Bashirbagh Palace",
+        "city": "Hyderabad"
+      },
+      "matched_photo": {
+        "commons_id": 149812524,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/BasheerbaghPalace_Interior_DrawingRoom_1880s.jpg/960px-BasheerbaghPalace_Interior_DrawingRoom_1880s.jpg",
+        "file_name": "BasheerbaghPalace Interior DrawingRoom 1880s.jpg",
+        "licence": "Public domain",
+        "licence_url": null,
+        "local_path": "data/raw/photos/Q4866788/149812524.jpg",
+        "author": "Lala Deen Dayal"
+      },
+      "confidence": 0.947,
+      "similarity": 0.803,
+      "km_apart": 7.71,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 11188764,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/87/Sri_Ramnath_Temple_at_Kavlem_4-7-2008_9-10-51_AM.JPG/960px-Sri_Ramnath_Temple_at_Kavlem_4-7-2008_9-10-51_AM.JPG",
+        "file_name": "Sri Ramnath Temple at Kavlem 4-7-2008 9-10-51 AM.JPG",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "local_path": "data/raw/photos/Q7289776/11188764.jpg",
+        "author": "Amol.Gaitonde"
+      },
+      "truth": {
+        "key": "Q7289776",
+        "name": "Ramnathi",
+        "city": "Goa"
+      },
+      "in_database": false,
+      "guess": {
+        "key": "Q7489022",
+        "name": "Shanta Durga Temple",
+        "city": "Goa"
+      },
+      "matched_photo": {
+        "commons_id": 4420705,
+        "url": "https://upload.wikimedia.org/wikipedia/commons/d/d1/Shantadurga_goa_2.jpg",
+        "file_name": "Shantadurga goa 2.jpg",
+        "licence": "CC BY 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by/3.0",
+        "local_path": "data/raw/photos/Q7489022/4420705.jpg",
+        "author": "Nkodikal"
+      },
+      "confidence": 0.792,
+      "similarity": 0.844,
+      "km_apart": 22.63,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 51243463,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0e/Jal_Mahal_004.jpg/960px-Jal_Mahal_004.jpg",
+        "file_name": "Jal Mahal 004.jpg",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q19893629/51243463.jpg",
+        "author": "Anupamg"
+      },
+      "truth": {
+        "key": "Q19893629",
+        "name": "Man Sagar Lake",
+        "city": "Jaipur"
+      },
+      "in_database": false,
+      "guess": {
+        "key": "Q2757538",
+        "name": "Jal Mahal",
+        "city": "Jaipur"
+      },
+      "matched_photo": {
+        "commons_id": 20992487,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/35/JAIPUR_%287%29.jpg/960px-JAIPUR_%287%29.jpg",
+        "file_name": "JAIPUR (7).jpg",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "local_path": "data/raw/photos/Q2757538/20992487.jpg",
+        "author": "Ajaydubedi"
+      },
+      "confidence": 0.713,
+      "similarity": 0.749,
+      "km_apart": 0.31,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 31272513,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/Jaipur-Man_Sagar_Lake-20131017.jpg/960px-Jaipur-Man_Sagar_Lake-20131017.jpg",
+        "file_name": "Jaipur-Man Sagar Lake-20131017.jpg",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "local_path": "data/raw/photos/Q19893629/31272513.jpg",
+        "author": "Daniel VILLAFRUELA"
+      },
+      "truth": {
+        "key": "Q19893629",
+        "name": "Man Sagar Lake",
+        "city": "Jaipur"
+      },
+      "in_database": false,
+      "guess": {
+        "key": "Q2757538",
+        "name": "Jal Mahal",
+        "city": "Jaipur"
+      },
+      "matched_photo": {
+        "commons_id": 72339697,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/63/A_historical_monument_on_a_lake%2C_India_%282015%29.jpg/960px-A_historical_monument_on_a_lake%2C_India_%282015%29.jpg",
+        "file_name": "A historical monument on a lake, India (2015).jpg",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q2757538/72339697.jpg",
+        "author": "Nayan Jyoti Nath"
+      },
+      "confidence": 0.676,
+      "similarity": 0.817,
+      "km_apart": 0.31,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 118032557,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b0/Zinat_al-Masjid.jpg/960px-Zinat_al-Masjid.jpg",
+        "file_name": "Zinat al-Masjid.jpg",
+        "licence": "Public domain",
+        "licence_url": null,
+        "local_path": "data/raw/photos/Q97225700/118032557.jpg",
+        "author": "Unknown author Unknown author"
+      },
+      "truth": {
+        "key": "Q97225700",
+        "name": "Zeenat-ul-Masajid",
+        "city": "Delhi"
+      },
+      "in_database": false,
+      "guess": {
+        "key": "Q16900896",
+        "name": "Shahi Sunehri Masjid",
+        "city": "Delhi"
+      },
+      "matched_photo": {
+        "commons_id": 30444544,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b1/Reminiscences_of_Imperial_Delhi_Sonheri_or_Golden_Mosque.png/960px-Reminiscences_of_Imperial_Delhi_Sonheri_or_Golden_Mosque.png",
+        "file_name": "Reminiscences of Imperial Delhi Sonheri or Golden Mosque.png",
+        "licence": "Public domain",
+        "licence_url": null,
+        "local_path": "data/raw/photos/Q16900896/30444544.jpg",
+        "author": "Sir Thomas Metcalfe, 4th Baronet"
+      },
+      "confidence": 0.658,
+      "similarity": 0.813,
+      "km_apart": 0.68,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 21536300,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/21/Green_bed_of_Nahargarh.jpg/960px-Green_bed_of_Nahargarh.jpg",
+        "file_name": "Green bed of Nahargarh.jpg",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "local_path": "data/raw/photos/Q19893629/21536300.jpg",
+        "author": "Ashusopku"
+      },
+      "truth": {
+        "key": "Q19893629",
+        "name": "Man Sagar Lake",
+        "city": "Jaipur"
+      },
+      "in_database": false,
+      "guess": {
+        "key": "Q3630420",
+        "name": "Tulsi Lake",
+        "city": "Mumbai"
+      },
+      "matched_photo": {
+        "commons_id": 52640721,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2f/Tulsi_Lake_4rm_Mulund_Hills_-_panoramio_-_Saurabh_Shetty.jpg/960px-Tulsi_Lake_4rm_Mulund_Hills_-_panoramio_-_Saurabh_Shetty.jpg",
+        "file_name": "Tulsi Lake 4rm Mulund Hills - panoramio - Saurabh Shetty.jpg",
+        "licence": "CC BY 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by/3.0",
+        "local_path": "data/raw/photos/Q3630420/52640721.jpg",
+        "author": "Saurabh Shetty"
+      },
+      "confidence": 0.652,
+      "similarity": 0.786,
+      "km_apart": 913.9,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 118335053,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/63/Zinat-ul-Masjid_-_22972474093.jpg/960px-Zinat-ul-Masjid_-_22972474093.jpg",
+        "file_name": "Zinat-ul-Masjid - 22972474093.jpg",
+        "licence": "CC BY 2.0",
+        "licence_url": "https://creativecommons.org/licenses/by/2.0",
+        "local_path": "data/raw/photos/Q97225700/118335053.jpg",
+        "author": "Varun Shiv Kapur"
+      },
+      "truth": {
+        "key": "Q97225700",
+        "name": "Zeenat-ul-Masajid",
+        "city": "Delhi"
+      },
+      "in_database": false,
+      "guess": {
+        "key": "Q233678",
+        "name": "Jama Masjid, Delhi",
+        "city": "Delhi"
+      },
+      "matched_photo": {
+        "commons_id": 110591430,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8c/After_so_long_time_at_jama_masjid%2C_Delhi.jpg/960px-After_so_long_time_at_jama_masjid%2C_Delhi.jpg",
+        "file_name": "After so long time at jama masjid, Delhi.jpg",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q233678/110591430.jpg",
+        "author": "Oye yogesh"
+      },
+      "confidence": 0.604,
+      "similarity": 0.843,
+      "km_apart": 1.25,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 27106552,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/Mumbai_Central_stationboard.jpg/960px-Mumbai_Central_stationboard.jpg",
+        "file_name": "Mumbai Central stationboard.jpg",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "local_path": "data/raw/photos/Q3539796/27106552.jpg",
+        "author": "Superfast1111"
+      },
+      "truth": {
+        "key": "Q3539796",
+        "name": "Mumbai Central railway station",
+        "city": "Mumbai"
+      },
+      "in_database": false,
+      "guess": {
+        "key": "Q7916309",
+        "name": "Vasai Road railway station",
+        "city": "Mumbai"
+      },
+      "matched_photo": {
+        "commons_id": 76773806,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7f/16613_Rajkot_Coimbatore_Express_-_at_Vasai_Road.jpg/960px-16613_Rajkot_Coimbatore_Express_-_at_Vasai_Road.jpg",
+        "file_name": "16613 Rajkot Coimbatore Express - at Vasai Road.jpg",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q7916309/76773806.jpg",
+        "author": "Superfast1111"
+      },
+      "confidence": 0.566,
+      "similarity": 0.761,
+      "km_apart": 45.81,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 90861555,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/Old_Delhi_railway_station_-_1.jpg/960px-Old_Delhi_railway_station_-_1.jpg",
+        "file_name": "Old Delhi railway station - 1.jpg",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q3633132/90861555.jpg",
+        "author": "This illustration was made by Peter Potrowl . Please credit this with : © Peter Potrowl in the immediate vicinity of…"
+      },
+      "truth": {
+        "key": "Q3633132",
+        "name": "Delhi Junction railway station",
+        "city": "Delhi"
+      },
+      "in_database": false,
+      "guess": {
+        "key": "Q1110101",
+        "name": "Fatehpuri Masjid",
+        "city": "Delhi"
+      },
+      "matched_photo": {
+        "commons_id": 43344292,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Entrance_to_Fatehpuri_Masjid_at_the_end_of_Chandni_Chowk_%284142306907%29.jpg/960px-Entrance_to_Fatehpuri_Masjid_at_the_end_of_Chandni_Chowk_%284142306907%29.jpg",
+        "file_name": "Entrance to Fatehpuri Masjid at the end of Chandni Chowk (4142306907).jpg",
+        "licence": "CC BY 2.0",
+        "licence_url": "https://creativecommons.org/licenses/by/2.0",
+        "local_path": "data/raw/photos/Q1110101/43344292.jpg",
+        "author": "Varun Shiv Kapur from New Delhi, India"
+      },
+      "confidence": 0.554,
+      "similarity": 0.672,
+      "km_apart": 0.81,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 51243458,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3e/Jal_Mahal_003.jpg/960px-Jal_Mahal_003.jpg",
+        "file_name": "Jal Mahal 003.jpg",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q19893629/51243458.jpg",
+        "author": "Anupamg"
+      },
+      "truth": {
+        "key": "Q19893629",
+        "name": "Man Sagar Lake",
+        "city": "Jaipur"
+      },
+      "in_database": false,
+      "guess": {
+        "key": "Q2757538",
+        "name": "Jal Mahal",
+        "city": "Jaipur"
+      },
+      "matched_photo": {
+        "commons_id": 20992487,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/35/JAIPUR_%287%29.jpg/960px-JAIPUR_%287%29.jpg",
+        "file_name": "JAIPUR (7).jpg",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "local_path": "data/raw/photos/Q2757538/20992487.jpg",
+        "author": "Ajaydubedi"
+      },
+      "confidence": 0.549,
+      "similarity": 0.7,
+      "km_apart": 0.31,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 118335052,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/42/Zinat-ul-Masjid.jpg/960px-Zinat-ul-Masjid.jpg",
+        "file_name": "Zinat-ul-Masjid.jpg",
+        "licence": "CC BY 2.0",
+        "licence_url": "https://creativecommons.org/licenses/by/2.0",
+        "local_path": "data/raw/photos/Q97225700/118335052.jpg",
+        "author": "Varun Shiv Kapur"
+      },
+      "truth": {
+        "key": "Q97225700",
+        "name": "Zeenat-ul-Masajid",
+        "city": "Delhi"
+      },
+      "in_database": false,
+      "guess": {
+        "key": "Q233678",
+        "name": "Jama Masjid, Delhi",
+        "city": "Delhi"
+      },
+      "matched_photo": {
+        "commons_id": 110591430,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8c/After_so_long_time_at_jama_masjid%2C_Delhi.jpg/960px-After_so_long_time_at_jama_masjid%2C_Delhi.jpg",
+        "file_name": "After so long time at jama masjid, Delhi.jpg",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q233678/110591430.jpg",
+        "author": "Oye yogesh"
+      },
+      "confidence": 0.548,
+      "similarity": 0.838,
+      "km_apart": 1.25,
+      "true_rank_in_top5": null
+    }
+  ],
+  "missed": [
+    {
+      "query": {
+        "commons_id": 151785331,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6a/SunAmerica_Center-from_Westfield_Century_City_%282024%29.JPG/960px-SunAmerica_Center-from_Westfield_Century_City_%282024%29.JPG",
+        "file_name": "SunAmerica Center-from Westfield Century City (2024).JPG",
+        "licence": "CC0",
+        "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "local_path": "data/raw/photos/Q602277/151785331.jpg",
+        "author": "Alexis Doine"
+      },
+      "truth": {
+        "key": "Q602277",
+        "name": "SunAmerica Center",
+        "city": "Los Angeles"
+      },
+      "in_database": true,
+      "guess": {
+        "key": "Q5163927",
+        "name": "Constellation Place",
+        "city": "Los Angeles"
+      },
+      "matched_photo": {
+        "commons_id": 151785035,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/%28From_the_left%29_Park_Elm_I%2C_Century_Plaza_South_Tower_%26_Constellation_Place%2C_from_Westfield_Century_City.JPG/960px-%28From_the_left%29_Park_Elm_I%2C_Century_Plaza_South_Tower_%26_Constellation_Place%2C_from_Westfield_Century_City.JPG",
+        "file_name": "(From the left) Park Elm I, Century Plaza South Tower & Constellation Place, from Westfield Century City.JPG",
+        "licence": "CC0",
+        "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "local_path": "data/raw/photos/Q5163927/151785035.jpg",
+        "author": "Alexis Doine"
+      },
+      "confidence": 0.479,
+      "similarity": 0.76,
+      "km_apart": 0.18,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 73952701,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/03/Statue_of_Liberty_at_Joseph_Baptista_Garden.jpg/960px-Statue_of_Liberty_at_Joseph_Baptista_Garden.jpg",
+        "file_name": "Statue of Liberty at Joseph Baptista Garden.jpg",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q15229742/73952701.jpg",
+        "author": "Pradeep717"
+      },
+      "truth": {
+        "key": "Q15229742",
+        "name": "Joseph Baptista Gardens",
+        "city": "Mumbai"
+      },
+      "in_database": true,
+      "guess": {
+        "key": "Q2942482",
+        "name": "Se Cathedral",
+        "city": "Goa"
+      },
+      "matched_photo": {
+        "commons_id": 64185430,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/aa/0471_Old_Goa_-_S%C3%A9_Cathedral_2006-02-13_17-36-03_%2810543535834%29.jpg/960px-0471_Old_Goa_-_S%C3%A9_Cathedral_2006-02-13_17-36-03_%2810543535834%29.jpg",
+        "file_name": "0471 Old Goa - Sé Cathedral 2006-02-13 17-36-03 (10543535834).jpg",
+        "licence": "CC BY-SA 2.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
+        "local_path": "data/raw/photos/Q2942482/64185430.jpg",
+        "author": "Klaus Nahr from Germany"
+      },
+      "confidence": 0.411,
+      "similarity": 0.706,
+      "km_apart": 401.35,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 25464057,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/315_Wilshire_Grand.jpg/960px-315_Wilshire_Grand.jpg",
+        "file_name": "315 Wilshire Grand.jpg",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "local_path": "data/raw/photos/Q2066512/25464057.jpg",
+        "author": "Aroundaz"
+      },
+      "truth": {
+        "key": "Q2066512",
+        "name": "Wilshire Boulevard",
+        "city": "Los Angeles"
+      },
+      "in_database": true,
+      "guess": {
+        "key": "Q4004762",
+        "name": "Union Bank Plaza",
+        "city": "Los Angeles"
+      },
+      "matched_photo": {
+        "commons_id": 123036287,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c7/Los_Angeles%2C_California_%28September_8%2C_2022%29_-_039.jpg/960px-Los_Angeles%2C_California_%28September_8%2C_2022%29_-_039.jpg",
+        "file_name": "Los Angeles, California (September 8, 2022) - 039.jpg",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q4004762/123036287.jpg",
+        "author": "Another Believer"
+      },
+      "confidence": 0.38,
+      "similarity": 0.734,
+      "km_apart": 9.52,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 22510050,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/45/Dadar_Terminus.jpg/960px-Dadar_Terminus.jpg",
+        "file_name": "Dadar Terminus.jpg",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "local_path": "data/raw/photos/Q5207922/22510050.jpg",
+        "author": "Superfast1111"
+      },
+      "truth": {
+        "key": "Q5207922",
+        "name": "Dadar railway station",
+        "city": "Mumbai"
+      },
+      "in_database": true,
+      "guess": {
+        "key": "Q5620449",
+        "name": "Guru Tegh Bahadur Nagar railway station",
+        "city": "Mumbai"
+      },
+      "matched_photo": {
+        "commons_id": 22296356,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1d/Gtb_nagar.jpg/960px-Gtb_nagar.jpg",
+        "file_name": "Gtb nagar.jpg",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "local_path": "data/raw/photos/Q5620449/22296356.jpg",
+        "author": "Superfast1111"
+      },
+      "confidence": 0.362,
+      "similarity": 0.739,
+      "km_apart": 3.08,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 19157409,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d7/127_E._9th_St.%2C_Los_Angeles.jpg/960px-127_E._9th_St.%2C_Los_Angeles.jpg",
+        "file_name": "127 E. 9th St., Los Angeles.jpg",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "local_path": "data/raw/photos/Q995043/19157409.jpg",
+        "author": "Downtowngal"
+      },
+      "truth": {
+        "key": "Q995043",
+        "name": "Downtown Los Angeles",
+        "city": "Los Angeles"
+      },
+      "in_database": true,
+      "guess": {
+        "key": "Q5911174",
+        "name": "Hotel Alexandria",
+        "city": "Los Angeles"
+      },
+      "matched_photo": {
+        "commons_id": 4434839,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/Alexandria_Hotel_%28Los_Angeles%29.jpg/960px-Alexandria_Hotel_%28Los_Angeles%29.jpg",
+        "file_name": "Alexandria Hotel (Los Angeles).jpg",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "local_path": "data/raw/photos/Q5911174/4434839.jpg",
+        "author": "Los Angeles"
+      },
+      "confidence": 0.326,
+      "similarity": 0.717,
+      "km_apart": 1.55,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 3215271,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ce/Four_Level_Interchange.jpg/960px-Four_Level_Interchange.jpg",
+        "file_name": "Four Level Interchange.jpg",
+        "licence": "Public domain",
+        "licence_url": null,
+        "local_path": "data/raw/photos/Q460788/3215271.jpg",
+        "author": "Brian Grogan"
+      },
+      "truth": {
+        "key": "Q460788",
+        "name": "Arroyo Seco Parkway",
+        "city": "Los Angeles"
+      },
+      "in_database": true,
+      "guess": {
+        "key": "Q1026932",
+        "name": "California State University, Los Angeles",
+        "city": "Los Angeles"
+      },
+      "matched_photo": {
+        "commons_id": 121387611,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b0/Aerial_view_of_California_State_University%2C_Los_Angeles_campus_2.jpg/960px-Aerial_view_of_California_State_University%2C_Los_Angeles_campus_2.jpg",
+        "file_name": "Aerial view of California State University, Los Angeles campus 2.jpg",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0",
+        "local_path": "data/raw/photos/Q1026932/121387611.jpg",
+        "author": "Los Angeles Times"
+      },
+      "confidence": 0.325,
+      "similarity": 0.787,
+      "km_apart": 4.89,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 54639542,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Big_Foot_%28Meera_Sculpture%29_-_panoramio.jpg/960px-Big_Foot_%28Meera_Sculpture%29_-_panoramio.jpg",
+        "file_name": "Big Foot (Meera Sculpture) - panoramio.jpg",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "local_path": "data/raw/photos/Q104876344/54639542.jpg",
+        "author": "Deepak Patil"
+      },
+      "truth": {
+        "key": "Q104876344",
+        "name": "Big Foot Museum",
+        "city": "Goa"
+      },
+      "in_database": true,
+      "guess": {
+        "key": "Q3764957",
+        "name": "Birla Science Museum",
+        "city": "Hyderabad"
+      },
+      "matched_photo": {
+        "commons_id": 77263292,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Birla_Science_Museum_Hyderabad_012.jpg/960px-Birla_Science_Museum_Hyderabad_012.jpg",
+        "file_name": "Birla Science Museum Hyderabad 012.jpg",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "local_path": "data/raw/photos/Q3764957/77263292.jpg",
+        "author": "balajijagadesh"
+      },
+      "confidence": 0.307,
+      "similarity": 0.674,
+      "km_apart": 530.45,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 36688444,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Disneystudiowatertower.JPG/960px-Disneystudiowatertower.JPG",
+        "file_name": "Disneystudiowatertower.JPG",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q2078595/36688444.jpg",
+        "author": "Coolcaesar"
+      },
+      "truth": {
+        "key": "Q2078595",
+        "name": "Walt Disney Studios",
+        "city": "Los Angeles"
+      },
+      "in_database": true,
+      "guess": {
+        "key": "Q16668873",
+        "name": "Paramount Pictures Studios",
+        "city": "Los Angeles"
+      },
+      "matched_photo": {
+        "commons_id": 74217337,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/Paramount_Filmstudios_Hollywood_%28125512435%29.jpeg/960px-Paramount_Filmstudios_Hollywood_%28125512435%29.jpeg",
+        "file_name": "Paramount Filmstudios Hollywood (125512435).jpeg",
+        "licence": "CC BY 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by/3.0",
+        "local_path": "data/raw/photos/Q16668873/74217337.jpg",
+        "author": "Dronepicr"
+      },
+      "confidence": 0.288,
+      "similarity": 0.667,
+      "km_apart": 8.01,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 47069678,
+        "url": "https://upload.wikimedia.org/wikipedia/commons/f/fd/Andher_terminus_interior.jpg",
+        "file_name": "Andher terminus interior.jpg",
+        "licence": "CC0",
+        "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "local_path": "data/raw/photos/Q4754334/47069678.jpg",
+        "author": "D'SuperHero"
+      },
+      "truth": {
+        "key": "Q4754334",
+        "name": "Andheri railway station",
+        "city": "Mumbai"
+      },
+      "in_database": true,
+      "guess": {
+        "key": "Q5118143",
+        "name": "Churchgate railway station",
+        "city": "Mumbai"
+      },
+      "matched_photo": {
+        "commons_id": 17804406,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/12/Churchgate_station_from_inside.jpg/960px-Churchgate_station_from_inside.jpg",
+        "file_name": "Churchgate station from inside.jpg",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "local_path": "data/raw/photos/Q5118143/17804406.jpg",
+        "author": "Krupasindhu Muduli"
+      },
+      "confidence": 0.282,
+      "similarity": 0.711,
+      "km_apart": 20.6,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 19184480,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/Dara_Shikoh_With_Mian_Mir_And_Mulla_Shah.jpg/960px-Dara_Shikoh_With_Mian_Mir_And_Mulla_Shah.jpg",
+        "file_name": "Dara Shikoh With Mian Mir And Mulla Shah.jpg",
+        "licence": "Public domain",
+        "licence_url": null,
+        "local_path": "data/raw/photos/Q2722759/19184480.jpg",
+        "author": "Originally uploaded by Bhadani (Transferred by sridhar1000 )"
+      },
+      "truth": {
+        "key": "Q2722759",
+        "name": "Jaigarh Fort",
+        "city": "Jaipur"
+      },
+      "in_database": true,
+      "guess": {
+        "key": "Q1071500",
+        "name": "Chhatrapati Shivaji Maharaj Vastu Sangrahalaya",
+        "city": "Mumbai"
+      },
+      "matched_photo": {
+        "commons_id": 196089641,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/Bhishma_Pitamah%2C_lying_on_a_bed_of_arrows%2C_Razmnama_Illustration%2C_circa_1598_CE%2C_CSMVS%2C_Mumbai.jpg/960px-Bhishma_Pitamah%2C_lying_on_a_bed_of_arrows%2C_Razmnama_Illustration%2C_circa_1598_CE%2C_CSMVS%2C_Mumbai.jpg",
+        "file_name": "Bhishma Pitamah, lying on a bed of arrows, Razmnama Illustration, circa 1598 CE, CSMVS, Mumbai.jpg",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q1071500/196089641.jpg",
+        "author": "SpeakingArch"
+      },
+      "confidence": 0.268,
+      "similarity": 0.723,
+      "km_apart": 947.29,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 34565700,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/17430_Rayalaseema_Express_at_Bharatnagar_MMTS_station.jpg/960px-17430_Rayalaseema_Express_at_Bharatnagar_MMTS_station.jpg",
+        "file_name": "17430 Rayalaseema Express at Bharatnagar MMTS station.jpg",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "local_path": "data/raw/photos/Q4901137/34565700.jpg",
+        "author": "Adityamadhav83"
+      },
+      "truth": {
+        "key": "Q4901137",
+        "name": "Bharatnagar railway station",
+        "city": "Hyderabad"
+      },
+      "in_database": true,
+      "guess": {
+        "key": "Q6344674",
+        "name": "Kacheguda railway station",
+        "city": "Hyderabad"
+      },
+      "matched_photo": {
+        "commons_id": 27295180,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/97/Guntur-KCG_Passenger_at_Kachiguda_railway_station_01.jpg/960px-Guntur-KCG_Passenger_at_Kachiguda_railway_station_01.jpg",
+        "file_name": "Guntur-KCG Passenger at Kachiguda railway station 01.jpg",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "local_path": "data/raw/photos/Q6344674/27295180.jpg",
+        "author": "Adityamadhav83"
+      },
+      "confidence": 0.268,
+      "similarity": 0.778,
+      "km_apart": 10.99,
+      "true_rank_in_top5": null
+    },
+    {
+      "query": {
+        "commons_id": 157455682,
+        "url": "https://upload.wikimedia.org/wikipedia/commons/f/fd/Shaikpet_Mosque.png",
+        "file_name": "Shaikpet Mosque.png",
+        "licence": "Public domain",
+        "licence_url": null,
+        "local_path": "data/raw/photos/Q60775979/157455682.jpg",
+        "author": "Ghulam Yazdani"
+      },
+      "truth": {
+        "key": "Q60775979",
+        "name": "Shaikpet Sarai",
+        "city": "Hyderabad"
+      },
+      "in_database": true,
+      "guess": {
+        "key": "Q60775650",
+        "name": "Kulsum Begum Masjid",
+        "city": "Hyderabad"
+      },
+      "matched_photo": {
+        "commons_id": 82612367,
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e4/Kulsum_Begum_Mosque%2C_Hyderabad.jpg/960px-Kulsum_Begum_Mosque%2C_Hyderabad.jpg",
+        "file_name": "Kulsum Begum Mosque, Hyderabad.jpg",
+        "licence": "Public domain",
+        "licence_url": null,
+        "local_path": "data/raw/photos/Q60775650/82612367.jpg",
+        "author": "Ghulam Yazdani"
+      },
+      "confidence": 0.268,
+      "similarity": 0.723,
+      "km_apart": 6.05,
+      "true_rank_in_top5": null
+    }
+  ]
+}

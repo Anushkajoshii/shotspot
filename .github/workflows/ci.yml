@@ -182,7 +182,7 @@ jobs:
           uv sync --frozen --group api
           uv run python -m api.release fetch-bundle --out build/bundle
           mkdir -p build/smoke
-          gcloud storage cp --quiet "gs://${GCP_PROJECT}-shotspot-bundles/smoke/v1/*" build/smoke/
+          gcloud storage cp --quiet "gs://${GCP_PROJECT}-shotspot-bundles/smoke/v2/*" build/smoke/
       - name: Score and compare with the baseline
         if: steps.ready.outputs.ok == 'true'
         run: uv run python -m evals.smoke check --bundle build/bundle --images build/smoke

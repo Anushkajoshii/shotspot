@@ -90,3 +90,12 @@ def test_people_augment_puts_someone_in_front_and_keeps_the_size():
     assert np.abs(np.asarray(out, int) - np.asarray(img, int)).sum() > 0  # something drawn
     assert (np.asarray(img) == (120, 160, 200)).all()  # the original is untouched
     assert AUGMENTS["people"](img, np.random.default_rng(2)).size[0] > 0
+
+
+def test_people_augment_handles_wide_panoramas_and_tiny_photos():
+    from ml.augment import person_in_front
+
+    for size in [(2000, 300), (4000, 400), (40, 30), (300, 2000)]:
+        img = Image.new("RGB", size, (120, 140, 160))
+        for seed in range(30):
+            assert person_in_front(img, np.random.default_rng(seed)).size == size
