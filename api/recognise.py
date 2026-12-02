@@ -31,6 +31,11 @@ from ml.views import fuse, split_panels
 
 Embedder = Callable[[list[Image.Image]], np.ndarray]
 N_ALTERNATIVES = 3
+# "Could also be" must be a real second guess, not the next row of the index:
+# alternatives score near the top match, and a place in another country only
+# if it is nearly a tie (a Marine Drive photo shouldn't suggest a beach in LA).
+ALT_MAX_GAP = 0.12  # similarity below the top match
+ALT_FAR_GAP = 0.03  # the same, for places in another country
 MAX_CONFIDENCE = 0.99
 
 
@@ -142,6 +147,28 @@ class Recogniser:
             return min(MAX_CONFIDENCE, float(self.calibrator.proba(signals)[0]))
         return hits[0].score
 
+    def alternatives(self, hits: list[PlaceHit]) -> list[PlaceHit]:
+        """Second guesses worth showing: close in score, and in the top
+        match's city, then its country, before anywhere else."""
+        if not hits:
+            return []
+        top = hits[0]
+        here = self.catalog.get(top.place_key, {})
+
+        def nearness(h: PlaceHit) -> int:
+            there = self.catalog.get(h.place_key, {})
+            if here.get("country") and there.get("country") == here.get("country"):
+                return 0 if there.get("city") and there.get("city") == here.get("city") else 1
+            return 2
+
+        kept = [
+            h
+            for h in hits[1:]
+            if top.score - h.score <= (ALT_FAR_GAP if nearness(h) == 2 else ALT_MAX_GAP)
+        ]
+        kept.sort(key=lambda h: (nearness(h), -h.score))
+        return kept[:N_ALTERNATIVES]
+
     def places_near(self, lat: float, lon: float) -> set[str]:
         """Indexed places within the GPS radius (haversine, vectorised)."""
         if not self._gps_keys:
@@ -188,7 +215,7 @@ class Recogniser:
             status="match" if matched else "not_known",
             place_key=top.place_key if matched else None,
             score=conf,
-            alternatives=hits[1 : 1 + N_ALTERNATIVES] if matched else [],
+            alternatives=self.alternatives(hits) if matched else [],
             used_gps=used_gps,
             timings_ms={"embed": 1000 * (t1 - t0), "search": 1000 * (t2 - t1)},
         )

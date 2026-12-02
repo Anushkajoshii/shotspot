@@ -375,3 +375,31 @@ def test_an_ordinary_photo_is_searched_once():
     r.embed = embed
     assert r.recognise(Image.new("RGB", (640, 480))).place_key == "Q0"
     assert seen == [1]
+
+
+def test_alternatives_stay_close_and_prefer_the_same_country():
+    from api.recognise import ALT_FAR_GAP, ALT_MAX_GAP
+    from ml.index import PlaceHit
+
+    catalog = {
+        **CATALOG,
+        "Q9": {**CATALOG["Q2"], "name": "Cabrillo Beach", "city": "Los Angeles", "country": "USA"},
+    }
+    r = make_recogniser(lambda: CENTRES[[0]])
+    r.catalog = catalog
+
+    def hit(key, score):
+        return PlaceHit(place_key=key, score=score, photo_id=0)
+
+    top = 0.80
+    hits = [
+        hit("Q0", top),
+        hit("Q9", top - ALT_FAR_GAP - 0.01),  # another continent, not a near tie: dropped
+        hit("Q2", top - 0.05),  # same country, another city
+        hit("Q1", top - 0.06),  # same city: listed first
+        hit("Q8", top - ALT_MAX_GAP - 0.01),  # too far below the top: dropped
+    ]
+    assert [h.place_key for h in r.alternatives(hits)] == ["Q1", "Q2"]
+    # A near tie abroad is still a fair second guess.
+    hits[1] = hit("Q9", top - ALT_FAR_GAP + 0.01)
+    assert [h.place_key for h in r.alternatives(hits)] == ["Q1", "Q2", "Q9"]
