@@ -174,3 +174,29 @@ def test_fetch_trailer_uses_the_right_endpoint(kind, path):
     seen: list[httpx.Request] = []
     assert tmdb.fetch_trailer(make_client({}, seen), kind, 7) is None
     assert seen[0].url.path == path
+
+
+def test_titles_found_by_reading_articles_get_posters_too(tmp_path):
+    import json
+
+    for d, qid in (("wikidata", "Q1"), ("extract", "Q2"), ("place_films", "Q3")):
+        (tmp_path / d).mkdir()
+        rows = [
+            prod(wikidata_qid=qid, title=f"T{qid}").model_dump(),
+            prod(wikidata_qid="Q1").model_dump(),
+        ]
+        (tmp_path / d / "productions.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    titles = tmdb.our_titles(tmp_path)
+    assert sorted(t.wikidata_qid for t in titles) == ["Q1", "Q2", "Q3"]
+    assert next(t for t in titles if t.wikidata_qid == "Q1").title == "TQ1"  # Wikidata's own wins
+
+
+def test_the_second_pass_keeps_last_weeks_new_releases(tmp_path, monkeypatch):
+    monkeypatch.setattr(tmdb, "OUT_DIR", tmp_path)
+    (tmp_path / "releases.jsonl").write_text(
+        '{"title": "X", "type": "film", "source": "tmdb", "tmdb_id": 5}\n'
+    )
+    seen: list[httpx.Request] = []
+    counts = tmdb.run(make_client({}, seen), [], releases=False)
+    assert counts["releases"] == 1 and "X" in (tmp_path / "releases.jsonl").read_text()
+    assert not any("now_playing" in r.url.path or "discover" in r.url.path for r in seen)

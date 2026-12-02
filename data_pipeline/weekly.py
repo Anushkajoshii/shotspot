@@ -11,10 +11,12 @@ data from the last good run, except the final load, which fails the job:
 3. tmdb      posters, cast and films now in cinemas
 4. extract   filming spots from film articles, the next batch of titles
 5. place_films  films named in the articles of places not read yet
-6. credits   cast and directors of the titles those articles found
-7. load      everything into Supabase; new rows get added_at = now, which is
+6. posters   TMDB again, for the titles those articles found (answers are
+             cached, so only the new titles are asked about)
+7. credits   cast and directors of the titles those articles found
+8. load      everything into Supabase; new rows get added_at = now, which is
              what fills the "New on ShotSpot" feed
-8. index     how many places the live search index doesn't know yet. The
+9. index     how many places the live search index doesn't know yet. The
              index ships with the model and only changes through the gated
              model release (ADR-014), so this step reports, it never deploys.
 
@@ -44,7 +46,17 @@ log = logging.getLogger(__name__)
 
 REPORT_DIR = PROCESSED_DIR / "weekly"
 PLACE_ARTICLES_PER_RUN = 200  # about 10 minutes at Wikipedia's polite pace
-STEPS = ("wikidata", "places", "tmdb", "extract", "place_films", "credits", "load", "index")
+STEPS = (
+    "wikidata",
+    "places",
+    "tmdb",
+    "extract",
+    "place_films",
+    "posters",
+    "credits",
+    "load",
+    "index",
+)
 
 
 @dataclass
@@ -95,6 +107,7 @@ def run(skip: set[str], extract_limit: int, catalog: Path | None) -> list[StepRe
         "tmdb": lambda: tmdb.main([]),
         "extract": lambda: extract.main(["--limit", str(extract_limit)]),
         "place_films": lambda: place_films.main(["--limit", str(PLACE_ARTICLES_PER_RUN)]),
+        "posters": lambda: tmdb.main(["--no-releases"]),
         "credits": lambda: credits.main([]),
         "load": lambda: load.main([]),
     }

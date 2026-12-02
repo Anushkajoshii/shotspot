@@ -54,7 +54,8 @@ def test_runs_every_step_in_order_and_reports(fake_steps, tmp_path):
     calls, _, catalog = fake_steps
     assert weekly.main(["--catalog", str(catalog), "--extract-limit", "5"]) == 0
     assert calls == ["wikidata --fresh", "places", "tmdb ", "extract --limit 5",
-                     "place_films --limit 200", "credits ", "load "]  # fmt: skip
+                     "place_films --limit 200", "tmdb --no-releases", "credits ",
+                     "load "]  # fmt: skip
     report = json.loads((tmp_path / "weekly" / "report.json").read_text())
     steps = {s["name"]: s for s in report["steps"]}
     assert steps["load"]["summary"] == "load did its job"
@@ -72,7 +73,7 @@ def test_a_failed_source_doesnt_stop_the_rest(fake_steps):
     assert calls[-1] == "load "
     results = weekly.run(set(), 5, catalog)
     failed = {r.name for r in results if not r.ok}
-    assert failed == {"wikidata", "tmdb"}
+    assert failed == {"wikidata", "tmdb", "posters"}  # both TMDB passes
 
 
 def test_a_failed_load_fails_the_job(fake_steps):
@@ -84,7 +85,8 @@ def test_a_failed_load_fails_the_job(fake_steps):
 def test_steps_can_be_skipped(fake_steps):
     calls, _, catalog = fake_steps
     weekly.main(["--catalog", str(catalog), "--skip", "wikidata", "--skip", "extract"])
-    assert calls == ["places", "tmdb ", "place_films --limit 200", "credits ", "load "]
+    assert calls == ["places", "tmdb ", "place_films --limit 200", "tmdb --no-releases",
+                     "credits ", "load "]  # fmt: skip
 
 
 def test_missing_catalog_is_reported_not_fatal(fake_steps, tmp_path):
