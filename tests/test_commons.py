@@ -144,3 +144,11 @@ def test_no_category_at_all_gives_nothing():
     from data_pipeline.commons import categories_for
 
     assert categories_for(FakeCommons({}), _place(None), need=20) == []
+
+
+def test_the_home_page_samples_are_never_reference_photos():
+    from data_pipeline.commons import SAMPLE_IDS
+
+    assert len(SAMPLE_IDS) >= 3
+    sample = next(iter(SAMPLE_IDS))
+    assert [p.commons_id for p in parse_pages([page(sample, "CC0"), page(1, "CC0")], "Q1")] == [1]

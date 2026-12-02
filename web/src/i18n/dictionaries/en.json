@@ -314,5 +314,11 @@
     "hintPlaceholder": "e.g. Marine Drive, Mumbai",
     "hintSend": "Send",
     "hintThanks": "Thanks, that helps us label it."
+  },
+  "samples": {
+    "title": "No photo to hand? Try one of these",
+    "note": "The model has never seen these photos: they aren't among its reference photos.",
+    "credit": "Photos from Wikimedia Commons:",
+    "failed": "That sample didn't load. Please try another."
   }
 }

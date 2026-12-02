@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import html
+import json
 import logging
 import re
 import time
@@ -41,6 +42,10 @@ MAX_DEFERRED_WAIT_S = 20 * 60
 ALLOWED_MIME = {"image/jpeg", "image/png"}
 MIN_SIDE_PX = 400
 TAG_RE = re.compile(r"<[^>]+>")
+# The "Try a sample" photos on the home page are never used as reference
+# photos, so the demo tests the model on photos it hasn't seen.
+SAMPLES_FILE = ROOT / "web" / "src" / "lib" / "samples.json"
+SAMPLE_IDS = frozenset(int(s["commons_id"]) for s in json.loads(SAMPLES_FILE.read_text()))
 
 
 def licence_allowed(short_name: str) -> bool:
@@ -113,7 +118,7 @@ def shows_the_place(file_name: str) -> bool:
 def parse_pages(pages: Iterable[dict], place_key: str) -> list[Photo]:
     photos = []
     for page in pages:
-        if not shows_the_place(page.get("title", "")):
+        if not shows_the_place(page.get("title", "")) or int(page.get("pageid", 0)) in SAMPLE_IDS:
             continue
         info = (page.get("imageinfo") or [None])[0]
         if not info or info.get("mime") not in ALLOWED_MIME:
