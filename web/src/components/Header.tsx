@@ -18,6 +18,9 @@ export function Header({ lang, dict }: { lang: Locale; dict: Dictionary; path?: 
         <Link href={`/${lang}/explore`} className="rounded-lg px-2 py-2 text-muted hover:text-text sm:px-3">
           {dict.nav.explore}
         </Link>
+        <Link href={`/${lang}/explore#ask`} className="rounded-lg px-2 py-2 text-muted hover:text-text sm:px-3">
+          {dict.nav.ask}
+        </Link>
         <Link href={`/${lang}/privacy`} className="hidden rounded-lg px-3 py-2 text-muted hover:text-text sm:inline-block">
           {dict.nav.privacy}
         </Link>

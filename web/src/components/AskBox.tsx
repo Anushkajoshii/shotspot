@@ -82,7 +82,7 @@ export function AskBox({ text, lang }: { text: AskText; lang: Locale }) {
   }
 
   return (
-    <section aria-labelledby="ask-title" className="mb-10 rounded-3xl border border-line bg-surface p-5 shadow-card sm:p-6">
+    <section id="ask" aria-labelledby="ask-title" className="mb-10 scroll-mt-6 rounded-3xl border border-line bg-surface p-5 shadow-card sm:p-6">
       <h2 id="ask-title" className="font-display text-2xl font-semibold tracking-tight">{text.title}</h2>
       <p className="mt-1 text-sm text-muted">{text.subtitle}</p>
       <form onSubmit={onSubmit} className="mt-4 flex flex-col gap-2 sm:flex-row" role="search">

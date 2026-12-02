@@ -13,3 +13,13 @@ describe("not a known spot", () => {
     expect(onReset).toHaveBeenCalled();
   });
 });
+
+describe("the header", () => {
+  it("links to Ask from every page", async () => {
+    const { Header } = await import("@/components/Header");
+    const { render, screen } = await import("@testing-library/react");
+    const en = (await import("@/i18n/dictionaries/en.json")).default;
+    render(<Header lang="en" dict={en} />);
+    expect(screen.getByRole("link", { name: "Ask" }).getAttribute("href")).toBe("/en/explore#ask");
+  });
+});
