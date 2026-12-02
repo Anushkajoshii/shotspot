@@ -28,6 +28,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 from data_pipeline.config import PROCESSED_DIR, ROOT
+from data_pipeline.io import read_jsonl
 from evals import metrics as M
 from evals.film_look import apply_film_look, look_for
 from evals.run_eval import RESULTS_DIR, unknown_half
@@ -36,6 +37,8 @@ from ml.datasets import SPLITS_CSV, read_splits, stable_fraction
 from ml.embed import embed_in_subprocess
 from ml.index import Index
 from ml.views import fuse, views
+
+COORDS = C.place_coords(read_jsonl(PROCESSED_DIR / "places_merged.jsonl"))
 
 CACHE = PROCESSED_DIR / "views_eval"
 VARIANTS = ("photo", "frame", "person")
@@ -107,7 +110,7 @@ def _score(index: Index, model: str, queries, variant: str, multi: bool) -> dict
     fused = [fuse(v) for v in per_query]
     feats, correct, known, top1, top5 = [], [], [], [], []
     for (_, truth, _), hits in zip(queries, fused, strict=True):
-        feats.append(C.features(hits))
+        feats.append(C.features(hits, coords=COORDS, same_site_km=C.SAME_SITE_KM))
         known.append(truth is not None)
         correct.append(bool(hits) and truth is not None and hits[0].place_key == truth)
         if truth is not None:

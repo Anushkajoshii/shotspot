@@ -143,6 +143,16 @@ def _film_look_queries(rows: Sequence[Row], embedder_name: str) -> list[Query]:
     ]
 
 
+_COORDS: dict[int, dict] = {}
+
+
+def _feats(hits, places: dict[str, dict]) -> np.ndarray:
+    if id(places) not in _COORDS:
+        _COORDS.clear()
+        _COORDS[id(places)] = {k: (p["lat"], p["lon"]) for k, p in places.items() if "lat" in p}
+    return C.features(hits, coords=_COORDS[id(places)], same_site_km=C.SAME_SITE_KM)
+
+
 def score(index: Index, queries: list[Query], places: dict[str, dict]) -> dict:
     if not queries:
         return {"n": 0}
@@ -180,7 +190,8 @@ def score(index: Index, queries: list[Query], places: dict[str, dict]) -> dict:
         "_known_correct": [bool(h) and h[0].place_key == q.place_key for q, h in known],
         "_unknown_scores": [h[0].score if h else 0.0 for _, h in unknown],
         # Calibration signals (ml/calibrate.py): known queries first, then unknown.
-        "_features": [C.features(h) for _, h in known] + [C.features(h) for _, h in unknown],
+        "_features": [_feats(h, places) for _, h in known]
+        + [_feats(h, places) for _, h in unknown],
     }
 
 
@@ -218,6 +229,7 @@ def calibrate_on_val(val: dict, test: dict, target_precision: float) -> dict:
     xv, yv, _ = _labels(val)
     xt, yt, kt = _labels(test)
     cal = C.fit(xv, yv)
+    cal.same_site_km = C.SAME_SITE_KM  # how the margin feature was measured
     pv, pt = cal.proba(xv), cal.proba(xt)
     cal.threshold = C.threshold_for_precision(pv, yv, target_precision)
     cal.target_precision = target_precision

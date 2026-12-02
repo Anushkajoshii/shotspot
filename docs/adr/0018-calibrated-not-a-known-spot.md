@@ -27,3 +27,13 @@ Other targets on test: 70% gives 74.2% right answers with 27.4% answered; 90% gi
 ShotSpot now answers fewer photos, but when it answers it's usually right, and it rarely pretends to know an unknown place. For a product people should trust, a confident wrong answer costs more than "not a known spot". As recall improves (more photos, real film frames), the same 80% promise will let it answer more.
 
 The target is one setting: `run_eval.py --target-precision`, then re-bundle.
+
+## Update 2026-12-02: one site, one answer
+The margin used to be the gap to the second place. Next to each other, the
+Qutb Minar, the Qutb complex and the Iron Pillar are separate places but one
+site, so a clear daytime photo of the Minar scored a tiny margin and was held
+back. The margin is now measured against the best place more than 250 m away
+(`SAME_SITE_KM`). On test it is neutral (80.9% right answers, 26.9% answered);
+for photos of sites with several entries it removes false doubt. Bundles
+record `same_site_km` in their calibration, so older ones still work as
+fitted.
