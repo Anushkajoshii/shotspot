@@ -28,6 +28,7 @@ from ml.bundle import BUNDLE_FILES, sha256
 from ml.calibrate import Calibrator
 from ml.calibrate import features as cal_features
 from ml.index import Index, PlaceHit
+from ml.views import fuse, split_panels
 
 Embedder = Callable[[list[Image.Image]], np.ndarray]
 N_ALTERNATIVES = 3
@@ -154,18 +155,25 @@ class Recogniser:
         self, image: Image.Image, lat: float | None = None, lon: float | None = None
     ) -> Recognition:
         t0 = time.perf_counter()
-        vec = self.embed([image])
+        # A stacked film collage is searched whole and frame by frame; each place
+        # keeps its best match, so the one frame that shows the place can win.
+        views = [image, *split_panels(image)]
+        vec = self.embed(views)
         t1 = time.perf_counter()
+
+        def search(allowed: set[str] | None = None) -> list[PlaceHit]:
+            per_view = self.index.search(vec, allowed_places=allowed)
+            return per_view[0] if len(views) == 1 else fuse(per_view)
 
         hits: list[PlaceHit] = []
         used_gps = False
         if lat is not None and lon is not None:
             nearby = self.places_near(lat, lon)
             if nearby:
-                hits = self.index.search(vec, allowed_places=nearby)[0]
+                hits = search(nearby)
                 used_gps = bool(hits) and self.confidence(hits) >= self.threshold
         if not used_gps:
-            hits = self.index.search(vec)[0]  # no GPS, or nothing nearby matched well
+            hits = search()  # no GPS, or nothing nearby matched well
         t2 = time.perf_counter()
 
         top = hits[0] if hits else None

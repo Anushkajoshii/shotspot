@@ -1,7 +1,8 @@
 """Write one row per search to Supabase's upload_log, and record thumbs up/down.
 
-Only the model version, top answer, confidence, latency and feedback are
-stored. Never the image, never GPS, never the IP (ADR-010). If Supabase isn't
+Only the model version, top answer, confidence, latency, feedback and whether
+the person chose to give us the photo (api/kept.py) are stored. Never GPS,
+never the IP (ADR-010). If Supabase isn't
 configured, logging is simply switched off.
 """
 
@@ -54,6 +55,7 @@ class UploadLog:
         confidence: float,
         abstained: bool,
         latency_ms: int,
+        kept: bool = False,
     ) -> None:
         if not self._client:
             return
@@ -64,6 +66,7 @@ class UploadLog:
             "confidence": round(confidence, 4),
             "abstained": abstained,
             "latency_ms": latency_ms,
+            "kept": kept,
         }
         try:
             r = await self._client.post("/upload_log", json=row)
@@ -87,3 +90,29 @@ class UploadLog:
         except httpx.HTTPError as err:
             log.warning("feedback update failed: %s", type(err).__name__)
             return False
+
+    async def unkeep(self, upload_id: str) -> None:
+        """The person deleted the photo they gave us."""
+        if not self._client:
+            return
+        try:
+            r = await self._client.patch(
+                "/upload_log", params={"id": f"eq.{upload_id}"}, json={"kept": False}
+            )
+            r.raise_for_status()
+        except httpx.HTTPError as err:
+            log.warning("unkeep update failed: %s", type(err).__name__)
+
+    async def hint(self, upload_id: str, place: str) -> None:
+        """Where a kept photo really is, in the person's words. Once per photo."""
+        if not self._client:
+            return
+        try:
+            r = await self._client.patch(
+                "/upload_log",
+                params={"id": f"eq.{upload_id}", "kept": "is.true", "place_hint": "is.null"},
+                json={"place_hint": place},
+            )
+            r.raise_for_status()
+        except httpx.HTTPError as err:
+            log.warning("hint update failed: %s", type(err).__name__)

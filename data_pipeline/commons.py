@@ -1,7 +1,8 @@
 """Reference photos of each place from Wikimedia Commons, with author and licence.
 
 For every area- or spot-level place we look at its main photo (Wikidata P18)
-and the files in its Commons category (P373). We keep only freely licensed
+and the files in its Commons category (P373), or in "Name, City" when
+that one is empty, plus its subcategories when there are few files. We keep only freely licensed
 photos (CC0, public domain, CC BY, CC BY-SA), record who took them and under
 which licence, and download an 800 px version for training and display.
 
@@ -155,20 +156,88 @@ def _query(client: PoliteClient, extra: dict) -> list[dict]:
     return (data.get("query") or {}).get("pages", [])
 
 
+# Wikidata's Commons category (P373) is sometimes wrong or empty: Marine Drive's
+# says "Marine Drive" (no files) while its photos are in "Marine Drive, Mumbai".
+# And many photos sit one level down ("Sunsets at the Marine Drive, Mumbai").
+SUBCATEGORY_SKIP = re.compile(
+    r"replica|\bmodels?\b|miniature|\bin art\b|painting|drawing|engraving|illustration|"
+    r"\bmaps?\b|\bplans?\b|logo|stamp|postcard|\bcoins?\b|banknote|\bpeople\b|portrait|"
+    r"\bin popular culture\b|\bvisits?\b|\bcrowds?\b",
+    re.I,
+)
+MAX_SUBCATEGORIES = 8
+
+
+def _category_sizes(client: PoliteClient, names: Sequence[str]) -> dict[str, tuple[int, int]]:
+    """Category name -> (files, subcategories); missing categories are left out."""
+    data = client.get_json(
+        API_URL,
+        params={"action": "query", "format": "json", "formatversion": "2", "prop": "categoryinfo",
+                "titles": "|".join(f"Category:{n}" for n in names)},
+    )  # fmt: skip
+    out = {}
+    for page in (data.get("query") or {}).get("pages", []):
+        info = page.get("categoryinfo")
+        if info and not page.get("missing"):
+            out[page["title"].removeprefix("Category:")] = (
+                info.get("files", 0),
+                info.get("subcats", 0),
+            )
+    return out
+
+
+def _subcategories(client: PoliteClient, name: str) -> list[str]:
+    data = client.get_json(
+        API_URL,
+        params={"action": "query", "format": "json", "formatversion": "2",
+                "list": "categorymembers", "cmtitle": f"Category:{name}", "cmtype": "subcat",
+                "cmlimit": "50"},
+    )  # fmt: skip
+    titles = [
+        m["title"].removeprefix("Category:")
+        for m in (data.get("query") or {}).get("categorymembers", [])
+    ]
+    return [t for t in titles if not SUBCATEGORY_SKIP.search(t)][:MAX_SUBCATEGORIES]
+
+
+def categories_for(client: PoliteClient, place: Place, need: int) -> list[str]:
+    """The Commons categories to take photos from, best first.
+
+    Wikidata's category if it has files, else "Name, City" or "Name (City)".
+    When those hold fewer than `need` files, their subcategories too.
+    """
+    candidates = list(dict.fromkeys(
+        c for c in (place.commons_category, f"{place.name}, {place.city}",
+                    f"{place.name} ({place.city})") if c
+    ))  # fmt: skip
+    sizes = _category_sizes(client, candidates)
+    chosen = [c for c in candidates if sizes.get(c, (0, 0))[0] > 0]
+    if not chosen:  # only subcategories (or nothing): start from the first that exists
+        chosen = [c for c in candidates if sum(sizes.get(c, (0, 0))) > 0][:1]
+    files = sum(sizes[c][0] for c in chosen)
+    if files < need:
+        for c in list(chosen):
+            if sizes[c][1]:
+                chosen += [s for s in _subcategories(client, c) if s not in chosen]
+    return chosen
+
+
 def photos_for_place(client: PoliteClient, place: Place, limit: int) -> list[Photo]:
     pages: list[dict] = []
     if place.image:
         pages += _query(client, {"titles": f"File:{place.image}"})
-    if place.commons_category:
+    for category in categories_for(client, place, need=limit):
         pages += _query(
             client,
             {
                 "generator": "categorymembers",
-                "gcmtitle": f"Category:{place.commons_category}",
+                "gcmtitle": f"Category:{category}",
                 "gcmtype": "file",
                 "gcmlimit": str(min(limit * 2, 100)),
             },
         )
+        if len(pages) >= limit * 2:
+            break
     seen: set[int] = set()
     unique = []
     for photo in parse_pages(pages, place.key):
@@ -182,9 +251,11 @@ def safe_dir_name(key: str) -> str:
     return re.sub(r"[^A-Za-z0-9_.@,-]", "_", key)[:120]
 
 
-def run(places_file: Path, max_per_place: int, download: bool = True) -> dict[str, int]:
+def run(
+    places_file: Path, max_per_place: int, download: bool = True, out: Path | None = None
+) -> dict[str, int]:
     places = [Place(**r) for r in read_jsonl(places_file)]
-    targets = [p for p in places if p.precision != "city" and (p.image or p.commons_category)]
+    targets = [p for p in places if p.precision != "city"]
     log.info("%d of %d places have Commons photos to look at", len(targets), len(places))
     all_photos: list[Photo] = []
     deferred: list[tuple[Photo, Path]] = []
@@ -194,7 +265,7 @@ def run(places_file: Path, max_per_place: int, download: bool = True) -> dict[st
     # asking that server, queue the photo, and come back once the wait is over.
     # The photo-info API is happy with quick serial requests; only the image
     # server needs the slow pace, so each gets its own client.
-    out = PROCESSED_DIR / "photos.jsonl"
+    out = out or PROCESSED_DIR / "photos.jsonl"
 
     def save() -> int:
         done = [p for p in all_photos if p.local_path] if download else all_photos
@@ -266,9 +337,10 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("--places", type=Path, default=default_places)
     parser.add_argument("--max-per-place", type=int, default=30)
     parser.add_argument("--no-download", action="store_true", help="Only save the list.")
+    parser.add_argument("--out", type=Path, help="write here instead of photos.jsonl (top-ups)")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    counts = run(args.places, args.max_per_place, download=not args.no_download)
+    counts = run(args.places, args.max_per_place, download=not args.no_download, out=args.out)
     print("Done:", ", ".join(f"{k}={v}" for k, v in counts.items()))
 
 

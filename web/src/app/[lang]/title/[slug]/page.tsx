@@ -99,10 +99,9 @@ export default async function Title({ params }: PageProps<"/[lang]/title/[slug]"
           </Panel>
         </div>
         <div className="lg:col-span-2">
-          <Panel title={e.people}>
-            {prod.people.length === 0 ? (
-              <p className="text-sm text-muted">{e.noPeople}</p>
-            ) : (
+          {/* Some titles have no cast on any source yet: show nothing rather than an empty box. */}
+          {prod.people.length > 0 && (
+            <Panel title={e.people}>
               <ul className="flex flex-wrap gap-2">
                 {prod.people.map((p) => (
                   <li key={`${p.id}-${p.role}`}>
@@ -113,8 +112,8 @@ export default async function Title({ params }: PageProps<"/[lang]/title/[slug]"
                   </li>
                 ))}
               </ul>
-            )}
-          </Panel>
+            </Panel>
+          )}
         </div>
       </div>
     </ExploreFrame>

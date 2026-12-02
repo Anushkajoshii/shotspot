@@ -30,7 +30,7 @@ def fake_steps(monkeypatch, tmp_path):
 
     for mod, name in (("wikidata", "wikidata"), ("merge", "places"), ("tmdb", "tmdb"),
                       ("extract", "extract"), ("place_films", "place_films"),
-                      ("load", "load")):  # fmt: skip
+                      ("credits", "credits"), ("load", "load")):  # fmt: skip
         monkeypatch.setitem(sys.modules, f"data_pipeline.{mod}", make(name))
         monkeypatch.setattr(f"data_pipeline.{mod}", make(name), raising=False)
     monkeypatch.setattr(weekly, "REPORT_DIR", tmp_path / "weekly")
@@ -54,7 +54,7 @@ def test_runs_every_step_in_order_and_reports(fake_steps, tmp_path):
     calls, _, catalog = fake_steps
     assert weekly.main(["--catalog", str(catalog), "--extract-limit", "5"]) == 0
     assert calls == ["wikidata --fresh", "places", "tmdb ", "extract --limit 5",
-                     "place_films --limit 200", "load "]  # fmt: skip
+                     "place_films --limit 200", "credits ", "load "]  # fmt: skip
     report = json.loads((tmp_path / "weekly" / "report.json").read_text())
     steps = {s["name"]: s for s in report["steps"]}
     assert steps["load"]["summary"] == "load did its job"
@@ -84,7 +84,7 @@ def test_a_failed_load_fails_the_job(fake_steps):
 def test_steps_can_be_skipped(fake_steps):
     calls, _, catalog = fake_steps
     weekly.main(["--catalog", str(catalog), "--skip", "wikidata", "--skip", "extract"])
-    assert calls == ["places", "tmdb ", "place_films --limit 200", "load "]
+    assert calls == ["places", "tmdb ", "place_films --limit 200", "credits ", "load "]
 
 
 def test_missing_catalog_is_reported_not_fatal(fake_steps, tmp_path):

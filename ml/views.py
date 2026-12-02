@@ -20,6 +20,7 @@ was trained on; only queries get extra views.
 
 from __future__ import annotations
 
+import itertools
 from collections.abc import Sequence
 
 import numpy as np
@@ -73,3 +74,43 @@ def fuse(per_view: Sequence[Sequence[PlaceHit]]) -> list[PlaceHit]:
             elif h.votes > old.votes:
                 old.votes = h.votes
     return sorted(best.values(), key=lambda h: -h.score)
+
+
+# ---- Stacked film collages ----------------------------------------------------
+#
+# People share film scenes as a tall image of several frames stacked on top of
+# each other (one with the place, others with faces or feet). Searched whole,
+# the mix matches nothing. split_panels finds the hard horizontal cuts between
+# frames, so each frame can be searched on its own.
+
+CUT_MIN = 15.0  # mean brightness jump across a row at a cut (0-255)
+CUT_OVER_MEDIAN = 4.0  # and this many times the photo's typical row-to-row change
+MIN_PANEL = 0.1  # each frame at least 10% of the height
+MIN_PANEL_RATIO = 1.2  # frames are wide (width / height)
+MIN_TALL = 1.1  # the whole picture is taller than wide
+MAX_UNEVEN = 1.5  # collage frames are about the same height (tallest / shortest)
+
+
+def split_panels(img: Image.Image) -> list[Image.Image]:
+    """The frames of a stacked collage, top to bottom; [] for an ordinary picture."""
+    w, h = img.size
+    if h < MIN_TALL * w or h < 200:
+        return []
+    grey = np.asarray(img.convert("L"), dtype=np.float32)
+    jump = np.abs(np.diff(grey, axis=0)).mean(axis=1)
+    strong = np.flatnonzero(jump > max(CUT_MIN, CUT_OVER_MEDIAN * float(np.median(jump))))
+    cuts: list[int] = []
+    for row in strong:  # neighbouring rows are one cut
+        if cuts and row - cuts[-1] <= 3:
+            continue
+        cuts.append(int(row) + 1)
+    bounds = [0, *cuts, h]
+    panels = [(a, b) for a, b in itertools.pairwise(bounds)]
+    if len(panels) < 3:
+        return []
+    if any(b - a < MIN_PANEL * h or w / (b - a) < MIN_PANEL_RATIO for a, b in panels):
+        return []
+    heights = [b - a for a, b in panels]
+    if max(heights) > MAX_UNEVEN * min(heights):
+        return []
+    return [img.crop((0, a, w, b)) for a, b in panels]

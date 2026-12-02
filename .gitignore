@@ -17,6 +17,7 @@ build/
 data/raw/
 data/processed/
 data/cache/
+data/kept/
 models/
 *.onnx
 *.faiss

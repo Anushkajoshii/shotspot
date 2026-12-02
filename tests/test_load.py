@@ -121,6 +121,25 @@ def test_read_catalog_keeps_only_records_that_link_up(processed):
     }
 
 
+def test_cast_fetched_later_for_article_titles_is_loaded_once(processed):
+    write(
+        processed / "credits" / "people.jsonl",
+        [{"name": "Director Two", "wikidata_qid": "Q502", "source": "wikidata"}],
+    )
+    write(
+        processed / "credits" / "credits.jsonl",
+        [
+            {"production_qid": "Q200", "person_qid": "Q502", "role": "director"},
+            {"production_qid": "Q100", "person_qid": "Q500", "role": "actor"},  # already known
+        ],
+    )
+    c = read_catalog(processed)
+    assert sorted((x.production_qid, x.person_qid) for x in c.credits) == [
+        ("Q100", "Q500"), ("Q200", "Q502")
+    ]  # fmt: skip
+    assert sorted(p.name for p in c.people) == ["Director Two", "Star One"]
+
+
 def test_read_catalog_with_no_files_is_empty(tmp_path):
     c = read_catalog(tmp_path)
     assert not c.places and not c.shots and not c.dropped

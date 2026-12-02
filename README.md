@@ -174,7 +174,8 @@ Film frames and site photos are reported separately, because the gap between the
 
 ## Privacy and responsible use
 
-- Uploaded photos are **deleted right after the search**. No image or GPS is ever logged.
+- Uploaded photos are **deleted right after the search**. No GPS or IP is ever logged.
+- A photo is kept for training **only if you tick the box** for it: a small copy without EXIF or GPS, in private storage, deletable from the result and gone after 6 months anyway ([ADR-020](docs/adr/0020-opt-in-photos-for-training.md)).
 - ShotSpot only recognises **known public filming locations**. It will not locate homes, cafés or people.
 - Star trails show only filming locations and public events **at least 30 days old**, enforced in the database.
 - No film stills or downloaded videos: clips play through the official YouTube embed, photos come from Wikimedia Commons with credit.
