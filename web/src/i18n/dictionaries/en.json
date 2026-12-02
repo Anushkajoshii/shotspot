@@ -37,6 +37,7 @@
     "usedGps": "Searched near where the photo was taken",
     "productionsTitle": "Filmed here",
     "productionsMore": "and {n} more",
+    "placePage": "All about {place}",
     "noProductions": "No productions linked to this spot yet.",
     "addHint": "Know one?",
     "alternatives": "Could also be",

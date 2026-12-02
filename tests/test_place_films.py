@@ -107,3 +107,28 @@ def test_uses_the_all_languages_label_when_there_is_no_english_one():
     ent = _ent("Q11424")
     ent["labels"] = {"mul": {"value": "Slumdog Millionaire"}}
     assert parse_entity("Q125076", ent).title == "Slumdog Millionaire"
+
+
+def test_a_list_sentence_is_not_a_scene_note(monkeypatch):
+    from data_pipeline import place_films as pf
+    from data_pipeline.models import Production
+
+    text = (
+        "Films such as ''[[Don (1978 film)|Don]]'' and ''[[Phantom (2015 film)]]'' were shot here. "
+        "The 2013 film ''[[Jobs (film)|Jobs]]'' was shot in the tomb."
+    )
+    monkeypatch.setattr(pf, "article_wikitext", lambda c, q: ("Place", text))
+    monkeypatch.setattr(
+        pf, "resolve_titles", lambda c, ts: {t: f"Q{i + 1}" for i, t in enumerate(ts)}
+    )
+    monkeypatch.setattr(
+        pf,
+        "productions_for",
+        lambda c, qs: {q: Production(title=q, type="film", wikidata_qid=q, source="w") for q in qs},
+    )
+    shots, _ = pf.shots_for_place(None, {"wikidata_qid": "Q9", "name": "Place"})
+    notes = {s.production_qid: s.scene_note for s in shots}
+    titles = sorted(["Don (1978 film)", "Phantom (2015 film)", "Jobs (film)"])
+    jobs = f"Q{titles.index('Jobs (film)') + 1}"
+    assert notes.pop(jobs) == "The 2013 film Jobs was shot in the tomb."
+    assert set(notes.values()) == {None}

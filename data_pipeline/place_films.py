@@ -242,7 +242,8 @@ def shots_for_place(client: PoliteClient, place: dict) -> tuple[list[Shot], dict
                 shots[q] = Shot(
                     production_qid=q,
                     place_key=place["wikidata_qid"],
-                    scene_note=plain(sentence),
+                    # A sentence naming several titles is the source, not a scene.
+                    scene_note=plain(sentence) if len(titles) == 1 else None,
                     confidence=CONFIDENCE,
                     status="live",
                     source=SOURCE,
