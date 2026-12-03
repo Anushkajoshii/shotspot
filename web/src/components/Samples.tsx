@@ -43,7 +43,8 @@ export function Samples({ text, busy, onPick }: { text: SampleText; busy: boolea
               className="group block w-full overflow-hidden rounded-xl border border-line bg-surface text-left transition hover:border-accent disabled:cursor-wait disabled:opacity-60"
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- small static file */}
-              <img src={`/samples/${s.slug}.jpg`} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
+              <img src={`/samples/thumb/${s.slug}.jpg`} alt="" width={320} height={240} decoding="async"
+                   className="aspect-[4/3] w-full bg-surface-2 object-cover" />
               <span className="block px-2.5 py-2 text-sm font-medium group-hover:text-accent">
                 {s.place}
                 <span className="block text-xs font-normal text-muted">{s.city}</span>
