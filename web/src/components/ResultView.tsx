@@ -26,23 +26,38 @@ interface LiveFilms {
   productions: { id: number; title: string; type: ProductionType; year: number | null }[];
 }
 
+/** The live list: still loading, loaded, or unavailable after a retry. */
+type Live = "loading" | "failed" | LiveFilms;
+
 /**
- * Titles filmed at the place, from the live database. The model's own list
- * only changes with a model release, so a place can have films the model
- * doesn't know about yet. Falls back to the model's list if this fails.
+ * Titles filmed at the place, from the live database: the same query as the
+ * place page (place_detail). The model's own list only changes with a model
+ * release, so a place can have films the model doesn't know about yet. Until
+ * this answers, the card never says "no productions". It tries twice.
  */
-function useLiveFilms(qid: string | null): LiveFilms | null {
-  const [live, setLive] = useState<LiveFilms | null>(null);
+function useLiveFilms(qid: string | null): Live {
+  // Remember which place an answer is for, so a new place starts as "loading".
+  const [answer, setAnswer] = useState<{ qid: string; live: LiveFilms | "failed" } | null>(null);
   useEffect(() => {
     if (!qid) return;
     const ctrl = new AbortController();
-    fetch(`/api/place-films?qid=${encodeURIComponent(qid)}`, { signal: ctrl.signal })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data: LiveFilms | null) => { if (data && Array.isArray(data.productions)) setLive(data); })
-      .catch(() => {});
+    const get = () =>
+      fetch(`/api/place-films?qid=${encodeURIComponent(qid)}`, { signal: ctrl.signal })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data: LiveFilms | null) => (data && Array.isArray(data.productions) ? data : null))
+        .catch(() => null);
+    (async () => {
+      let data = await get();
+      if (!data && !ctrl.signal.aborted) {
+        await new Promise((r) => setTimeout(r, 1500));
+        data = await get();
+      }
+      if (!ctrl.signal.aborted) setAnswer({ qid, live: data ?? "failed" });
+    })();
     return () => ctrl.abort();
   }, [qid]);
-  return live;
+  if (!qid) return "failed";
+  return answer?.qid === qid ? answer.live : "loading";
 }
 
 const fill = (text: string, vars: Record<string, string | number>) =>
@@ -109,7 +124,7 @@ export function ResultView({ dict, result, preview, onReset }: {
       <div className="grid gap-6 lg:grid-cols-5">
         <section className="rounded-3xl border border-line bg-surface p-5 shadow-card sm:p-6 lg:col-span-2">
           <h3 className="font-semibold">{dict.result.productionsTitle}</h3>
-          {live && live.productions.length > 0 ? (
+          {typeof live === "object" && live.productions.length > 0 ? (
             <ul className="mt-3 divide-y divide-line">
               {live.productions.slice(0, SHOW).map((p) => (
                 <li key={p.id} className="py-2.5">
@@ -144,6 +159,14 @@ export function ResultView({ dict, result, preview, onReset }: {
               ))}
               {more > 0 && <li className="py-2.5 text-sm text-muted">{fill(dict.result.productionsMore, { n: more })}</li>}
             </ul>
+          ) : live === "loading" ? (
+            <div role="status" className="mt-3 space-y-2" aria-label={dict.result.loadingProductions}>
+              <div className="h-4 w-2/3 animate-pulse rounded bg-surface-2" />
+              <div className="h-4 w-1/2 animate-pulse rounded bg-surface-2" />
+              <div className="h-4 w-3/5 animate-pulse rounded bg-surface-2" />
+            </div>
+          ) : live === "failed" ? (
+            <p className="mt-3 text-sm text-muted">{dict.result.productionsUnavailable}</p>
           ) : (
             <div className="mt-3 text-sm text-muted">
               <p>{dict.result.noProductions}</p>

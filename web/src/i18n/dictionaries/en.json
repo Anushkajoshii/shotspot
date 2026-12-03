@@ -48,7 +48,9 @@
     "reference": "Reference photo",
     "photoBy": "Photo: {author}",
     "tryAnother": "Try another photo",
-    "modelVersion": "Model {version}"
+    "modelVersion": "Model {version}",
+    "loadingProductions": "Looking up what was filmed here…",
+    "productionsUnavailable": "We couldn't load the films for this place just now. Try again in a moment."
   },
   "notKnown": {
     "title": "Not a known spot",

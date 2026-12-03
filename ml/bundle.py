@@ -27,6 +27,7 @@ from data_pipeline.config import PROCESSED_DIR, ROOT
 from data_pipeline.io import read_jsonl
 
 BUNDLES_DIR = ROOT / "bundles"
+ARTICLE_DIRS = ("extract", "place_films")  # as in data_pipeline/load.py
 MAX_PRODUCTIONS_PER_PLACE = 25
 BUNDLE_FILES = ("model.onnx", "index.faiss", "index_ids.json")
 
@@ -46,24 +47,36 @@ def place_key(p: dict) -> str:
 def build_catalog() -> dict:
     places = {place_key(p): p for p in read_jsonl(PROCESSED_DIR / "places_merged.jsonl")}
 
-    productions = {}
+    # Films at each place: Wikidata's filming locations, plus the spots read
+    # from Wikipedia articles (extract.py, place_films.py). Without the
+    # articles, places like the Gateway of India listed no films at all.
     wd = PROCESSED_DIR / "wikidata"
-    if (wd / "productions.jsonl").exists():
-        productions = {p["wikidata_qid"]: p for p in read_jsonl(wd / "productions.jsonl")}
+    sources = [wd, *(PROCESSED_DIR / d for d in ARTICLE_DIRS)]
+    productions: dict[str, dict] = {}
+    for d in sources:
+        for p in read_jsonl(d / "productions.jsonl") if (d / "productions.jsonl").exists() else []:
+            if p.get("wikidata_qid"):
+                productions.setdefault(p["wikidata_qid"], p)
     by_place: dict[str, list[dict]] = defaultdict(list)
-    if (wd / "shots.jsonl").exists():
-        for s in read_jsonl(wd / "shots.jsonl"):
+    seen: set[tuple[str, str]] = set()
+    for d in sources:
+        for s in read_jsonl(d / "shots.jsonl") if (d / "shots.jsonl").exists() else []:
             prod = productions.get(s["production_qid"])
-            if prod and s["place_key"] in places:
-                by_place[s["place_key"]].append(
-                    {
-                        "title": prod["title"],
-                        "type": prod["type"],
-                        "year": prod["year"],
-                        "wikidata_qid": prod["wikidata_qid"],
-                        "imdb_id": prod.get("imdb_id"),
-                    }
-                )
+            pair = (s["place_key"], s["production_qid"])
+            if not prod or s["place_key"] not in places or pair in seen:
+                continue
+            if s.get("status", "live") != "live":
+                continue
+            seen.add(pair)
+            by_place[s["place_key"]].append(
+                {
+                    "title": prod["title"],
+                    "type": prod["type"],
+                    "year": prod["year"],
+                    "wikidata_qid": prod["wikidata_qid"],
+                    "imdb_id": prod.get("imdb_id"),
+                }
+            )
 
     # One credited photo per place, for the result card.
     photo_of: dict[str, dict] = {}

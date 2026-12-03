@@ -43,8 +43,30 @@ describe("a recognised place", () => {
     expect(more.getAttribute("href")).toBe("/en/place/360-gateway-of-india");
   });
 
-  it("falls back to the model's own list when the database can't be reached", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
+  it("never says Gateway of India has no films while its films are loading", async () => {
+    let answer: (v: unknown) => void = () => {};
+    const films = [{ id: 20725, title: "Don", type: "film", year: 1978 }];
+    vi.stubGlobal("fetch", vi.fn(() => new Promise((r) => { answer = r; })));
+    render(<ResultView dict={en} result={result} preview="blob:x" onReset={() => {}} />);
+
+    expect(screen.queryByText(en.result.noProductions)).toBeNull();
+    expect(screen.getByRole("status", { name: en.result.loadingProductions })).toBeTruthy();
+    answer({ ok: true, json: async () => ({ place_id: 360, productions: films }) });
+    expect(await screen.findByRole("link", { name: /Don/ })).toBeTruthy();
+    expect(screen.queryByText(en.result.noProductions)).toBeNull();
+  });
+
+  it("tries again, then says the films couldn't load rather than that there are none", async () => {
+    const fetchMock = vi.fn().mockRejectedValue(new Error("offline"));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<ResultView dict={en} result={result} preview="blob:x" onReset={() => {}} />);
+    await waitFor(() => expect(screen.getByText(en.result.productionsUnavailable)).toBeTruthy(), { timeout: 4000 });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText(en.result.noProductions)).toBeNull();
+  });
+
+  it("says no productions only when the database says so", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({ place_id: 360, productions: [] }) }));
     render(<ResultView dict={en} result={result} preview="blob:x" onReset={() => {}} />);
     await waitFor(() => expect(screen.getByText(en.result.noProductions)).toBeTruthy());
   });
