@@ -2,7 +2,7 @@
 
 # 🎬 ShotSpot
 
-**Upload a photo, reel screenshot or film frame. ShotSpot finds the real-world spot, and every film, series, music video and YouTube video shot there.**
+**Upload a photo, reel screenshot or film frame. ShotSpot finds the real-world spot, and the films, series and videos we know were shot there.**
 
 [![CI](https://github.com/Anushkajoshii/shotspot/actions/workflows/ci.yml/badge.svg)](https://github.com/Anushkajoshii/shotspot/actions/workflows/ci.yml)
 [![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)](https://www.python.org/)
