@@ -435,3 +435,15 @@ def test_alternatives_stay_close_and_prefer_the_same_country():
     # A near tie abroad is still a fair second guess.
     hits[1] = hit("Q9", top - ALT_FAR_GAP + 0.01)
     assert [h.place_key for h in r.alternatives(hits)] == ["Q1", "Q2", "Q9"]
+
+
+def test_warm_up_runs_one_search_without_logging_anything():
+    calls = []
+
+    def embed():
+        calls.append(1)
+        return CENTRES[[0]]
+
+    r = make_recogniser(embed)
+    r.warm_up()
+    assert calls == [1]

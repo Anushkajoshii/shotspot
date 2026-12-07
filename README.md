@@ -33,31 +33,38 @@ You see a street in a Bollywood song or a Hollywood chase scene and wonder: *whe
 
 ```mermaid
 flowchart LR
-    U[📷 Photo or film frame] --> API
+    U[👤 Visitor] --> WEB[Web app<br/>Next.js on Vercel]
+    WEB -- photo --> API
+    WEB -- question --> ASK
 
     subgraph API["Model API · FastAPI on Render (free)"]
         direction LR
         E[Embed<br/>fine-tuned DINOv2<br/>ONNX] --> S[Search<br/>FAISS HNSW<br/>50 nearest photos]
         S --> D{Calibrated<br/>confidence}
+        ASK["/ask"]
     end
 
     G[📍 Optional GPS] -. narrows to 2 km .-> S
     D -- high enough --> M[Spot + map + productions]
     D -- too low --> N["Not a known spot"]
+    ASK --> GROQ[Groq gpt-oss-20b<br/>question → database lookup]
 
     subgraph Weekly["Weekly pipeline · GitHub Actions"]
-        W[Wikidata · TMDB · Commons<br/>· news articles via LLM] --> DB[(Supabase<br/>Postgres + PostGIS)]
+        W[Wikidata · TMDB · Commons<br/>· Wikipedia articles via LLM] --> DB[(Supabase<br/>Postgres + PostGIS)]
     end
 
+    GROQ --> DB
     DB --> M
 ```
+
+<sub>Full diagram with sign-in, secrets, releases and the keep-warm schedule: [docs/architecture.md](docs/architecture.md).</sub>
 
 
 1. **Find.** A fine-tuned DINOv2 model turns the photo into a vector; FAISS returns the 50 closest reference photos in milliseconds.
 2. **Decide.** How similar the best photo is, how far ahead the best place is, and how many photos agree become a calibrated probability. Below the threshold the answer is "not a known spot".
 3. **Measured, not shipped.** Keypoint re-ranking and an int8 model were built and tested; neither earned its place yet ([ADR-017](docs/adr/0017-keypoint-reranking-not-shipped-yet.md), [ADR-007](docs/adr/0007-onnx-int8-on-free-cpu.md)).
 
-The full system is in [docs/architecture.md](docs/architecture.md); every major choice has an [Architecture Decision Record](docs/adr/) (20 of them).
+Every major choice has an [Architecture Decision Record](docs/adr/) (20 of them).
 
 ## Features
 
