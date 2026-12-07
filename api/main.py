@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import time
 import uuid
 from contextlib import asynccontextmanager
@@ -128,6 +129,9 @@ class HealthOut(BaseModel):
     places_indexed: int
     photos_indexed: int
     places_in_catalog: int
+    # The git commit this server was built from (Render sets RENDER_GIT_COMMIT),
+    # so a deploy can check the NEW version is the one answering.
+    commit: str | None = None
 
 
 def client_address(forwarded_for: str | None, peer: str | None, proxy_hops: int) -> str:
@@ -168,7 +172,7 @@ def create_app(
         app.state.kept = kept or KeptPhotos(
             settings.supabase_url, settings.supabase_service_role_key
         )
-        # Old kept photos go on every start (Cloud Run starts often), in the background.
+        # Old kept photos go on every start (the Space restarts after it sleeps), in the background.
         app.state.prune_task = asyncio.create_task(app.state.kept.prune())
         app.state.limiter = RateLimiter(settings.rate_limit_per_minute)
         app.state.ask_limiter = RateLimiter(settings.ask_per_minute)
@@ -286,6 +290,7 @@ def create_app(
             places_indexed=r.index.n_places,
             photos_indexed=r.index.size,
             places_in_catalog=len(r.catalog),
+            commit=(os.environ.get("RENDER_GIT_COMMIT") or "")[:12] or None,
         )
 
     @app.post("/recognise", response_model=RecogniseOut)

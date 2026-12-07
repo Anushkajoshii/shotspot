@@ -7,7 +7,7 @@ tested code, merged through a pull request with CI.
 |---|---|---|
 | 1. Foundation | Repo setup, decision records, database tables, Wikidata / Movie Scene Map / Commons loaders, secret scanning | Done |
 | 2. Baseline model | Place-held-out splits, off-the-shelf embeddings, FAISS index, test set, evaluation logged to MLflow, DVC | Done |
-| 3. Model API | FastAPI `/recognise` and `/health`, Docker, CI, deploy to Google Cloud Run | Done |
+| 3. Model API | FastAPI `/recognise` and `/health`, Docker, CI, deploy (Cloud Run, then Render's free plan: ADR-021) | Done |
 | 4. Web app | Next.js PWA: upload page, result card, map | Done |
 | 5. Better model | Fine-tune, film-look augmentations, keypoint re-ranking (measured, not shipped), calibrated "not a known spot", ONNX int8 (ready, not shipped), CI eval gate | Done |
 | 6. Explore and weekly pipeline | Feed / explore / trail SQL functions, home feed, explore pages, TMDB, Groq extraction, weekly cron, `/ask` | Done |

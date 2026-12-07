@@ -1,11 +1,12 @@
 name: Deploy API
 
-# After CI passes on main: build the API image with the model bundle named in
-# api/BUNDLE_VERSION, push it, and roll it out on Cloud Run. Then check it's healthy
-# and serving the expected model, or fail loudly.
+# After CI passes on main: ask Render to build and deploy THIS commit (Render
+# builds api/Dockerfile, which puts in the model bundle named in
+# api/BUNDLE_VERSION). Then wait until the live API reports this commit and that
+# model, or fail loudly. Free plan, no card (ADR-015).
 #
-# Keyless: GitHub proves who it is to Google (Workload Identity Federation), and
-# Google only accepts it from this repo's main branch. No key is stored anywhere.
+# The deploy hook URL is a secret of the "production" environment, which only
+# the main branch may use. The API's own keys live in Render, never in GitHub.
 on:
   workflow_run:
     workflows: [CI]
@@ -15,27 +16,28 @@ on:
 
 permissions:
   contents: read
-  id-token: write   # lets GitHub prove its identity to Google
 
 concurrency:
   group: deploy-api
   cancel-in-progress: false
-
-env:
-  SERVICE: shotspot-api
 
 jobs:
   deploy:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     environment: production
+    timeout-minutes: 30
+    env:
+      HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+      API: ${{ vars.SHOTSPOT_API_URL }}
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
     steps:
-      - name: Check Google Cloud is set up
+      - name: Check Render is set up
         id: ready
         run: |
-          if [ -z "${{ vars.GCP_PROJECT }}" ] || [ -z "${{ vars.GCP_WIF_PROVIDER }}" ]; then
-            echo "::notice title=Deploy waiting for setup::Google Cloud isn't connected yet. Nothing was deployed."
-            echo "### Deploy waiting for Google Cloud setup" >> "$GITHUB_STEP_SUMMARY"
+          if [ -z "$HOOK" ] || [ -z "$API" ]; then
+            echo "::notice title=Deploy waiting for setup::Render isn't connected yet. Nothing was deployed."
+            echo "### Deploy waiting for Render setup" >> "$GITHUB_STEP_SUMMARY"
             echo "ok=false" >> "$GITHUB_OUTPUT"
           else
             echo "ok=true" >> "$GITHUB_OUTPUT"
@@ -43,83 +45,26 @@ jobs:
       - uses: actions/checkout@v7
         if: steps.ready.outputs.ok == 'true'
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
-      - uses: astral-sh/setup-uv@v7
-        if: steps.ready.outputs.ok == 'true'
-      - uses: google-github-actions/auth@v3
-        if: steps.ready.outputs.ok == 'true'
-        with:
-          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
-          service_account: ${{ vars.GCP_DEPLOY_SA }}
-      - uses: google-github-actions/setup-gcloud@v3
-        if: steps.ready.outputs.ok == 'true'
+          ref: ${{ env.SHA }}
 
-      - name: Fetch the model bundle and stage the image
-        if: steps.ready.outputs.ok == 'true'
-        env:
-          GCP_PROJECT: ${{ vars.GCP_PROJECT }}
-        run: |
-          uv sync --frozen
-          uv run python -m api.release fetch-bundle --out build/bundle
-          uv run python -m api.release stage --bundle build/bundle
-
-      - name: Build and push
-        if: steps.ready.outputs.ok == 'true'
-        id: image
-        run: |
-          IMAGE="${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT }}/shotspot/api:${GITHUB_SHA::12}"
-          gcloud auth configure-docker "${{ vars.GCP_REGION }}-docker.pkg.dev" --quiet
-          docker build -t "$IMAGE" build/space
-          docker push "$IMAGE"
-          echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
-
-      # Public access was granted once at setup (infra/gcp_setup.sh); deploys only
-      # replace the code, so the deployer never needs to change access rules.
-      - name: Deploy to Cloud Run
+      - name: Ask Render to deploy this commit
         if: steps.ready.outputs.ok == 'true'
         run: |
-          # All settings go in ONE --set-env-vars (gcloud allows only one env flag).
-          # "^;^" makes ";" the separator, so values may contain commas
-          # (SHOTSPOT_ALLOWED_ORIGINS lists several websites).
-          ENVS="^;^SHOTSPOT_PROXY_HOPS=1;SHOTSPOT_MODEL_THREADS=2"
-          ENVS="$ENVS;SHOTSPOT_ALLOWED_ORIGINS=${{ vars.SHOTSPOT_ALLOWED_ORIGINS || 'http://localhost:3000' }}"
-          if [ -n "${{ vars.SHOTSPOT_ALLOWED_ORIGIN_REGEX }}" ]; then
-            ENVS="$ENVS;SHOTSPOT_ALLOWED_ORIGIN_REGEX=${{ vars.SHOTSPOT_ALLOWED_ORIGIN_REGEX }}"
-          fi
-          SECRET_LIST=""
-          if [ -n "${{ vars.SUPABASE_URL }}" ]; then
-            ENVS="$ENVS;SUPABASE_URL=${{ vars.SUPABASE_URL }}"
-            # The service key comes from Secret Manager; it never appears here or in logs.
-            SECRET_LIST="SUPABASE_SERVICE_ROLE_KEY=shotspot-supabase-service-key:latest"
-          fi
-          # /ask: the PUBLIC Supabase key (searches go through Row Level Security)
-          # and the Groq key from Secret Manager. Off until SHOTSPOT_ASK is "on".
-          if [ "${{ vars.SHOTSPOT_ASK }}" = "on" ] && [ -n "${{ vars.SUPABASE_ANON_KEY }}" ]; then
-            ENVS="$ENVS;SUPABASE_ANON_KEY=${{ vars.SUPABASE_ANON_KEY }}"
-            SECRET_LIST="${SECRET_LIST:+$SECRET_LIST,}GROQ_API_KEY=shotspot-api-groq-key:latest"
-          fi
-          SECRETS=()
-          if [ -n "$SECRET_LIST" ]; then SECRETS=(--set-secrets "$SECRET_LIST"); fi
-          gcloud run deploy "$SERVICE" \
-            --image "${{ steps.image.outputs.image }}" \
-            --region "${{ vars.GCP_REGION }}" \
-            --service-account "${{ vars.GCP_RUNTIME_SA }}" \
-            --port 7860 --cpu 2 --memory 2Gi --cpu-boost \
-            --concurrency 4 --timeout 30 \
-            --min-instances 0 --max-instances 3 \
-            --set-env-vars "$ENVS" \
-            "${SECRETS[@]}" \
-            --quiet
+          # The hook URL is a secret: never echo it. -f fails on 4xx/5xx.
+          curl -fsS -X POST -o /dev/null "${HOOK}&ref=${SHA}" || { echo "::error::Render refused the deploy"; exit 1; }
 
-      - name: Check it's healthy and serving the right model
+      - name: Wait until this commit and model are live
         if: steps.ready.outputs.ok == 'true'
         run: |
-          URL=$(gcloud run services describe "$SERVICE" --region "${{ vars.GCP_REGION }}" --format 'value(status.url)')
-          WANT=$(cat api/BUNDLE_VERSION)
-          for i in $(seq 1 20); do
-            BODY=$(curl -sf "$URL/health") && break
-            sleep 6
+          WANT_MODEL=$(cat api/BUNDLE_VERSION)
+          WANT_COMMIT=${SHA::12}
+          # Render builds the image first (several minutes on the free plan).
+          for i in $(seq 1 100); do
+            BODY=$(curl -sf --max-time 60 "$API/health" || true)
+            if echo "$BODY" | grep -q "\"commit\":\"$WANT_COMMIT\""; then break; fi
+            sleep 15
           done
           echo "$BODY"
-          echo "$BODY" | grep -q "\"model_version\":\"$WANT\"" || { echo "::error::Live model is not $WANT"; exit 1; }
-          echo "### Deployed: $URL (model $WANT)" >> "$GITHUB_STEP_SUMMARY"
+          echo "$BODY" | grep -q "\"commit\":\"$WANT_COMMIT\"" || { echo "::error::Commit $WANT_COMMIT isn't live"; exit 1; }
+          echo "$BODY" | grep -q "\"model_version\":\"$WANT_MODEL\"" || { echo "::error::Live model is not $WANT_MODEL"; exit 1; }
+          echo "### Deployed $WANT_COMMIT to $API (model $WANT_MODEL)" >> "$GITHUB_STEP_SUMMARY"

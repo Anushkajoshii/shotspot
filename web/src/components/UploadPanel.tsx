@@ -17,10 +17,22 @@ interface Props {
 
 const ACCEPT = "image/jpeg,image/png,image/webp,image/heic,image/heif";
 
+/** After this long, say the free server may be waking up. */
+export const SLOW_MS = 12_000;
+
 export function UploadPanel({ dict, busy, step, preview, useLocation, onUseLocationChange, keep, onKeepChange, onFile }: Props) {
   const [dragging, setDragging] = useState(false);
+  // The preview of the search that has been slow (each search has its own preview URL).
+  const [slowFor, setSlowFor] = useState<string | null>(null);
+  const slow = step === "searching" && preview !== null && slowFor === preview;
   const fileInput = useRef<HTMLInputElement>(null);
   const cameraInput = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (step !== "searching" || !preview) return;
+    const timer = setTimeout(() => setSlowFor(preview), SLOW_MS);
+    return () => clearTimeout(timer);
+  }, [step, preview]);
 
   // Paste a screenshot from anywhere on the page.
   useEffect(() => {
@@ -58,7 +70,7 @@ export function UploadPanel({ dict, busy, step, preview, useLocation, onUseLocat
             <img src={preview} alt="" className="h-full w-full object-cover opacity-80" />
           </div>
           <p className="text-sm font-medium" role="status">
-            {step === "preparing" ? dict.upload.preparing : dict.upload.searching}
+            {step === "preparing" ? dict.upload.preparing : slow ? dict.upload.slow : dict.upload.searching}
           </p>
         </div>
       ) : (

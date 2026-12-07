@@ -1,7 +1,9 @@
 /** Typed client for the ShotSpot model API. */
 
 export const API_URL = (process.env.NEXT_PUBLIC_SHOTSPOT_API ?? "http://localhost:7860").replace(/\/$/, "");
-const TIMEOUT_MS = 30_000;
+// The API runs on a free server that sleeps when idle; waking it takes up to
+// about two minutes, so give the first search that long (ADR-015).
+const TIMEOUT_MS = 180_000;
 
 export type ProductionType = "film" | "series" | "music_video" | "youtube";
 

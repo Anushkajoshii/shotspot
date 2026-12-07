@@ -133,6 +133,12 @@ def test_health(client):
     body = r.json()
     assert body["model_version"] == "test-v1"
     assert body["places_indexed"] == 3
+    assert body["commit"] is None
+
+
+def test_health_names_the_commit_render_built(client, monkeypatch):
+    monkeypatch.setenv("RENDER_GIT_COMMIT", "0123456789abcdef0123")
+    assert client.get("/health").json()["commit"] == "0123456789ab"
 
 
 def test_match_returns_place_productions_and_credit(client):

@@ -35,6 +35,10 @@ api = [
     "python-multipart>=0.0.9",
     "onnxruntime>=1.18",
 ]
+# Releasing: model bundles, the Space and the weekly job's state on Hugging Face.
+release = [
+    "huggingface-hub>=1.0",
+]
 # Applying database migrations (make db-migrate).
 db = [
     "psycopg[binary]>=3.2",

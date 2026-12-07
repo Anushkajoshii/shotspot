@@ -1804,6 +1804,9 @@ ml = [
     { name = "torch" },
     { name = "transformers" },
 ]
+release = [
+    { name = "huggingface-hub" },
+]
 
 [package.metadata]
 requires-dist = [
@@ -1839,6 +1842,7 @@ ml = [
     { name = "torch", specifier = ">=2.3" },
     { name = "transformers", specifier = ">=4.44" },
 ]
+release = [{ name = "huggingface-hub", specifier = ">=1.0" }]
 
 [[package]]
 name = "smmap"
