@@ -251,7 +251,7 @@ async def test_upload_log_sends_no_image_gps_or_ip():
 def test_client_address_ignores_spoofed_forwarded_for():
     from api.main import client_address
 
-    # Client sent a fake header; Google's front end appended the real address.
+    # Client sent a fake header; the trusted front end appended the real address.
     assert client_address("1.2.3.4, 203.0.113.7", "10.0.0.1", 1) == "203.0.113.7"
     assert client_address("203.0.113.7", "10.0.0.1", 1) == "203.0.113.7"
     assert client_address(None, "10.0.0.1", 1) == "10.0.0.1"
@@ -268,6 +268,32 @@ def test_spoofing_forwarded_for_does_not_dodge_the_rate_limit(client):
         for i in range(7)
     ]
     assert codes[5] == 429
+
+
+def test_rate_limit_keys_on_the_edges_client_header(state):
+    """Behind Cloudflare (Render): its header names the visitor, and a rotating
+    edge address at the end of X-Forwarded-For must not split the count."""
+    settings = Settings(
+        SHOTSPOT_RATE_LIMIT_PER_MINUTE=5,
+        SHOTSPOT_CLIENT_IP_HEADER="cf-connecting-ip",
+        SUPABASE_URL="",
+        SUPABASE_SERVICE_ROLE_KEY="",
+    )
+    app = create_app(
+        settings, recogniser=make_recogniser(lambda: state["vector"]), upload_log=UploadLog("", "")
+    )
+
+    def forget(i, visitor):
+        return c.post(
+            "/forget",
+            json={"upload_id": "00000000-0000-4000-8000-000000000000"},
+            headers={"CF-Connecting-IP": visitor, "X-Forwarded-For": f"9.9.9.{i}, 172.68.0.{i}"},
+        ).status_code
+
+    with TestClient(app) as c:
+        codes = [forget(i, "203.0.113.7") for i in range(6)]
+        assert codes[:5] == [204] * 5 and codes[5] == 429
+        assert forget(9, "198.51.100.2") == 204  # another visitor has their own count
 
 
 def test_supabase_key_headers_match_key_type():

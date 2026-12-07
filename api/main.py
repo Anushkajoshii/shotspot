@@ -253,6 +253,10 @@ def create_app(
         return JSONResponse(status_code=500, content={"error": "internal_error"})
 
     def client_id(request: Request) -> str:
+        if settings.client_ip_header:
+            edge = (request.headers.get(settings.client_ip_header) or "").strip()
+            if edge:
+                return edge
         return client_address(
             request.headers.get("x-forwarded-for"),
             request.client.host if request.client else None,

@@ -40,6 +40,11 @@ the same image answers in 0.15 s, so the limit is CPU, not memory.
   secrets; the store token Render uses is READ-only and only exists during the
   build (a Docker secret mount, never in an image layer). GitHub holds only the
   deploy hook and the tokens its own jobs need, in environments limited to `main`.
+- **Rate limits per real visitor:** Cloudflare sits in front of Render and
+  sets `CF-Connecting-IP`, overwriting whatever a visitor sends, so the API
+  counts on that. Measured live: X-Forwarded-For ends with a rotating edge
+  address, so counting hops from the right let 24 of 25 requests through
+  instead of 20.
 - **Strict image context:** `.dockerignore` lets in only the code, the lockfile
   and the bundle, so `.env` or stray files can't end up in the image.
 
