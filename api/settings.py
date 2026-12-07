@@ -30,10 +30,16 @@ class Settings(BaseSettings):
     # Threads for the model. Match the CPUs the server really gets (Render free: 0.1, so 1);
     # more threads than CPUs makes it much slower, not faster. 0 = let ONNX decide.
     model_threads: int = Field(default=0, alias="SHOTSPOT_MODEL_THREADS")
-    # How many trusted proxies sit in front of the API (Render's front end = 1;
-    # checked live after the move). Each proxy appends the address it saw to X-Forwarded-For,
-    # so the real client is that many entries from the RIGHT. Entries further
-    # left were written by the client and can be faked. 0 = no proxy.
+    # A header the edge in front of us sets to the visitor's address, overwriting
+    # anything the visitor sent. On Render that edge is Cloudflare, so
+    # "cf-connecting-ip". Measured live: Render's X-Forwarded-For ends with a
+    # rotating edge address, so counting hops there doesn't find the visitor.
+    # Empty = use proxy_hops below.
+    client_ip_header: str = Field(default="", alias="SHOTSPOT_CLIENT_IP_HEADER")
+    # Otherwise: how many trusted proxies sit in front of the API. Each appends
+    # the address it saw to X-Forwarded-For, so the real client is that many
+    # entries from the RIGHT. Entries further left were written by the client
+    # and can be faked. 0 = no proxy.
     proxy_hops: int = Field(default=1, ge=0, le=5, alias="SHOTSPOT_PROXY_HOPS")
 
     supabase_url: str = Field(default="", alias="SUPABASE_URL")
