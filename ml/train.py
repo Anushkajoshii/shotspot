@@ -67,6 +67,10 @@ class TrainConfig:
     arcface_scale: float = 64.0
     augment: str = "basic"
     min_photos_per_place: int = 2
+    # "gldv2" adds Google Landmarks v2 landmarks as extra train-only classes
+    # (ml/external.py; landmarks that are our places are left out).
+    extra: str = ""
+    extra_max_photos: int = 40_000
     workers: int = 4
     seed: int = 7
     device: str = "auto"
@@ -111,6 +115,20 @@ class PlacePhotos:
         with Image.open(ROOT / self.rows[i].path) as im:
             x = train_tensor(im, AUGMENTS[self.augment_name], rng)
         return torch.from_numpy(x), self.labels[i]
+
+
+def with_gldv2(rows: list[Row], max_photos: int, seed: int) -> tuple[list[Row], dict[str, int]]:
+    """Our rows plus GLDv2 train rows, minus anything that is one of our places."""
+    from data_pipeline.config import PROCESSED_DIR
+    from data_pipeline.io import read_jsonl
+    from ml.datasets import dhash
+    from ml.external import gldv2_rows
+
+    places = list(read_jsonl(PROCESSED_DIR / "places_merged.jsonl"))
+    # Near-duplicate check against the photos we evaluate on (not train ones).
+    held_out = [dhash(ROOT / r.path) for r in rows if r.split != "train"]
+    extra, report = gldv2_rows(places, max_photos=max_photos, our_hashes=held_out, seed=seed)
+    return [*rows, *extra], report
 
 
 # ---- model -----------------------------------------------------------------
@@ -231,6 +249,12 @@ def train(cfg: TrainConfig, splits_csv: Path = SPLITS_CSV) -> Path:
     out_dir.mkdir(parents=True, exist_ok=True)
 
     rows = read_splits(splits_csv)
+    extra_report: dict[str, int] = {}
+    if cfg.extra == "gldv2":
+        rows, extra_report = with_gldv2(rows, cfg.extra_max_photos, cfg.seed)
+        log.info("Google Landmarks v2: %s", extra_report)
+    elif cfg.extra:
+        raise ValueError(f"Unknown extra data: {cfg.extra}")
     train_rows, label_of = training_rows(rows, cfg.min_photos_per_place)
     log.info(
         "Training on %d photos of %d places, device %s", len(train_rows), len(label_of), device
@@ -342,6 +366,7 @@ def train(cfg: TrainConfig, splits_csv: Path = SPLITS_CSV) -> Path:
         "device": device,
         "train_photos": len(train_rows),
         "train_places": len(label_of),
+        "extra_data": extra_report,
         "best": best,
         "history": history,
         "finished_at": datetime.now(UTC).isoformat(timespec="seconds"),
