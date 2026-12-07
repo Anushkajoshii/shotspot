@@ -137,6 +137,11 @@ class Recogniser:
             ),
         )
 
+    def warm_up(self) -> None:
+        """Run one tiny search, so the first visitor after a start doesn't pay
+        for ONNX Runtime and the index setting themselves up."""
+        self.recognise(Image.new("RGB", (224, 224), (128, 128, 128)))
+
     def confidence(self, hits: list[PlaceHit]) -> float:
         """Probability the top answer is right (calibrated), or raw similarity."""
         if not hits:

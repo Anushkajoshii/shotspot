@@ -29,6 +29,7 @@ flowchart TB
 
     subgraph Supabase["Supabase"]
         DB[("Postgres + PostGIS<br/>row-level security<br/>SQL functions")]
+        CRON["pg_cron · keep-warm<br/>every 10 min, 08:30–22:30 IST"]
         AUTH["Auth<br/>email link · Google"]
     end
 
@@ -52,6 +53,7 @@ flowchart TB
     WK --> GROQ
     WK -- "new places, productions, feed" --> DB
     BKT <-- "working files" --> WK
+    CRON -. "GET /health" .-> API
 ```
 
 | Part | Where it runs | What it does |
@@ -62,6 +64,7 @@ flowchart TB
 | Sign-in | Supabase Auth | Email link or Google; no passwords stored by ShotSpot |
 | Model bundles | Private Hugging Face dataset repo | Model + index + place catalogue, one folder per version; also the weekly job's working files |
 | Weekly job | GitHub Actions cron | New productions and spots, article extraction, review queue |
+| Keep-warm | Supabase `pg_cron` + `pg_net` ([migration 0018](../db/migrations/0018_keep_api_warm.sql)) | Calls the API's `/health` every 10 minutes, 08:30 to 22:30 IST, so a visitor rarely waits for Render's free server to wake (up to about two minutes after 15 idle minutes). A new server runs one search before taking traffic. A GitHub Actions schedule did this first, but GitHub ran it only about twice a day |
 | Experiments | DagsHub (MLflow + DVC) | Training runs, model registry, versioned data |
 
 ## Recognising a photo

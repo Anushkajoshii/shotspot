@@ -163,9 +163,16 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        app.state.recogniser = recogniser or Recogniser.from_bundle(
-            settings.bundle_dir, settings.gps_radius_m, threads=settings.model_threads
-        )
+        if recogniser is None:
+            recogniser_ = Recogniser.from_bundle(
+                settings.bundle_dir, settings.gps_radius_m, threads=settings.model_threads
+            )
+            # Before taking traffic: a start (and so a keep-warm ping that
+            # starts a server) ends with the model ready to answer at full speed.
+            await asyncio.to_thread(recogniser_.warm_up)
+            app.state.recogniser = recogniser_
+        else:
+            app.state.recogniser = recogniser
         app.state.upload_log = upload_log or UploadLog(
             settings.supabase_url, settings.supabase_service_role_key
         )
