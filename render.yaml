@@ -1,0 +1,39 @@
+# Render Blueprint for the ShotSpot model API (ADR-015): free plan, no card.
+# Create it once from the Render dashboard (New → Blueprint → this repo). Render
+# asks for the values marked "sync: false"; they're never stored in this repo.
+# Also add ONE secret file named hf_token: a READ-only Hugging Face token, used
+# only while building, to download the model bundle from the private store.
+services:
+  - type: web
+    name: shotspot-api
+    runtime: docker
+    plan: free
+    region: singapore          # closest Render region to India
+    repo: https://github.com/Anushkajoshii/shotspot
+    branch: main
+    dockerfilePath: ./api/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    # GitHub Actions deploys each commit only after CI passes (.github/workflows/deploy.yml).
+    autoDeployTrigger: "off"
+    envVars:
+      - key: PORT
+        value: "7860"
+      - key: SHOTSPOT_PROXY_HOPS
+        value: "1"
+      - key: SHOTSPOT_MODEL_THREADS
+        value: "1"
+      - key: SHOTSPOT_ALLOWED_ORIGINS
+        value: https://shotspot-by-aj.vercel.app,http://localhost:3000
+      - key: SHOTSPOT_ALLOWED_ORIGIN_REGEX
+        value: ^https://shotspot-[a-z0-9-]+-anushka-joshis-projects\.vercel\.app$
+      - key: SUPABASE_URL
+        value: https://vwybfnuhetafxkmxxqzo.supabase.co
+      - key: SHOTSPOT_HF_STORE   # read at build time (where the bundle is)
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_ANON_KEY  # the public key; /ask searches through Row Level Security
+        sync: false
+      - key: GROQ_API_KEY       # /ask
+        sync: false

@@ -1,4 +1,4 @@
-"""API settings from environment variables (Cloud Run settings and Secret Manager in prod)."""
+"""API settings from environment variables (Space variables and secrets in prod)."""
 
 from __future__ import annotations
 
@@ -27,11 +27,11 @@ class Settings(BaseSettings):
     max_upload_mb: float = Field(default=8.0, alias="SHOTSPOT_MAX_UPLOAD_MB")
     rate_limit_per_minute: int = Field(default=20, alias="SHOTSPOT_RATE_LIMIT_PER_MINUTE")
     gps_radius_m: float = Field(default=2000.0, alias="SHOTSPOT_GPS_RADIUS_M")
-    # Threads for the model. Match the CPUs the server really gets (2 on a free Space);
+    # Threads for the model. Match the CPUs the server really gets (Render free: 0.1, so 1);
     # more threads than CPUs makes it much slower, not faster. 0 = let ONNX decide.
     model_threads: int = Field(default=0, alias="SHOTSPOT_MODEL_THREADS")
-    # How many trusted proxies sit in front of the API (Google's front end on
-    # Cloud Run = 1). Each proxy appends the address it saw to X-Forwarded-For,
+    # How many trusted proxies sit in front of the API (Render's front end = 1;
+    # checked live after the move). Each proxy appends the address it saw to X-Forwarded-For,
     # so the real client is that many entries from the RIGHT. Entries further
     # left were written by the client and can be faked. 0 = no proxy.
     proxy_hops: int = Field(default=1, ge=0, le=5, alias="SHOTSPOT_PROXY_HOPS")

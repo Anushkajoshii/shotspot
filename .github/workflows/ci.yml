@@ -28,7 +28,7 @@ jobs:
         with:
           enable-cache: true
       - name: Install
-        run: uv sync --frozen --group api
+        run: uv sync --frozen --group api --group release
       - name: Lint
         run: |
           uv run ruff check .
@@ -87,13 +87,12 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
-      - name: Stage the image with a stand-in bundle
+      - name: A stand-in bundle
         run: |
           uv sync --frozen
-          uv run --with onnx python -m api.fake_bundle build/fake-bundle
-          uv run python -m api.release stage --bundle build/fake-bundle
-      - name: Build
-        run: docker build -t shotspot-api:ci build/space
+          uv run --with onnx python -m api.fake_bundle build/bundle
+      - name: Build (the same Dockerfile Render builds, with the stand-in bundle)
+        run: docker build --build-arg BUNDLE_FROM=local -f api/Dockerfile -t shotspot-api:ci .
       - name: Run and call the endpoints
         run: |
           docker run -d --name api -p 7860:7860 shotspot-api:ci
@@ -146,43 +145,35 @@ jobs:
   smoke-eval:
     # Quality gate: 60 held-out photos through the API's own code path with the
     # bundle named in api/BUNDLE_VERSION. Fails if Recall@5 drops more than 3
-    # points below evals/smoke/baseline.json. Uses a read-only identity that can
-    # only read the private bundles bucket (it can never deploy).
-    # Pull requests from forks get no identity token, so they skip this check.
+    # points below evals/smoke/baseline.json. Reads the private store on Hugging
+    # Face with HF_SMOKE_TOKEN, a READ-only token (it can never deploy).
+    # Pull requests from forks get no secrets, so they skip this check.
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write
+    env:
+      HF_TOKEN: ${{ secrets.HF_SMOKE_TOKEN }}
+      SHOTSPOT_HF_STORE: ${{ vars.SHOTSPOT_HF_STORE }}
     steps:
       - uses: actions/checkout@v7
-      - name: Check the read-only CI identity is set up
+      - name: Check the read-only store token is set up
         id: ready
         run: |
-          if [ -z "${{ vars.GCP_CI_WIF_PROVIDER }}" ] || [ -z "${{ vars.GCP_CI_READER_SA }}" ]; then
-            echo "::notice title=Smoke eval skipped::CI reader identity not set up."
+          if [ -z "$HF_TOKEN" ] || [ -z "$SHOTSPOT_HF_STORE" ]; then
+            echo "::notice title=Smoke eval skipped::Read-only Hugging Face token not set up."
             echo "ok=false" >> "$GITHUB_OUTPUT"
           else
             echo "ok=true" >> "$GITHUB_OUTPUT"
           fi
       - uses: astral-sh/setup-uv@v7
         if: steps.ready.outputs.ok == 'true'
-      - uses: google-github-actions/auth@v3
-        if: steps.ready.outputs.ok == 'true'
-        with:
-          workload_identity_provider: ${{ vars.GCP_CI_WIF_PROVIDER }}
-          service_account: ${{ vars.GCP_CI_READER_SA }}
-      - uses: google-github-actions/setup-gcloud@v3
-        if: steps.ready.outputs.ok == 'true'
       - name: Fetch the bundle and the smoke photos
         if: steps.ready.outputs.ok == 'true'
-        env:
-          GCP_PROJECT: ${{ vars.GCP_PROJECT }}
         run: |
-          uv sync --frozen --group api
+          uv sync --frozen --group api --group release
           uv run python -m api.release fetch-bundle --out build/bundle
-          mkdir -p build/smoke
-          gcloud storage cp --quiet "gs://${GCP_PROJECT}-shotspot-bundles/smoke/v2/*" build/smoke/
+          uv run python -m api.release fetch-smoke --out build/smoke
       - name: Score and compare with the baseline
         if: steps.ready.outputs.ok == 'true'
         run: uv run python -m evals.smoke check --bundle build/bundle --images build/smoke

@@ -3,7 +3,7 @@
 **Status:** Accepted · **Date:** 2026-11-28
 
 ## What we chose
-Export the embedding model to ONNX, quantise it to int8 and serve it with ONNX Runtime on a CPU-only server (Google Cloud Run, see ADR-015).
+Export the embedding model to ONNX, quantise it to int8 and serve it with ONNX Runtime on a CPU-only server (Render's free plan, see ADR-021).
 
 ## Why
 Free hosting has no GPU. Int8 usually makes the model several times faster and smaller, for a small accuracy cost. We record both the speed-up and the accuracy cost in the ablation table, so the trade-off is visible.
@@ -27,4 +27,4 @@ Dynamic int8 quantization (per-channel weights for the matrix multiplications, m
 ## Decision
 **fp32 stays in production for now.** Both are fast (a request is about 0.3 s round trip, mostly network), and int8 consistently costs about one point of accuracy, slipping just below the 80% promise. The int8 bundle (`dinov2-small-ft-film-int8-20261130-cal-all`) is built, checked through the API and uploaded. Switching is a one-line change to `api/BUNDLE_VERSION`.
 
-**Switch to int8 when** traffic makes compute or memory matter: it halves memory and saves about 45% of CPU time per photo, which keeps Cloud Run inside the free tier for longer.
+**Switch to int8 when** traffic makes compute or memory matter: it halves memory and saves about 45% of CPU time per photo, which matters most on Render's 0.1 CPU (ADR-021).

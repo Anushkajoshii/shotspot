@@ -35,7 +35,7 @@ You see a street in a Bollywood song or a Hollywood chase scene and wonder: *whe
 flowchart LR
     U[📷 Photo or film frame] --> API
 
-    subgraph API["Model API · FastAPI on Google Cloud Run"]
+    subgraph API["Model API · FastAPI on Render (free)"]
         direction LR
         E[Embed<br/>fine-tuned DINOv2<br/>ONNX] --> S[Search<br/>FAISS HNSW<br/>50 nearest photos]
         S --> D{Calibrated<br/>confidence}
@@ -83,7 +83,7 @@ The full system is in [docs/architecture.md](docs/architecture.md); every major 
 
 The test set (695 images: 439 photos of 133 held-out places, 256 of places not in the database) shares no place with training. A 60-photo smoke eval runs on every pull request and blocks it if Recall@5 drops more than 3 points. Every number with its source, the earlier releases and the full ablation tables: [docs/results.md](docs/results.md). Where it goes wrong, with real photos: [docs/failures.md](docs/failures.md).
 
-**Stack:** PyTorch and `pytorch-metric-learning`, FAISS, ONNX Runtime, FastAPI on Google Cloud Run, Supabase (Postgres, PostGIS, row-level security), Next.js on Vercel, MLflow + DVC, GitHub Actions.
+**Stack:** PyTorch and `pytorch-metric-learning`, FAISS, ONNX Runtime, FastAPI on Render (free plan, no card), Supabase (Postgres, PostGIS, row-level security), Next.js on Vercel, MLflow + DVC, GitHub Actions.
 
 **Tested:** 256 Python tests and 108 web tests (`pytest --collect-only -q`, `npm test`); every database migration is applied to PostGIS in CI, and every PR is scanned for secrets and vulnerable dependencies.
 

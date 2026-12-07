@@ -1,0 +1,11 @@
+# Only what api/Dockerfile copies. Everything else (data, .env, secret files
+# Render drops into the context, node_modules, bundles) stays out.
+*
+!pyproject.toml
+!uv.lock
+!api/
+!ml/
+!data_pipeline/
+!build/bundle/
+**/__pycache__
+**/*.pyc

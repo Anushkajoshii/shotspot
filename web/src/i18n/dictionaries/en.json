@@ -27,6 +27,7 @@
     "useLocationHelp": "Read on your device only. Never stored.",
     "noLocationInPhoto": "This photo has no location, so we'll search everywhere.",
     "searching": "Looking for the spot…",
+    "slow": "Still looking. Our free server may be waking up, which can take up to two minutes. Thanks for waiting!",
     "preparing": "Preparing your photo…",
     "keep": "Help improve ShotSpot with this photo",
     "keepHelp": "Optional. We keep a small copy with no location or camera details, only to train the model, and delete it after 6 months or whenever you ask."
