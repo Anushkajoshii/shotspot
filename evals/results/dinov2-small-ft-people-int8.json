@@ -1,0 +1,281 @@
+{
+  "model": "dinov2-small-ft-people-int8",
+  "index_version": "dinov2-small-ft-people-int8-20261207",
+  "places_indexed": 880,
+  "photos_indexed": 7237,
+  "test_site": {
+    "n": 695,
+    "n_known": 439,
+    "n_places": 133,
+    "n_unknown": 256,
+    "recall@1": 0.39863325740318906,
+    "recall@1_ci95": [
+      0.35079726651480636,
+      0.44419134396355353
+    ],
+    "recall@5": 0.5421412300683371,
+    "recall@5_ci95": [
+      0.4920273348519362,
+      0.5876993166287016
+    ],
+    "recall@1_by_city": {
+      "Agra": {
+        "n": 5,
+        "recall@1": 0.4
+      },
+      "Delhi": {
+        "n": 88,
+        "recall@1": 0.5340909090909091
+      },
+      "Goa": {
+        "n": 17,
+        "recall@1": 0.23529411764705882
+      },
+      "Hyderabad": {
+        "n": 69,
+        "recall@1": 0.30434782608695654
+      },
+      "Jaipur": {
+        "n": 13,
+        "recall@1": 0.7692307692307693
+      },
+      "Jodhpur": {
+        "n": 4,
+        "recall@1": 0.5
+      },
+      "Los Angeles": {
+        "n": 149,
+        "recall@1": 0.3221476510067114
+      },
+      "Mumbai": {
+        "n": 94,
+        "recall@1": 0.43617021276595747
+      }
+    },
+    "map@5": 0.45212604403948387,
+    "median_km_error": 4.866946864593623
+  },
+  "test_film_look": {
+    "n": 439,
+    "n_known": 439,
+    "n_places": 133,
+    "n_unknown": 0,
+    "recall@1": 0.3416856492027335,
+    "recall@1_ci95": [
+      0.2984054669703872,
+      0.38496583143507973
+    ],
+    "recall@5": 0.4874715261958998,
+    "recall@5_ci95": [
+      0.4396355353075171,
+      0.5330296127562643
+    ],
+    "recall@1_by_city": {
+      "Agra": {
+        "n": 5,
+        "recall@1": 0.4
+      },
+      "Delhi": {
+        "n": 88,
+        "recall@1": 0.45454545454545453
+      },
+      "Goa": {
+        "n": 17,
+        "recall@1": 0.17647058823529413
+      },
+      "Hyderabad": {
+        "n": 69,
+        "recall@1": 0.2898550724637681
+      },
+      "Jaipur": {
+        "n": 13,
+        "recall@1": 0.6923076923076923
+      },
+      "Jodhpur": {
+        "n": 4,
+        "recall@1": 0.25
+      },
+      "Los Angeles": {
+        "n": 149,
+        "recall@1": 0.2483221476510067
+      },
+      "Mumbai": {
+        "n": 94,
+        "recall@1": 0.40425531914893614
+      }
+    },
+    "map@5": 0.3958238420652999,
+    "median_km_error": 8.788535786681281
+  },
+  "test_film": {
+    "n": 0
+  },
+  "val_threshold": 0.7215094566345215,
+  "abstain_raw": {
+    "threshold": 0.7215094566345215,
+    "abstain_precision": 0.8955823293172691,
+    "unknown_caught": 0.86328125,
+    "wrong_but_confident": 0.3756345177664975,
+    "known_answered": 0.3690205011389522,
+    "auroc_known_vs_unknown": 0.6278740746013668
+  },
+  "abstain": {
+    "threshold": 0.4520725414861678,
+    "precision": 0.78,
+    "known_answered": 0.2938496583143508,
+    "known_answered_correctly": 0.26651480637813213,
+    "unknown_caught": 0.91796875,
+    "wrong_but_confident": 0.21999999999999997,
+    "auroc_known_vs_unknown": 0.604027263667426,
+    "auroc_answer_is_right": 0.8710549450549451,
+    "abstain_precision": 0.8935779816513761
+  },
+  "calibration": {
+    "calibrator": {
+      "weights": [
+        0.19947050505470768,
+        1.9463071666669447,
+        0.12741465197891313
+      ],
+      "bias": -0.8396827081359286,
+      "mean": [
+        0.7001041031023215,
+        0.05102387889783982,
+        0.07225146198830425
+      ],
+      "std": [
+        0.08714955807638315,
+        0.06508944763992326,
+        0.060544952505747804
+      ],
+      "threshold": 0.4520725414861678,
+      "target_precision": 0.8,
+      "features": [
+        "similarity",
+        "margin",
+        "votes"
+      ],
+      "same_site_km": 0.25
+    },
+    "test": {
+      "threshold": 0.4520725414861678,
+      "precision": 0.78,
+      "known_answered": 0.2938496583143508,
+      "known_answered_correctly": 0.26651480637813213,
+      "unknown_caught": 0.91796875,
+      "wrong_but_confident": 0.21999999999999997,
+      "auroc_known_vs_unknown": 0.604027263667426,
+      "auroc_answer_is_right": 0.8710549450549451,
+      "abstain_precision": 0.8935779816513761
+    },
+    "ece_test": 0.051336794355854004,
+    "reliability_test": [
+      {
+        "from": 0.0,
+        "to": 0.1,
+        "n": 195,
+        "said": 0.08193257717925341,
+        "actual": 0.05641025641025641
+      },
+      {
+        "from": 0.1,
+        "to": 0.2,
+        "n": 240,
+        "said": 0.1359650209838263,
+        "actual": 0.09583333333333334
+      },
+      {
+        "from": 0.2,
+        "to": 0.30000000000000004,
+        "n": 63,
+        "said": 0.246352997582014,
+        "actual": 0.19047619047619047
+      },
+      {
+        "from": 0.30000000000000004,
+        "to": 0.4,
+        "n": 33,
+        "said": 0.3377955056768679,
+        "actual": 0.18181818181818182
+      },
+      {
+        "from": 0.4,
+        "to": 0.5,
+        "n": 28,
+        "said": 0.4499943815721696,
+        "actual": 0.6071428571428571
+      },
+      {
+        "from": 0.5,
+        "to": 0.6000000000000001,
+        "n": 25,
+        "said": 0.5450745827213072,
+        "actual": 0.48
+      },
+      {
+        "from": 0.6000000000000001,
+        "to": 0.7000000000000001,
+        "n": 16,
+        "said": 0.6515125929386967,
+        "actual": 0.5625
+      },
+      {
+        "from": 0.7000000000000001,
+        "to": 0.8,
+        "n": 12,
+        "said": 0.7341316336135023,
+        "actual": 0.8333333333333334
+      },
+      {
+        "from": 0.8,
+        "to": 0.9,
+        "n": 13,
+        "said": 0.8502642619800906,
+        "actual": 0.8461538461538461
+      },
+      {
+        "from": 0.9,
+        "to": 1.0,
+        "n": 70,
+        "said": 0.9672577826118866,
+        "actual": 0.9142857142857143
+      }
+    ],
+    "targets_on_test": {
+      "60%": {
+        "threshold": 0.1963713001162244,
+        "precision": 0.5416666666666666,
+        "known_answered": 0.44646924829157175,
+        "known_answered_correctly": 0.32574031890660593,
+        "unknown_caught": 0.734375
+      },
+      "70%": {
+        "threshold": 0.27119727154473466,
+        "precision": 0.6197183098591549,
+        "known_answered": 0.37585421412300685,
+        "known_answered_correctly": 0.30068337129840544,
+        "unknown_caught": 0.8125
+      },
+      "80%": {
+        "threshold": 0.4520725414861678,
+        "precision": 0.78,
+        "known_answered": 0.2938496583143508,
+        "known_answered_correctly": 0.26651480637813213,
+        "unknown_caught": 0.91796875
+      },
+      "90%": {
+        "threshold": 0.7323310274057324,
+        "precision": 0.8863636363636364,
+        "known_answered": 0.1867881548974943,
+        "known_answered_correctly": 0.1776765375854214,
+        "unknown_caught": 0.9765625
+      }
+    }
+  },
+  "latency": {
+    "latency_p50_ms": 46.1087089497596,
+    "latency_p95_ms": 60.341082978993654,
+    "latency_device": "cpu",
+    "latency_threads": 8
+  }
+}
