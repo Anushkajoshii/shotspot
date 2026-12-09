@@ -1,0 +1,98 @@
+"""The Mumbai spot list, Mumbai film titles and TMDB stills (ADR-022)."""
+
+from __future__ import annotations
+
+from data_pipeline import mumbai, mumbai_titles, tmdb_stills
+from data_pipeline.models import Place
+
+
+def place(name: str, **kw) -> Place:
+    qid = f"Q{abs(hash(name)) % 10**6}"
+    base = dict(name=name, city="Mumbai", country="India", lat=18.92, lon=72.83,
+                precision="spot", source="test", wikidata_qid=qid)  # fmt: skip
+    return Place(**{**base, **kw})
+
+
+def test_spot_list_keeps_public_places_and_drops_studios_and_private():
+    places = [
+        place("Gateway of India", popularity=44),
+        place("Film City"),
+        place("Mehboob Studio"),
+        place("Lodha World One"),
+        place("Taj Mahal Palace Hotel"),
+        place("Marine Drive", popularity=18),
+        place("Mumbai", precision="city"),
+        place("India Gate", city="Delhi"),
+    ]
+    names = [p.name for p in mumbai.spot_list(places)]
+    assert names == ["Gateway of India", "Marine Drive"]
+
+
+def test_spot_list_drops_duplicates_by_key():
+    a = place("Banganga Tank", wikidata_qid="Q1")
+    assert len(mumbai.spot_list([a, a.model_copy()])) == 1
+
+
+def entity(lat: float, lon: float, **extra) -> dict:
+    coord = {"latitude": lat, "longitude": lon}
+    return {
+        "id": "Q42",
+        "labels": {"en": {"value": "Banganga Tank"}},
+        "claims": {"P625": [{"mainsnak": {"datavalue": {"value": coord}}}], **extra},
+        "sitelinks": {"enwiki": {}, "hiwiki": {}},
+    }  # fmt: skip
+
+
+def test_entity_inside_mumbai_becomes_a_spot():
+    p = mumbai.entity_to_place(entity(18.946, 72.794))
+    assert p and p.name == "Banganga Tank" and p.popularity == 2 and p.precision == "spot"
+
+
+def test_entity_outside_mumbai_or_without_coordinates_is_dropped():
+    assert mumbai.entity_to_place(entity(28.61, 77.21)) is None  # Delhi
+    assert (
+        mumbai.entity_to_place({"id": "Q1", "labels": {"en": {"value": "x"}}, "claims": {}}) is None
+    )
+
+
+def test_titles_one_per_film_and_no_lists():
+    pages = [
+        {"pageid": 1, "title": "Dhobi Ghat (film)"},
+        {"pageid": 2, "title": "List of films shot in Mumbai"},
+        {"pageid": 3, "title": "Dhobi Ghat (film)"},
+        {"pageid": 4, "title": "No Wikidata"},
+    ]
+    prods = mumbai_titles.to_productions(pages, {1: "Q1", 2: "Q2", 3: "Q1"})
+    assert [(p.title, p.wikidata_qid) for p in prods] == [("Dhobi Ghat (film)", "Q1")]
+    assert prods[0].source_url == "https://en.wikipedia.org/wiki/Dhobi_Ghat_(film)"
+
+
+def test_backdrops_without_text_only_best_voted_first():
+    images = {"backdrops": [
+        {"file_path": "/a.jpg", "iso_639_1": "en", "vote_count": 9},
+        {"file_path": "/b.jpg", "iso_639_1": None, "vote_count": 1},
+        {"file_path": "/c.jpg", "iso_639_1": None, "vote_count": 5},
+    ]}  # fmt: skip
+    assert [b["file_path"] for b in tmdb_stills.pick_backdrops(images)] == ["/c.jpg", "/b.jpg"]
+    assert len(tmdb_stills.pick_backdrops(images, limit=1)) == 1
+
+
+def test_alias_inside_a_longer_mention_matches_the_spot():
+    from data_pipeline.extract import Mention, match_place
+
+    cst = place("Chhatrapati Shivaji Maharaj Terminus", wikidata_qid="Q1")
+    chowpatty = place("Girgaum Chowpatty", wikidata_qid="Q2")
+    q = "The film was shot at the station in Mumbai."
+
+    def m(text: str):
+        return Mention(place=text, city="Mumbai", quote=q, confidence=0.9)
+
+    assert match_place(m("Mumbai's Victoria Terminus station"), "Mumbai", [cst, chowpatty]) == cst
+    assert match_place(m("the beach at Chowpatty"), "Mumbai", [cst, chowpatty]) == chowpatty
+    assert match_place(m("a set in Mumbai"), "Mumbai", [cst, chowpatty]) is None
+
+
+def test_entity_without_coordinates_uses_the_fallback():
+    e = {"id": "Q54859383", "labels": {"en": {"value": "Juhu Beach"}}, "claims": {}}
+    p = mumbai.entity_to_place(e, fallback=(19.0988, 72.8265))
+    assert p and p.lat == 19.0988
