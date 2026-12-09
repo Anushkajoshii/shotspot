@@ -127,3 +127,37 @@ def test_street_photos_at_most_three_per_sequence():
         for i in range(6)
     ]  # fmt: skip
     assert len(mapillary.facing(spot, items, 10)) == 3
+
+
+def test_top_spots_keeps_best_refs_per_spot():
+    import numpy as np
+
+    from evals.mumbai_labels import top_spots
+
+    refs = np.array([[1.0, 0], [0.9, 0.1], [0.8, 0.2], [0.0, 1.0]], dtype=np.float32)
+    keys = np.array(["A", "B", "A", "C"])
+    out = top_spots(np.array([1.0, 0], dtype=np.float32), refs, keys, n_spots=2, n_refs=2)
+    assert [k for k, _, _ in out] == ["A", "B"]
+    assert out[0][2] == [0, 2]
+    assert out[1][2] == [1]
+
+
+def test_decide_needs_enough_inliers_and_a_clear_winner():
+    from evals.mumbai_labels import decide
+
+    assert decide([{"place": "A", "inliers": 10}], 30) is None
+    assert decide([{"place": "A", "inliers": 80}, {"place": "B", "inliers": 5}], 30)["place"] == "A"
+    # Two spots both verified strongly: too close to call, no label.
+    assert decide([{"place": "A", "inliers": 80}, {"place": "B", "inliers": 45}], 30) is None
+
+
+def test_splits_are_stable_and_spot_ranking_uses_best_photo():
+    import numpy as np
+
+    from evals.mumbai_eval import split_of, spot_ranking
+
+    assert split_of("Q4633386") == split_of("Q4633386")
+    assert {split_of(f"film{i}") for i in range(200)} == {"train", "val", "test"}
+    g = np.array([[0.2, 1.0], [1.0, 0.0], [0.9, 0.1]], dtype=np.float32)
+    ranked = spot_ranking(np.array([1.0, 0.0], dtype=np.float32), g, np.array(["A", "B", "A"]))
+    assert [k for k, _ in ranked] == ["B", "A"]
