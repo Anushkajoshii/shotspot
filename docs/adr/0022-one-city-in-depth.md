@@ -82,37 +82,75 @@ offline once per frame, not on Render.
 - **Leak caught:** 157 candidate test photos were in the data today's model
   was trained or chosen on. They are excluded.
 
-## Test set v1 and baseline (9 December)
+## Test set v1.1 and baseline (10 December)
 
-`evals/mumbai_eval.py`. Commons photos split by photographer and Mapillary by
-sequence (40% test, 10% val, 50% train). 15% of spots are held out entirely as
-"unknown". The threshold is picked on val. Model: `dinov2-small-ft-people`, the
-live model, not retrained. Gallery: 1,234 photos of 138 spots.
+`evals/mumbai_eval.py`. Commons photos are split by photographer and Mapillary
+photos by sequence (40% test, 10% val, 50% train). 15% of spots are held out
+entirely as "unknown". The threshold is picked on val. A spot gets at most 3
+queries per photographer. Model: `dinov2-small-ft-people`, the live model, not
+retrained. Gallery: 1,234 photos of 138 spots.
 
-| Test queries | Photos | Spots | Recall@1 (95% CI) | Recall@5 |
-|---|---|---|---|---|
-| Photos (verified) | 367 | 53 | **76.3%** (71.9–80.7) | 90.7% |
-| Same photos with a film look | 367 | 53 | **70.8%** (66.2–75.5) | 89.4% |
-| Street photos (verified) | 21 | 7 | 61.9% (42.9–81.0) | 100% |
+| Test queries | Photos | Spots | Recall@1 (95% CI) | Right within 300 m | Recall@5 |
+|---|---|---|---|---|---|
+| Photos (verified) | 300 | 53 | **81.3%** (76.7–85.7) | 88.0% | 92.3% |
+| Same photos with a film look | 300 | 53 | **76.7%** (71.3–81.3) | 83.0% | 91.0% |
+| Street photos (verified) | 21 | 7 | 61.9% (42.9–81.0) | 100% | 100% |
 
-Unknown spots: 34 test photos, 91% caught at the val threshold, AUROC 0.92.
-21% of the answers given were wrong.
+Unknown spots: 22 test photos, all caught at the val threshold, AUROC 0.94.
+15% of the answers given were wrong.
+
+v1 had no cap. 27 of its 28 "Nariman Point" test photos were one
+photographer's burst of near-identical skyline shots, all answered "Powai
+Lake". One hard photo counted 27 times, about a third of all misses. v1 read
+76.3% on the same model.
 
 Real film frames: the Gateway frame is ranked first, by a clear margin (0.78
 against 0.56). The *Satya* Chowpatty skyline is missed: Powai Lake,
-Bandstand and Marine Drive come within 0.01 of each other. Waterfront skylines
-look alike to the model.
+Bandstand and Marine Drive come within 0.01 of each other.
 
 Bias to keep in mind: verified queries are photos that share geometry with
 another photographer's photo, so they lean easier than a random upload. 2,204
 place photos with no match are kept for training but never tested.
 
-What the numbers point to:
+## First Mumbai training run: not shipped (10 December)
 
-1. **Coverage first.** Only 84 of 227 spots have any verified photo. A spot
-   with no verified photos can't be tested, and probably can't be answered.
-2. **Look-alike waterfronts and skylines** are the clearest model gap.
-   Fine-tuning on Mumbai with these as hard negatives is the first training
-   run, measured on this test set.
-3. **Film look costs 5.5 points** (76.3 → 70.8). That's smaller than the
-   coverage gap.
+Starting from the live model, `ml.train` ran with Multi-Similarity loss and
+look-alike batches (`--hard-negatives 5`). Each batch holds a seed place and
+its 5 nearest places by centroid, re-mined every epoch, with 75% of seeds from
+Mumbai. Training data: Mumbai train photos, plus the earlier 9-city training
+photos as extra negatives (5,696 photos, 552 places).
+
+| Test (v1.1) | Live model | Fine-tuned |
+|---|---|---|
+| Photos, Recall@1 | **81.3%** | 80.3% |
+| Film look, Recall@1 | **76.7%** | 75.0% |
+| Street, Recall@1 | **61.9%** | 57.1% |
+| Unknown AUROC | **0.94** | 0.90 |
+
+Val rose from 79.7% to 83.9% at epoch 2, but on 118 queries that is noise.
+Paired on the same test photos (v1), 13 were right only for the live model
+and 11 only for the fine-tuned one. The live model stays. The plain
+fine-tuning control (no look-alike batches) was not run: the error analysis
+below shows the limit is data, not the loss.
+
+## Where the errors are, and what comes next
+
+The live model's Recall@1 on test photos, by how many gallery photos the true
+spot has:
+
+| Gallery photos of the spot | Fewer than 5 | 5–9 | 10–19 | 20 or more |
+|---|---|---|---|---|
+| Recall@1 | 33% (4/12) | 65% (42/65) | 85% (91/107) | 92% (107/116) |
+
+Only 43 of 227 spots have 10 or more. Most remaining confusions are spots that
+share a view: Oval Maidan, the High Court and Rajabai Tower, or the Municipal
+Corporation and CSMT across the road. These are counted by "right within 300 m".
+
+1. **Coverage is the lever.** Collect more reference photos for spots under 10,
+   from more free sources (Openverse / Flickr CC, retrying the 283 Commons
+   photos that failed), verified the same way.
+2. **Answer with every spot in view.** A photo across Oval Maidan shows three
+   spots. The product should name all of them, which is a matter of labels and
+   UI, not training.
+3. **Train again only when coverage has moved**, with a val set big enough
+   (several hundred queries) to choose epochs.
