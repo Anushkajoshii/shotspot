@@ -20,16 +20,20 @@ Model work (more training data, retraining) continues until **9 December
 2026**. After that date only bug fixes go in, and the numbers below are
 final.
 
-| Metric | Now (2 Dec, `20261202b`) | Final (9 Dec) |
+| Metric | 2 Dec (`20261202b`) | Final (9 Dec, `20261209`) |
 |---|---|---|
-| Recall@1, site photos, place-held-out | 40.1% | |
-| Recall@5, site photos | 56.0% | |
-| Right answers when it answers | 80.9% | |
-| Unknown places caught | 93.0% | |
-| p50 / p95 latency, 2 free CPUs | 81 / 88 ms | |
-| Index size | 8,616 photos, 924 places | |
-| Friend-test thumbs-up rate | not measured yet | |
-| Friend-test "not a known spot" rate | not measured yet | |
+| Recall@1, site photos, place-held-out | 40.1% | **40.1%** (35 to 45) |
+| Recall@5, site photos | 56.0% | **56.0%** |
+| Right answers when it answers | 80.9% | **80.9%** |
+| Unknown places caught | 93.0% | **93.0%** |
+| Model time per photo, p50 / p95 | 81 / 88 ms (2 CPUs) | 1.14 / 1.37 s (Render free, 0.1 CPU) |
+| Live search end to end, p50 / p95 (author's laptop) | not measured | 1.7 / 2.3 s (25.5 s after the server sleeps) |
+| Index size | 8,616 photos, 924 places | **8,616 photos, 924 places** |
+| Places that list their films | 250 | **283** |
+| Friend-test thumbs-up rate | not measured yet | after the friend test |
+| Friend-test "not a known spot" rate | not measured yet | after the friend test |
+
+The model is the same as on 2 December. Training with Google Landmarks v2 and an int8 model were measured before the freeze and neither beat it ([results.md](results.md)). The 9 December release only adds films found in Wikipedia articles to the place lists. Latency moved because the API left Google Cloud for Render's free plan ([ADR-021](adr/0021-render-free-for-the-api.md)).
 
 Test set v3 at freeze: 695 images (439 photos of 133 held-out places, 256 of
 places not in the database). Sources: [results.md](results.md).

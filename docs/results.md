@@ -60,6 +60,19 @@ int8 is 1.8× faster but costs about a point of accuracy, so fp32 stays live
 until traffic needs the speed ([ADR-007](adr/0007-onnx-int8-on-free-cpu.md)).
 Source: [evals/results/quantization.json](../evals/results/quantization.json).
 
+**Live on Render's free plan** (0.1 CPU, 512 MB, since 7 December,
+[ADR-021](adr/0021-render-free-for-the-api.md)). On 9 December, 15 test photos
+were sent one at a time from the author's laptop to the live API:
+
+| | p50 | p95 |
+|---|---|---|
+| Model time (reported by the API) | 1.14 s | 1.37 s |
+| Whole search, upload to answer | 1.7 s | 2.3 s |
+| First search after the server sleeps (15 idle minutes) | 25.5 s | |
+
+A keep-warm ping during Indian daytime means most visitors don't wait for the
+server to wake.
+
 ## On the live site
 
 | | |
