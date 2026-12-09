@@ -161,3 +161,22 @@ def test_splits_are_stable_and_spot_ranking_uses_best_photo():
     g = np.array([[0.2, 1.0], [1.0, 0.0], [0.9, 0.1]], dtype=np.float32)
     ranked = spot_ranking(np.array([1.0, 0.0], dtype=np.float32), g, np.array(["A", "B", "A"]))
     assert [k for k, _ in ranked] == ["B", "A"]
+
+
+def test_confusable_batches_put_look_alikes_together():
+    import numpy as np
+
+    from ml.train import ConfusableBatches, centroids
+
+    labels = [0] * 4 + [1] * 4 + [2] * 4 + [3] * 2
+    emb = np.array(
+        [[1, 0, 0]] * 4 + [[0.95, 0.3, 0]] * 4 + [[0, 1, 0]] * 4 + [[0, 0, 1]] * 2,
+        dtype=np.float32,
+    )
+    c, labs = centroids(emb, labels)
+    s = ConfusableBatches(labels, per_place=2, batch_size=4, neighbours=1, focus={0}, focus_share=1)
+    s.set_neighbours(c, labs)
+    assert s.near[0] == [1]  # the closest place to 0 is its look-alike 1
+    batch = next(iter(s))
+    assert len(batch) == 4
+    assert {labels[i] for i in batch} == {0, 1}
