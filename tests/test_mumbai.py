@@ -96,3 +96,34 @@ def test_entity_without_coordinates_uses_the_fallback():
     e = {"id": "Q54859383", "labels": {"en": {"value": "Juhu Beach"}}, "claims": {}}
     p = mumbai.entity_to_place(e, fallback=(19.0988, 72.8265))
     assert p and p.lat == 19.0988
+
+
+def test_street_photos_must_face_the_spot_and_be_near():
+    from data_pipeline import mapillary
+
+    spot = place("Gateway of India", lat=18.9220, lon=72.8347)
+
+    def item(i: str, lat: float, lon: float, heading: float, seq: str = "s") -> dict:
+        return {"id": i, "thumb_1024_url": "https://x/y.jpg", "compass_angle": heading,
+                "geometry": {"coordinates": [lon, lat]}, "sequence": seq}  # fmt: skip
+
+    south = 18.9220 - 50 / 111_320  # 50 m south of the spot: it lies due north
+    items = [
+        item("faces", south, 72.8347, 5.0),
+        item("away", south, 72.8347, 185.0),
+        item("too-close", 18.92201, 72.8347, 0.0),
+        item("too-far", 18.9220 - 400 / 111_320, 72.8347, 0.0),
+    ]
+    assert [p.photo_id for p in mapillary.facing(spot, items, 10)] == ["faces"]
+
+
+def test_street_photos_at_most_three_per_sequence():
+    from data_pipeline import mapillary
+
+    spot = place("Gateway of India", lat=18.9220, lon=72.8347)
+    items = [
+        {"id": str(i), "thumb_1024_url": "u", "compass_angle": 0.0, "sequence": "one",
+         "geometry": {"coordinates": [72.8347, 18.9220 - (30 + i) / 111_320]}}
+        for i in range(6)
+    ]  # fmt: skip
+    assert len(mapillary.facing(spot, items, 10)) == 3
