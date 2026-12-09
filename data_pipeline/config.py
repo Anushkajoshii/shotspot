@@ -141,6 +141,8 @@ class Settings(BaseSettings):
     tmdb_api_key: str = ""
     # Groq API key (starts with gsk_), for finding filming spots in articles.
     groq_api_key: str = ""
+    # Mapillary client token (starts with MLY|), for street-level photos (ADR-022).
+    mapillary_token: str = ""
 
 
 @lru_cache

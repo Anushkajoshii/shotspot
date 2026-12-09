@@ -10,7 +10,7 @@ ShotSpot's code is © Anushka Joshi under the MIT licence (see LICENSE). The dat
 | [Google Landmarks Dataset v2](https://github.com/cvdfoundation/google-landmark) (Weyand et al., CVPR 2020) | Extra training photos: the "clean" images of 19 of the 500 training archives, shrunk to 512 px, landmarks that are our places left out | Labels CC BY 4.0 (Google); images CC BY or freer, never ND | Training only, never shown in the app; each image's author and licence are kept with it (`data/raw/gldv2/attribution.csv`) |
 | [TMDB](https://www.themoviedb.org) | Posters, cast, release dates; film stills of Mumbai films for evaluation and training only (kept locally, never shown or committed) | TMDB API terms | "This product uses the TMDB API but is not endorsed or certified by TMDB." |
 | [YouTube](https://www.youtube.com) | Official clips | YouTube API terms | Played only through the official embed; nothing downloaded |
-| [Mapillary](https://www.mapillary.com) | Street-level imagery in Explore | CC BY-SA | Shown with Mapillary attribution |
+| [Mapillary](https://www.mapillary.com) | Street-level imagery in Explore; street photos of Mumbai spots for training and evaluation | CC BY-SA | Shown with Mapillary attribution |
 | [OpenStreetMap](https://www.openstreetmap.org) | Map tiles and geocoding (Nominatim) | ODbL | "© OpenStreetMap contributors" on the map |
 
 ## What we never use
