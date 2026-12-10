@@ -62,6 +62,7 @@ from evals.mumbai_labels import (
 LABELS = MUMBAI / "still_labels.jsonl"  # eye-checked film frames: still_id, place_key
 FILM_LOOK = WORK / "film_look"
 RESULTS = ROOT / "evals" / "results"
+PHOTOS = MUMBAI / "photos.jsonl"  # whose photographer decides the split
 UNKNOWN_SHARE = 0.15
 # One photographer's burst of near-identical shots once made up 27 of 28 test
 # photos of a spot, so one hard photo counted 27 times. Cap it.
@@ -138,23 +139,26 @@ def build() -> dict:
     scene = json.loads((WORK / "scene.json").read_text())
     ok = verified("commons_checks.jsonl") | verified("street_checks.jsonl")
     seen = seen_before()
-    group = {f"c{r['commons_id']}": r["author"] or "" for r in read_jsonl(MUMBAI / "photos.jsonl")}
+    group = {f"c{r['commons_id']}": r["author"] or "" for r in read_jsonl(PHOTOS)}
     group |= {f"m{r['photo_id']}": r["sequence"] for r in read_jsonl(MUMBAI / "mapillary.jsonl")}
+    # A photo filed under two spots (86 Commons files, and street photos near
+    # two spots) has no single right answer: gallery yes, query never.
+    spots_of = Counter(r["ref_id"] for r in refs)
     gallery, cands = [], []  # cands: (split, kind, truth, place, ref_id) before the cap
     for i, r in enumerate(refs):
-        if not is_place(scene, r["path"]):
-            continue
+        if r["ref_id"][0] in "so" or not is_place(scene, r["path"]):
+            continue  # search hits never join test set v1.1 (see evaluate_frozen)
         split = split_of(group.get(r["ref_id"]) or r["ref_id"])
         kind = "street" if r["ref_id"].startswith("m") else "photo"
         if split != "train" and r["ref_id"] in seen:
             continue  # the model already saw it: neither query nor gallery
         if is_unknown_spot(r["place_key"]):
-            if split != "train" and r["ref_id"] in ok:
+            if split != "train" and r["ref_id"] in ok and spots_of[r["ref_id"]] == 1:
                 cands.append((split, "unknown", r["place_key"], i, r["ref_id"]))
         elif split == "train":
             if kind == "photo" or r["ref_id"] in ok:
                 gallery.append(i)
-        elif r["ref_id"] in ok:
+        elif r["ref_id"] in ok and spots_of[r["ref_id"]] == 1:
             cands.append((split, kind, r["place_key"], i, r["ref_id"]))
     queries = []
     for split, kind, place, i, _ in cap_per_group(cands, lambda rid: group.get(rid) or rid):
@@ -339,13 +343,211 @@ def evaluate(model: str = MODEL) -> dict:
     return out
 
 
+def freeze(path: Path, version: str) -> dict:
+    """Write today's test set as photo ids, so later data can't move it."""
+    refs = json.loads((WORK / "refs.json").read_text())
+    stills = json.loads((WORK / "stills.json").read_text())
+    d = build()
+
+    def ident(src: str, i: int) -> str:
+        if src == "stills":
+            return "t" + stills[i]["still_id"]
+        return f"{refs[i]['ref_id']}@{refs[i]['place_key']}"
+
+    frozen = {
+        "version": version,
+        "gallery": [ident("refs", i) for i in d["gallery"]],
+        "queries": [
+            {"split": s, "kind": k, "truth": t, "source": src, "id": ident(src, i)}
+            for s, k, t, src, i in d["queries"]
+        ],
+    }
+    path.write_text(json.dumps(frozen))
+    return {"gallery": len(frozen["gallery"]), "queries": len(frozen["queries"])}
+
+
+def evaluate_frozen(model: str, frozen: Path, grow: bool) -> dict:
+    """Score the frozen test set (exact same queries), optionally with a grown
+    gallery: every newer verified photo of a known spot, except photos by
+    anyone who took a val or test query, and near-duplicates of a query.
+    Comparing grow=False and grow=True measures what coverage alone buys."""
+    from ml.datasets import DHASH_NEAR_DUPLICATE_BITS, dhash
+
+    fz = json.loads(frozen.read_text())
+    refs = json.loads((WORK / "refs.json").read_text())
+    stills = json.loads((WORK / "stills.json").read_text())
+    scene = json.loads((WORK / "scene.json").read_text())
+    at = {f"{r['ref_id']}@{r['place_key']}": i for i, r in enumerate(refs)}
+    at_still = {"t" + s["still_id"]: i for i, s in enumerate(stills)}
+    vecs = {"refs": model_vectors(model, "refs", refs)}
+    gallery = [at[g] for g in fz["gallery"] if g in at]
+    missing = len(fz["gallery"]) - len(gallery)
+    if missing:
+        raise ValueError(f"{missing} frozen gallery photos are gone from refs.json")
+    added = Counter()
+    if grow:
+        author = {f"c{r['commons_id']}": r["author"] for r in read_jsonl(MUMBAI / "photos.jsonl")}
+        search = MUMBAI / "search.jsonl"
+        author |= {
+            r["ref_id"]: r["author"] for r in (read_jsonl(search) if search.exists() else [])
+        }
+        ok = verified("commons_checks.jsonl") | verified("search_checks.jsonl")
+        query_ids = {q["id"].split("@")[0] for q in fz["queries"]}
+        query_authors = {author.get(q) for q in query_ids} - {None}
+        query_hashes = [dhash(ROOT / refs[at[q["id"]]]["path"])
+                        for q in fz["queries"] if q["id"] in at]  # fmt: skip
+        have = set(fz["gallery"])
+        for i, r in enumerate(refs):
+            rid = r["ref_id"]
+            if (
+                f"{rid}@{r['place_key']}" in have
+                or rid in query_ids
+                or rid not in ok
+                or rid[0] == "m"
+            ):
+                continue
+            if is_unknown_spot(r["place_key"]) or not is_place(scene, r["path"]):
+                continue
+            if author.get(rid) in query_authors:
+                continue
+            h = dhash(ROOT / r["path"])
+            if any(bin(h ^ q).count("1") <= DHASH_NEAR_DUPLICATE_BITS for q in query_hashes):
+                continue
+            gallery.append(i)
+            added[rid[0]] += 1
+    g = vecs["refs"][gallery]
+    gkeys = np.array([refs[i]["place_key"] for i in gallery])
+    fl_idx = [at[q["id"]] for q in fz["queries"] if q["source"] == "film_look"]
+    fl = film_look_vectors(refs, fl_idx, model)
+    sv = (
+        model_vectors(model, "stills", stills)
+        if any(q["source"] == "stills" for q in fz["queries"])
+        else None
+    )
+    counts = Counter(gkeys.tolist())
+    out = {
+        "model": model,
+        "test_set": fz["version"],
+        "grown": grow,
+        "gallery_photos": len(gallery),
+        "added": dict(added),
+        "test": {},
+    }
+    rows = []
+    for q in fz["queries"]:
+        if q["split"] != "test" or q["truth"] is None:
+            continue
+        if q["source"] == "stills":
+            v = sv[at_still[q["id"]]]
+        elif q["source"] == "film_look":
+            v = fl[at[q["id"]]]
+        else:
+            v = vecs["refs"][at[q["id"]]]
+        top = spot_ranking(v, g, gkeys)[0][0]
+        rows.append((q["kind"], q["truth"], top == q["truth"]))
+    for kind in ("photo", "film_look", "street"):
+        hits = [h for k, _, h in rows if k == kind]
+        out["test"][kind] = {
+            "queries": len(hits),
+            "recall@1": sum(hits) / len(hits) if hits else float("nan"),
+            "recall@1_ci95": bootstrap_ci([float(h) for h in hits]),
+        }
+    out["test"]["photo_by_gallery_size"] = {
+        band: f"{sum(h for _, t, h in sel)}/{len(sel)}"
+        for band, lo, hi in (("<5", 0, 5), ("5-9", 5, 10), ("10-19", 10, 20), ("20+", 20, 10**9))
+        for sel in [[r for r in rows if r[0] == "photo" and lo <= counts[r[1]] < hi]]
+    }
+    return out
+
+
+def evaluate_lopo(model: str, frozen: Path) -> dict:
+    """Leave one photographer out: the production-like protocol.
+
+    Live, the index holds every photo of a spot, not the 50% the split keeps,
+    so the split gallery understates thin spots. Here each frozen test photo is
+    searched against ALL verified-or-category place photos of known spots,
+    minus its own photographer's photos and near-duplicates of it.
+    """
+    from ml.datasets import DHASH_NEAR_DUPLICATE_BITS, dhash
+
+    fz = json.loads(frozen.read_text())
+    refs = json.loads((WORK / "refs.json").read_text())
+    scene = json.loads((WORK / "scene.json").read_text())
+    at = {f"{r['ref_id']}@{r['place_key']}": i for i, r in enumerate(refs)}
+    v = model_vectors(model, "refs", refs)
+    author = {f"c{r['commons_id']}": r["author"] for r in read_jsonl(MUMBAI / "photos.jsonl")}
+    author |= {f"m{r['photo_id']}": r["sequence"] for r in read_jsonl(MUMBAI / "mapillary.jsonl")}
+    search = MUMBAI / "search.jsonl"
+    author |= {r["ref_id"]: r["author"] for r in (read_jsonl(search) if search.exists() else [])}
+    ok = verified("street_checks.jsonl") | verified("search_checks.jsonl")
+    gallery = [
+        i
+        for i, r in enumerate(refs)
+        if is_place(scene, r["path"])
+        and not is_unknown_spot(r["place_key"])
+        and (r["ref_id"][0] == "c" or r["ref_id"] in ok)
+    ]
+    g = v[gallery]
+    gkeys = np.array([refs[i]["place_key"] for i in gallery])
+    gauth = np.array([author.get(refs[i]["ref_id"]) or refs[i]["ref_id"] for i in gallery])
+    ghash = np.array([dhash(ROOT / refs[i]["path"]) for i in gallery], dtype=np.uint64)
+    rows = []
+    for q in fz["queries"]:
+        if q["split"] != "test" or q["kind"] != "photo":
+            continue
+        i = at[q["id"]]
+        qa = author.get(refs[i]["ref_id"]) or refs[i]["ref_id"]
+        qh = np.uint64(dhash(ROOT / refs[i]["path"]))
+        near = np.array([bin(int(h ^ qh)).count("1") <= DHASH_NEAR_DUPLICATE_BITS for h in ghash])
+        keep = (gauth != qa) & ~near
+        others = keep & (gkeys == q["truth"])
+        top = spot_ranking(v[i], g[keep], gkeys[keep])[0][0]
+        rows.append((q["truth"], int(others.sum()), top == q["truth"]))
+    out = {"model": model, "protocol": "leave one photographer out",
+           "test_set": fz["version"], "gallery_photos": len(gallery), "queries": len(rows),
+           "recall@1": sum(h for *_, h in rows) / len(rows),
+           "recall@1_ci95": bootstrap_ci([float(h) for *_, h in rows])}  # fmt: skip
+    out["by_photos_of_spot"] = {}
+    for band, lo, hi in (("<5", 0, 5), ("5-9", 5, 10), ("10-19", 10, 20), ("20+", 20, 10**9)):
+        sel = [h for _, n, h in rows if lo <= n < hi]
+        out["by_photos_of_spot"][band] = f"{sum(sel)}/{len(sel)}"
+    return out
+
+
 def main(argv: list[str] | None = None) -> None:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--model", default=MODEL)
     p.add_argument("--out", type=Path)
     p.add_argument("--write-training-splits", type=Path, help="write a splits CSV for ml.train")
+    p.add_argument("--frozen", type=Path, help="score a frozen test set (testset_v1_1.json)")
+    p.add_argument("--grow", action="store_true", help="with --frozen: add newer verified photos")
+    p.add_argument("--freeze", type=Path, help="write the current test set to this file")
+    p.add_argument("--lopo", action="store_true", help="with --frozen: leave one photographer out")
+    p.add_argument("--version", default="v1.2")
+    p.add_argument("--photos", type=Path, help="photos.jsonl to split by (a snapshot)")
     a = p.parse_args(argv)
+    global PHOTOS
+    if a.photos:
+        PHOTOS = a.photos
+    if a.freeze:
+        print(freeze(a.freeze, a.version))
+        return
+    if a.frozen and a.lopo:
+        r = evaluate_lopo(a.model, a.frozen)
+        (a.out or RESULTS / f"mumbai-{a.model}-{r['test_set']}-lopo.json").write_text(
+            json.dumps(r, indent=2) + "\n"
+        )
+        print(json.dumps(r, indent=2))
+        return
+    if a.frozen:
+        r = evaluate_frozen(a.model, a.frozen, a.grow)
+        tag = "grown" if a.grow else "frozen"
+        (a.out or RESULTS / f"mumbai-{a.model}-{r['test_set']}-{tag}.json").write_text(
+            json.dumps(r, indent=2) + "\n"
+        )
+        print(json.dumps(r, indent=2))
+        return
     if a.write_training_splits:
         write_training_splits(a.write_training_splits)
         return

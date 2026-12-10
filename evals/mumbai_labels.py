@@ -18,6 +18,7 @@ bias (the true spot must be in the top TOP_SPOTS) is recorded in ADR-022.
     uv run --group ml python -m evals.mumbai_labels verify
     uv run --group ml python -m evals.mumbai_labels verify-street
     uv run --group ml python -m evals.mumbai_labels verify-commons
+    uv run --group ml python -m evals.mumbai_labels verify-search
     uv run --group ml python -m evals.mumbai_labels sheets
 """
 
@@ -56,7 +57,11 @@ def read_jsonl(path: Path) -> list[dict]:
 
 
 def references() -> list[dict]:
-    """Every reference photo with a spot: Commons first, then Mapillary."""
+    """Every reference photo with a spot: Commons, Mapillary, then search hits.
+
+    Search hits ("s" Commons search, "o" Openverse) are only candidates until
+    verify-search confirms them; the test-set builder leaves them out.
+    """
     refs = [
         {"ref_id": f"c{r['commons_id']}", "place_key": r["place_key"], "path": r["local_path"]}
         for r in read_jsonl(MUMBAI / "photos.jsonl")
@@ -64,6 +69,12 @@ def references() -> list[dict]:
     refs += [
         {"ref_id": f"m{r['photo_id']}", "place_key": r["place_key"], "path": r["path"]}
         for r in read_jsonl(MUMBAI / "mapillary.jsonl")
+    ]
+    search = MUMBAI / "search.jsonl"
+    refs += [
+        {"ref_id": r["ref_id"], "place_key": r["place_key"], "path": r["local_path"]}
+        for r in (read_jsonl(search) if search.exists() else [])
+        if r.get("local_path")
     ]
     return [r for r in refs if (ROOT / r["path"]).exists()]
 
@@ -253,10 +264,14 @@ def verify_commons() -> None:
     by_spot: dict[str, list[int]] = {}
     for i in commons:
         by_spot.setdefault(refs[i]["place_key"], []).append(i)
+    out_path = WORK / "commons_checks.jsonl"
+    done = {r["ref_id"] for r in read_jsonl(out_path)} if out_path.exists() else set()
+    todo = [i for i in commons if refs[i]["ref_id"] not in done]
+    log.info("%d Commons photos to check (%d checked before)", len(todo), len(done))
     verifier = KeypointVerifier(device="cpu", cache_dir=WORK / "aliked")
     t0 = time.perf_counter()
-    with (WORK / "commons_checks.jsonl").open("w") as f:
-        for n, i in enumerate(commons, 1):
+    with out_path.open("a") as f:
+        for n, i in enumerate(todo, 1):
             r = refs[i]
             others = [
                 j
@@ -278,8 +293,74 @@ def verify_commons() -> None:
             f.write(json.dumps(row) + "\n")
             if n % 500 == 0:
                 rate = (time.perf_counter() - t0) / n
-                log.info("%d/%d (~%.0f min left)", n, len(commons), rate * (len(commons) - n) / 60)
+                log.info("%d/%d (~%.0f min left)", n, len(todo), rate * (len(todo) - n) / 60)
     log.info("commons checks written")
+
+
+def verify_search() -> None:
+    """Does a search hit really show the spot it was searched for? Text matches
+    are only candidates ("Gateway of India" also finds the Taj next to it, or a
+    restaurant of that name). Keypoints against the spot's Commons category
+    photos by other photographers decide, with the same bar as everywhere else,
+    and a near-duplicate of the hit never counts as its partner."""
+    import torch
+
+    from ml.rerank import KeypointVerifier
+
+    torch.set_num_threads(6)
+    refs = json.loads((WORK / "refs.json").read_text())
+    rvec = np.load(WORK / "refs.npy")
+    scene = json.loads((WORK / "scene.json").read_text())
+    author = {f"c{r['commons_id']}": r["author"] for r in read_jsonl(MUMBAI / "photos.jsonl")}
+    author |= {r["ref_id"]: r["author"] for r in read_jsonl(MUMBAI / "search.jsonl")}
+    # Partners: the spot's Commons CATEGORY photos only. Letting search hits
+    # verify each other was tried and failed: two "Bombay Stock Exchange" hits
+    # that both showed Rajabai Clock Tower matched each other. Agreement proves
+    # the same place, not the place that was searched for; a category photo is
+    # what anchors the label.
+    by_spot: dict[str, list[int]] = {}
+    for i, r in enumerate(refs):
+        if r["ref_id"].startswith("c") and is_place(scene, r["path"]):
+            by_spot.setdefault(r["place_key"], []).append(i)
+    out_path = WORK / "search_checks.jsonl"
+    done = {r["ref_id"] for r in read_jsonl(out_path)} if out_path.exists() else set()
+    todo = [
+        i
+        for i, r in enumerate(refs)
+        if r["ref_id"][0] in "so" and r["ref_id"] not in done and is_place(scene, r["path"])
+    ]
+    log.info("%d search hits to check", len(todo))
+    from ml.datasets import DHASH_NEAR_DUPLICATE_BITS, dhash
+
+    hashes: dict[int, int] = {}
+
+    def hash_of(j: int) -> int:
+        if j not in hashes:
+            hashes[j] = dhash(ROOT / refs[j]["path"])
+        return hashes[j]
+
+    verifier = KeypointVerifier(device="cpu", cache_dir=WORK / "aliked")
+    with out_path.open("a") as f:
+        for i in todo:
+            r = refs[i]
+            # Not the same photo twice: a Flickr photo is often on Commons too,
+            # under another name, and would "verify" itself.
+            h = hash_of(i)
+            others = [
+                j for j in by_spot.get(r["place_key"], [])
+                if j != i and author.get(refs[j]["ref_id"]) != author.get(r["ref_id"])
+                and bin(h ^ hash_of(j)).count("1") > DHASH_NEAR_DUPLICATE_BITS
+            ]  # fmt: skip
+            best = sorted(others, key=lambda j: -float(rvec[j] @ rvec[i]))[: REFS_PER_SPOT + 2]
+            qf = verifier.features(ROOT / r["path"])
+            inl = max(
+                (verifier.inliers(qf, verifier.features(ROOT / refs[j]["path"])) for j in best),
+                default=0,
+            )
+            row = {"ref_id": r["ref_id"], "place_key": r["place_key"],
+                   "author": author.get(r["ref_id"]), "inliers": inl}  # fmt: skip
+            f.write(json.dumps(row) + "\n")
+    log.info("search checks written")
 
 
 def sheets(min_inliers: int) -> None:
@@ -334,7 +415,10 @@ def sheets(min_inliers: int) -> None:
 def main(argv: list[str] | None = None) -> None:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("step", choices=["embed", "verify", "verify-street", "verify-commons", "sheets"])
+    p.add_argument(
+        "step",
+        choices=["embed", "verify", "verify-street", "verify-commons", "verify-search", "sheets"],
+    )
     p.add_argument("--device", default="cpu", help="for keypoints")
     p.add_argument("--min-inliers", type=int, default=MIN_INLIERS)
     a = p.parse_args(argv)
@@ -346,6 +430,8 @@ def main(argv: list[str] | None = None) -> None:
         verify_street()
     elif a.step == "verify-commons":
         verify_commons()
+    elif a.step == "verify-search":
+        verify_search()
     else:
         sheets(a.min_inliers)
 

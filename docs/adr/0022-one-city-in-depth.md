@@ -154,3 +154,62 @@ Corporation and CSMT across the road. These are counted by "right within 300 m".
    UI, not training.
 3. **Train again only when coverage has moved**, with a val set big enough
    (several hundred queries) to choose epochs.
+
+## Test set v1.2, the production-like protocol, and collecting more photos (10 December)
+
+**v1.2** (`evals/testset/mumbai-v1.2.json`, frozen as photo ids). It is v1.1
+minus 74 queries whose photo is filed under two spots: 86 Commons files sit in
+two spot categories, and some street photos stand near two spots. Such a photo
+has no single right answer, so it can be in the gallery but never a query. The
+live model on v1.2: **85.9%** Recall@1 on photos (81.5–89.9), **81.2%** with a
+film look, 7 of 9 street photos. Freezing also caught that the split had
+silently changed while a download rewrote `photos.jsonl`, so the split now
+reads a dated snapshot.
+
+**Leave one photographer out** (`--frozen ... --lopo`). The split keeps half
+the photos out of the gallery, but the live index holds them all. Here each of
+the same 276 test photos is searched against every place photo of the known
+spots (3,395) except its own photographer's photos and near-duplicates of it.
+The same live model scores **91.7%** (88.4–94.9). That's 6 points more than
+with the split gallery, with no change to the model. This is the closest
+number to what a visitor gets.
+
+**More photos for thin spots** (`data_pipeline/mumbai_search.py`).
+
+| Step | Photos |
+|---|---|
+| Commons downloads retried | +6 (277 still blocked by Wikimedia's throttle) |
+| Search hits for 157 thin spots (Commons search 228, Openverse/Flickr CC 322) | 550 |
+| ... that show a place (CLIP) | 380 |
+| ... verified against a category photo of the spot | **25, for 12 spots** |
+
+Two verification rules were tried and dropped:
+
+- **Letting search hits verify each other** gave 83. But 20 of them only
+  matched a near-duplicate of themselves (the same photo on Flickr and
+  Commons). Others agreed on the wrong place: two "Bombay Stock Exchange" hits
+  that both showed Rajabai Clock Tower, and "Wellington Fountain" hits showing
+  the Gateway. Agreement proves the same place, not the place that was
+  searched for. Only a category photo anchors the label, and a near-duplicate
+  never counts as the partner.
+- **Measuring the gain on the frozen test**, with gallery A against A plus the
+  new photos, showed no change (85.9% → 85.1%, film look 81.2% → 81.9%).
+  None of the 12 spots that gained photos is a thin spot in the test.
+
+**Coverage today** (place photos per spot in the full index): 66 spots have 20
+or more, 34 have 10–19, 45 have 5–9, 75 have 1–4 and 7 have none. Free search
+hardly helps the thin spots, because there is little CC photography of them or
+nothing to verify it against.
+
+What this points to:
+
+1. **Say which spots are covered.** About 100 spots have 10 or more photos,
+   where Recall@1 is 85–92%. The app's coverage map should mark those as
+   known, and the rest as "few photos yet", instead of answering about them
+   with false confidence.
+2. **Fill thin spots from use, not search.** A visitor's photo that the model
+   matches confidently, whose GPS agrees with the spot and which keypoints
+   verify, becomes a reference: the self-labelling loop.
+3. **Report the production-like number.** Leave-one-photographer-out becomes
+   the headline from now on. The split protocol stays for training, where val
+   and test must not leak into the gallery.

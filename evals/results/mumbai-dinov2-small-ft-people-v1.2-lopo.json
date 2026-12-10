@@ -1,0 +1,18 @@
+{
+  "model": "dinov2-small-ft-people",
+  "protocol": "leave one photographer out",
+  "test_set": "v1.2",
+  "gallery_photos": 3395,
+  "queries": 276,
+  "recall@1": 0.9166666666666666,
+  "recall@1_ci95": [
+    0.883967391304348,
+    0.9492753623188406
+  ],
+  "by_photos_of_spot": {
+    "<5": "1/1",
+    "5-9": "5/7",
+    "10-19": "26/29",
+    "20+": "221/239"
+  }
+}
