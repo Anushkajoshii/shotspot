@@ -81,8 +81,11 @@ def build_catalog() -> dict:
 
     # One credited photo per place, for the result card.
     photo_of: dict[str, dict] = {}
-    if (PROCESSED_DIR / "photos.jsonl").exists():
-        for ph in read_jsonl(PROCESSED_DIR / "photos.jsonl"):
+    # The Mumbai collection's Commons photos too (ADR-022), for spots only it has.
+    for photos in (PROCESSED_DIR / "photos.jsonl", PROCESSED_DIR / "mumbai" / "photos.jsonl"):
+        if not photos.exists():
+            continue
+        for ph in read_jsonl(photos):
             photo_of.setdefault(
                 ph["place_key"],
                 {
@@ -126,6 +129,7 @@ def build(model_name: str, version: str | None = None, all_photos: bool = False)
     shutil.copy2(model_dir / "model.onnx", out / "model.onnx")
     catalog = build_catalog()
     if all_photos:
+        from data_pipeline.commons import SAMPLE_IDS
         from ml.index import build_from_embeddings
 
         # The verified Mumbai collection (ADR-022) and self-labelled visitor
@@ -139,6 +143,7 @@ def build(model_name: str, version: str | None = None, all_photos: bool = False)
             all_photos=True,
             extra=extras or None,
             allowed_places=set(catalog),
+            exclude=SAMPLE_IDS,  # the home page's samples stay unseen
         )
         index.save(out)
         keys = ("photos_indexed", "places_indexed", "extra_photos", "self_labelled_photos")

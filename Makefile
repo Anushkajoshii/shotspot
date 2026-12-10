@@ -5,7 +5,7 @@ MODEL ?= dinov2-small
 # project's dependency tree free of DVC's transitive packages).
 DVC := uvx --from "dvc[s3]==3.67.1" dvc
 BUNDLE ?= bundles/$(shell cat api/BUNDLE_VERSION)
-.PHONY: self-label self-label-sim coverage promote smoke-check smoke-baseline quantize bundle-release rerank-eval data-push data-pull web scan-staged export-onnx bundle api-image api-run weekly-secrets weekly-seed upload-bundle baseline help setup dev test lint format scan db-migrate db-load tmdb extract review live-report wikidata landmarks places commons data splits embed index eval train pipeline deploy
+.PHONY: release-eval self-label self-label-sim coverage promote smoke-check smoke-baseline quantize bundle-release rerank-eval data-push data-pull web scan-staged export-onnx bundle api-image api-run weekly-secrets weekly-seed upload-bundle baseline help setup dev test lint format scan db-migrate db-load tmdb extract review live-report wikidata landmarks places commons data splits embed index eval train pipeline deploy
 
 help: ## Show this list
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -103,6 +103,9 @@ pipeline: ## Run the weekly update (Wikidata, TMDB, articles, Supabase load, ind
 
 export-onnx: ## Export the model to ONNX and check it matches PyTorch
 	uv run --group ml python -m ml.export_onnx --model $(MODEL)
+
+release-eval: ## Judge a Mumbai bundle on the Mumbai test set, fit its "not a known spot" threshold (BUNDLE=)
+	uv run --group ml python -m evals.mumbai_release --bundle $(BUNDLE)
 
 promote: ## Full-eval + smoke gates, then register in MLflow and set api/BUNDLE_VERSION
 	uv run --group ml python -m ml.registry --bundle $(BUNDLE)

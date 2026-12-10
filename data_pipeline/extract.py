@@ -76,21 +76,16 @@ INSTRUCTION_LIKE = re.compile(
     re.I,
 )
 CITY_NAMES = {c.name for c in CITIES}
-CITY_ALIASES = {"bombay": "Mumbai", "navi mumbai": "Mumbai", "panaji": "Goa", "panjim": "Goa",
-                "la": "Los Angeles", "hollywood": "Los Angeles", "pink city": "Jaipur",
-                "new delhi": "Delhi", "old delhi": "Delhi", "secunderabad": "Hyderabad",
-                "blue city": "Jodhpur", "city of lakes": "Udaipur"}  # fmt: skip
+CITY_ALIASES = {"bombay": "Mumbai", "navi mumbai": "Mumbai"}
 # Other names articles use for places we know (normalised -> our name).
 PLACE_ALIASES = {
-    "qutub minar": "Qutb Minar", "qutab minar": "Qutb Minar",
     "victoria terminus": "Chhatrapati Shivaji Maharaj Terminus",
     "vt station": "Chhatrapati Shivaji Maharaj Terminus",
     "cst": "Chhatrapati Shivaji Maharaj Terminus",
     "chhatrapati shivaji terminus": "Chhatrapati Shivaji Maharaj Terminus",
     "bandra worli sea link": "Bandra\u2013Worli Sea Link", "sea link": "Bandra\u2013Worli Sea Link",
     "haji ali": "Haji Ali Dargah", "bandstand": "Bandstand Promenade",
-    "queen's necklace": "Marine Drive", "red fort": "Red Fort", "lal qila": "Red Fort",
-    "mehrangarh": "Mehrangarh Fort", "golconda fort": "Golconda",
+    "queen's necklace": "Marine Drive",
     "chowpatty": "Girgaum Chowpatty", "chowpatty beach": "Girgaum Chowpatty",
     "prince of wales museum": "Chhatrapati Shivaji Maharaj Vastu Sangrahalaya",
     "mahalaxmi race course": "Mahalaxmi Racecourse", "bandra fort": "Castella de Aguada",

@@ -26,9 +26,9 @@ describe("sample photos", () => {
     vi.stubGlobal("fetch", fetchMock);
     render(<Recognise dict={en} />);
 
-    expect(screen.getByRole("link", { name: "Hawa Mahal" }).getAttribute("href")).toMatch(/^https:\/\/commons\.wikimedia\.org\//);
-    fireEvent.click(screen.getByRole("button", { name: /Charminar/ }));
+    expect(screen.getByRole("link", { name: "Dhobi Ghat" }).getAttribute("href")).toMatch(/^https:\/\/commons\.wikimedia\.org\//);
+    fireEvent.click(screen.getByRole("button", { name: /David Sassoon Library/ }));
     await waitFor(() => expect(recognise).toHaveBeenCalled());
-    expect(fetchMock).toHaveBeenCalledWith("/samples/charminar.jpg");
+    expect(fetchMock).toHaveBeenCalledWith("/samples/david-sassoon-library.jpg");
   });
 });

@@ -150,6 +150,7 @@ def build_from_embeddings(
     all_photos: bool = False,
     extra: Path | Sequence[Path] | None = None,
     allowed_places: set[str] | None = None,
+    exclude: frozenset[int] = frozenset(),
 ) -> Index:
     """The search index.
 
@@ -158,24 +159,33 @@ def build_from_embeddings(
     all_photos=True (for production): every photo of every place. Held-out
     photos only exist to measure the model; users should get them all.
     extra: more photos with their vectors (an .npz of photo_ids, place_keys,
-    vectors from the same model), such as the verified Mumbai collection;
-    only places in allowed_places (the catalogue) are added, and a Commons
+    vectors from the same model), such as the verified Mumbai collection.
+    allowed_places (the catalogue) limits every photo, base or extra, to
+    those places, and a Commons
     photo already indexed ("c123" for 123) is not added twice. Several
     files may be given: the Mumbai collection, then self-labelled visitor
-    photos (ml/self_label.py, ids "k...").
+    photos (ml/self_label.py, ids "k..."). Commons photos in `exclude` (the
+    home page's sample photos) are never indexed, base or extra.
     """
     rows = read_splits(splits_csv)
     vectors = np.load(model_dir / "embeddings.npy")
     photo_ids = np.load(model_dir / "photo_ids.npy").tolist()
     row_of = {pid: i for i, pid in enumerate(photo_ids)}
     roles = ("train", "gallery", "query") if all_photos else ("train", "gallery")
-    indexed = [r for r in rows if r.role in roles and r.photo_id in row_of]
+    indexed = [
+        r
+        for r in rows
+        if r.role in roles
+        and r.photo_id in row_of
+        and (allowed_places is None or r.place_key in allowed_places)
+        and r.photo_id not in exclude
+    ]
     matrix = vectors[[row_of[r.photo_id] for r in indexed]]
     ids: list[int | str] = [r.photo_id for r in indexed]
     keys = [r.place_key for r in indexed]
     extras = [] if extra is None else [extra] if isinstance(extra, Path) else list(extra)
     for path in extras:
-        matrix, ids, keys = _add_extra(matrix, ids, keys, path, allowed_places)
+        matrix, ids, keys = _add_extra(matrix, ids, keys, path, allowed_places, exclude)
     info = json.loads((model_dir / "embed_info.json").read_text())
     manifest = {
         "version": version or f"{info['model']}-{datetime.now(UTC):%Y%m%d}",
@@ -194,7 +204,9 @@ def build_from_embeddings(
     return Index(build_hnsw(matrix), ids, keys, manifest)
 
 
-def _add_extra(matrix, ids, keys, extra: Path, allowed_places: set[str] | None):
+def _add_extra(
+    matrix, ids, keys, extra: Path, allowed_places: set[str] | None, exclude=frozenset()
+):
     data = np.load(extra)
     have = {str(i) for i in ids}
     if not len(data["photo_ids"]):
@@ -204,6 +216,7 @@ def _add_extra(matrix, ids, keys, extra: Path, allowed_places: set[str] | None):
         for j, (pid, key) in enumerate(zip(data["photo_ids"], data["place_keys"], strict=True))
         if (allowed_places is None or str(key) in allowed_places)
         and not (pid.startswith("c") and pid[1:] in have)
+        and not (pid.startswith("c") and pid[1:].isdigit() and int(pid[1:]) in exclude)
     ]
     if data["vectors"].shape[1] != matrix.shape[1]:
         raise ValueError(

@@ -96,7 +96,7 @@ describe("Near me page", () => {
     vi.stubGlobal("fetch", fetch);
     vi.stubGlobal("navigator", {});
     render(<NearMe text={text} lang="en" />);
-    fireEvent.click(screen.getByRole("button", { name: "Delhi" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mumbai" }));
     expect(await screen.findByText(text.none)).toBeTruthy();
     expect(fetch.mock.calls[0][0]).toContain("r=25000");
   });
@@ -104,7 +104,7 @@ describe("Near me page", () => {
   it("shows when the service is down", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 503 })));
     render(<NearMe text={text} lang="en" />);
-    fireEvent.click(screen.getByRole("button", { name: "Goa" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mumbai" }));
     expect(await screen.findByText(text.unavailable)).toBeTruthy();
   });
 });

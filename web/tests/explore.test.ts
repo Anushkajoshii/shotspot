@@ -40,16 +40,13 @@ describe("page addresses", () => {
 });
 
 describe("cities", () => {
-  it("puts the India-first cities first, then the rest by scenes", () => {
+  it("puts Mumbai first, then anything else by scenes", () => {
     const cities = [
       { city: "Los Angeles", shots: 2534 },
-      { city: "Paris", shots: 3 },
-      { city: "Seoul", shots: 76 },
       { city: "Delhi", shots: 4 },
       { city: "Mumbai", shots: 51 },
-      { city: "Berlin", shots: 9 },
     ];
-    expect(sortCities(cities).map((c) => c.city)).toEqual(["Mumbai", "Delhi", "Los Angeles", "Seoul", "Berlin", "Paris"]);
+    expect(sortCities(cities).map((c) => c.city)).toEqual(["Mumbai", "Los Angeles", "Delhi"]);
   });
 });
 
