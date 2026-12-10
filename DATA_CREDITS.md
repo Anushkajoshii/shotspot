@@ -7,10 +7,11 @@ ShotSpot's code is © Anushka Joshi under the MIT licence (see LICENSE). The dat
 | [Wikidata](https://www.wikidata.org) | Filming locations (P915), coordinates (P625), cast (P161), singers (P175), directors (P57) | CC0 | Link to the Wikidata item on every record |
 | [Movie Scene Map](https://moviescenemap.com) | Extra filming locations | CC0 | Listed here; `source = moviescenemap` on each record |
 | [Wikimedia Commons](https://commons.wikimedia.org) | Reference photos of places | Per photo: CC0, public domain, CC BY or CC BY-SA only | Author and licence shown next to every photo |
-| [Google Landmarks Dataset v2](https://github.com/cvdfoundation/google-landmark) | Extra training photos (subset) | Per image, as listed by the dataset | Training only, not shown in the app |
-| [TMDB](https://www.themoviedb.org) | Posters, cast, release dates | TMDB API terms | "This product uses the TMDB API but is not endorsed or certified by TMDB." |
+| [Google Landmarks Dataset v2](https://github.com/cvdfoundation/google-landmark) (Weyand et al., CVPR 2020) | Extra training photos: the "clean" images of 19 of the 500 training archives, shrunk to 512 px, landmarks that are our places left out | Labels CC BY 4.0 (Google); images CC BY or freer, never ND | Training only, never shown in the app; each image's author and licence are kept with it (`data/raw/gldv2/attribution.csv`) |
+| [TMDB](https://www.themoviedb.org) | Posters, cast, release dates; film stills of Mumbai films for evaluation and training only (kept locally, never shown or committed) | TMDB API terms | "This product uses the TMDB API but is not endorsed or certified by TMDB." |
 | [YouTube](https://www.youtube.com) | Official clips | YouTube API terms | Played only through the official embed; nothing downloaded |
-| [Mapillary](https://www.mapillary.com) | Street-level imagery in Explore | CC BY-SA | Shown with Mapillary attribution |
+| [Mapillary](https://www.mapillary.com) | Street-level imagery in Explore; street photos of Mumbai spots for training and evaluation | CC BY-SA | Shown with Mapillary attribution |
+| [Openverse](https://openverse.org) (Flickr and other CC sources) | Extra reference photos for thin Mumbai spots, kept only when keypoints confirm the spot (`data_pipeline/mumbai_search.py`) | CC0, public domain, CC BY, CC BY-SA only (no NC, no ND) | Photographer, licence and source page stored per photo in `search.jsonl` |
 | [OpenStreetMap](https://www.openstreetmap.org) | Map tiles and geocoding (Nominatim) | ODbL | "© OpenStreetMap contributors" on the map |
 
 ## What we never use

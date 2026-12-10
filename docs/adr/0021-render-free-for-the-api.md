@@ -13,7 +13,7 @@ account. When the autopay was removed, billing closed and the API went down
 |---|---|---|---|
 | Cloud Run (as before) | Yes, with autopay | ~0.2 s | Free tier, but the card is what we're removing |
 | Hugging Face Space | No card, but Docker/Gradio Spaces need PRO ($9/month) | n/a | Free accounts may only host static Spaces now |
-| **Render free** | **No** | **8–10 s** (0.1 CPU, measured locally) | 512 MB, sleeps after 15 idle minutes, 750 hours a month |
+| **Render free** | **No** | **8–10 s** estimated locally; **1.7 s** measured live | 512 MB, sleeps after 15 idle minutes, 750 hours a month |
 | Model in the browser (ONNX Runtime Web) | No | ~1 s on a laptop | A rewrite of the API in TypeScript; too big before the freeze |
 
 ## What we chose
@@ -40,16 +40,24 @@ the same image answers in 0.15 s, so the limit is CPU, not memory.
   secrets; the store token Render uses is READ-only and only exists during the
   build (a Docker secret mount, never in an image layer). GitHub holds only the
   deploy hook and the tokens its own jobs need, in environments limited to `main`.
+- **Rate limits per real visitor:** Cloudflare sits in front of Render and
+  sets `CF-Connecting-IP`, overwriting whatever a visitor sends, so the API
+  counts on that. Measured live: X-Forwarded-For ends with a rotating edge
+  address, so counting hops from the right let 24 of 25 requests through
+  instead of 20.
 - **Strict image context:** `.dockerignore` lets in only the code, the lockfile
   and the bundle, so `.env` or stray files can't end up in the image.
 
 ## What it costs us
-Speed. A search takes 8–10 s instead of under a second, and the first one after
-a quiet spell waits for the server to wake (up to about two minutes; the page
-says so). A keep-warm ping from the database during Indian daytime (08:30–22:30
+Speed. Measured live on 9 December, a search takes about 1.7 s (p95 2.3 s)
+instead of under a second; the model itself takes 1.1 s on the 0.1 CPU. The
+local estimate of 8–10 s was too pessimistic. The first search after a quiet
+spell waits for the server to wake: 25.5 s measured, and the page says so after
+12 s. A keep-warm ping from the database during Indian daytime (08:30–22:30
 IST, about 430 of the 750 free hours) keeps that wait away for most visitors.
 
 ## When to revisit
-If the int8 model (ADR-007: about 40% less CPU per photo) passes a fair
-evaluation, ship it: searches drop to about 5–6 s. For real speed at zero cost,
+The int8 model (ADR-007) was measured on 8 December: 1.8× faster, but about
+a point less accurate and weaker at "not a known spot" (78% right answers
+against 81%). At 1.7 s a search that isn't worth it, so fp32 stays. For real speed at zero cost,
 move recognition into the browser.

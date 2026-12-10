@@ -26,3 +26,17 @@ v1 used one photo per place (326 images). More photos per place makes the number
 4. Run `make eval`. Film frames get their own column in the results.
 
 Film frames are used **only to measure the model**. They are never used for training, never committed and never shown in the app (ADR-011).
+
+## Mumbai test set v1.2 (ADR-022)
+
+`mumbai-v1.2.json` freezes the Mumbai test set as ids: each gallery photo and
+query is `<photo id>@<spot>` (`c` Commons, `m` Mapillary). Built by
+`evals.mumbai_eval --freeze` from the photos of 9 December, so photos collected
+later can only ever be *added* to the gallery (`--frozen ... --grow`), never
+change the queries.
+
+- 276 Commons photos of 52 spots, split by photographer, keypoint-verified
+  against another photographer's photo, at most 3 per photographer per spot;
+- the same photos with a film look, 9 verified street photos, and photos of
+  held-out "unknown" spots;
+- no photo filed under two spots is a query (there is no single right answer).

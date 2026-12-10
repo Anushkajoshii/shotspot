@@ -30,7 +30,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from api.ask import Asker, AskIn, AskOut, AskUnavailableError
-from api.kept import KeptPhotos, clean_jpeg
+from api.kept import KEEP_TERMS, KeptPhotos, clean_jpeg
 from api.ratelimit import RateLimiter
 from api.recognise import Recogniser
 from api.settings import Settings, get_settings
@@ -163,9 +163,16 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        app.state.recogniser = recogniser or Recogniser.from_bundle(
-            settings.bundle_dir, settings.gps_radius_m, threads=settings.model_threads
-        )
+        if recogniser is None:
+            recogniser_ = Recogniser.from_bundle(
+                settings.bundle_dir, settings.gps_radius_m, threads=settings.model_threads
+            )
+            # Before taking traffic: a start (and so a keep-warm ping that
+            # starts a server) ends with the model ready to answer at full speed.
+            await asyncio.to_thread(recogniser_.warm_up)
+            app.state.recogniser = recogniser_
+        else:
+            app.state.recogniser = recogniser
         app.state.upload_log = upload_log or UploadLog(
             settings.supabase_url, settings.supabase_service_role_key
         )
@@ -253,6 +260,10 @@ def create_app(
         return JSONResponse(status_code=500, content={"error": "internal_error"})
 
     def client_id(request: Request) -> str:
+        if settings.client_ip_header:
+            edge = (request.headers.get(settings.client_ip_header) or "").strip()
+            if edge:
+                return edge
         return client_address(
             request.headers.get("x-forwarded-for"),
             request.client.host if request.client else None,
@@ -340,6 +351,7 @@ def create_app(
             abstained=result.status == "not_known",
             latency_ms=latency_ms,
             kept=kept,
+            keep_terms=KEEP_TERMS if kept else None,
         )
 
         out = RecogniseOut(

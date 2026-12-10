@@ -23,7 +23,7 @@ export interface AddSpotText {
   privacy: string;
 }
 
-const CITIES = ["Mumbai", "Delhi", "Hyderabad", "Jaipur", "Goa", "Agra", "Udaipur", "Jodhpur", "Los Angeles"];
+const CITIES = ["Mumbai"]; // ShotSpot knows Mumbai only (ADR-024)
 
 type State = "idle" | "sending" | "sent" | { error: string };
 
@@ -83,8 +83,7 @@ export function AddSpotForm({ text, defaults }: { text: AddSpotText; defaults?: 
       </label>
       <label className="flex flex-col gap-1.5 text-sm font-medium">
         {text.city}
-        <select name="city" defaultValue={defaults?.city ?? ""} className={field}>
-          <option value="">{text.cityOther}</option>
+        <select name="city" defaultValue={defaults?.city ?? CITIES[0]} className={field}>
           {CITIES.map((c) => (
             <option key={c} value={c}>{c}</option>
           ))}

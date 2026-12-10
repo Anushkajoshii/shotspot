@@ -30,6 +30,7 @@ BUNDLES_DIR = ROOT / "bundles"
 ARTICLE_DIRS = ("extract", "place_films")  # as in data_pipeline/load.py
 MAX_PRODUCTIONS_PER_PLACE = 25
 BUNDLE_FILES = ("model.onnx", "index.faiss", "index_ids.json")
+KEPT_EXTRA = ROOT / "data" / "kept" / "index_extra.npz"  # ml/self_label.py
 
 
 def sha256(path: Path) -> str:
@@ -80,8 +81,11 @@ def build_catalog() -> dict:
 
     # One credited photo per place, for the result card.
     photo_of: dict[str, dict] = {}
-    if (PROCESSED_DIR / "photos.jsonl").exists():
-        for ph in read_jsonl(PROCESSED_DIR / "photos.jsonl"):
+    # The Mumbai collection's Commons photos too (ADR-022), for spots only it has.
+    for photos in (PROCESSED_DIR / "photos.jsonl", PROCESSED_DIR / "mumbai" / "photos.jsonl"):
+        if not photos.exists():
+            continue
+        for ph in read_jsonl(photos):
             photo_of.setdefault(
                 ph["place_key"],
                 {
@@ -123,19 +127,33 @@ def build(model_name: str, version: str | None = None, all_photos: bool = False)
     out = BUNDLES_DIR / version
     out.mkdir(parents=True, exist_ok=True)
     shutil.copy2(model_dir / "model.onnx", out / "model.onnx")
+    catalog = build_catalog()
     if all_photos:
+        from data_pipeline.commons import SAMPLE_IDS
         from ml.index import build_from_embeddings
 
-        index = build_from_embeddings(model_dir, version=version, all_photos=True)
+        # The verified Mumbai collection (ADR-022) and self-labelled visitor
+        # photos (ADR-023, ml/self_label.py), when they have been exported.
+        extras = [
+            p for p in (PROCESSED_DIR / "mumbai" / "index_extra.npz", KEPT_EXTRA) if p.exists()
+        ]
+        index = build_from_embeddings(
+            model_dir,
+            version=version,
+            all_photos=True,
+            extra=extras or None,
+            allowed_places=set(catalog),
+            exclude=SAMPLE_IDS,  # the home page's samples stay unseen
+        )
         index.save(out)
-        manifest.update({k: index.manifest[k] for k in ("photos_indexed", "places_indexed")})
+        keys = ("photos_indexed", "places_indexed", "extra_photos", "self_labelled_photos")
+        manifest.update({k: index.manifest[k] for k in keys if k in index.manifest})
         manifest["index"] = "all photos (production)"
     else:
         for name in ("index.faiss", "index_ids.json"):
             shutil.copy2(model_dir / name, out / name)
         manifest["index"] = "train + gallery photos (evaluation)"
 
-    catalog = build_catalog()
     (out / "catalog.json").write_text(json.dumps(catalog, ensure_ascii=False))
 
     results_path = ROOT / "evals" / "results" / f"{model_name}.json"

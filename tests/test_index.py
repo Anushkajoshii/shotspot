@@ -65,3 +65,10 @@ def test_production_index_includes_held_out_photos(tmp_path):
     assert sorted(evaluation.photo_ids) == [1, 2]  # held-out photos stay out of eval
     assert sorted(production.photo_ids) == [1, 2, 3, 4]  # users get every photo
     assert production.n_places == 3
+    # Mumbai only (ADR-024): the catalogue limits the index, and the home
+    # page's sample photos are never in it.
+    mumbai = build_from_embeddings(
+        tmp_path, tmp_path / "splits.csv", all_photos=True,
+        allowed_places={"Q1", "Q2"}, exclude=frozenset({3}),
+    )  # fmt: skip
+    assert sorted(mumbai.photo_ids) == [1, 2]

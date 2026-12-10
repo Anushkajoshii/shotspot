@@ -93,9 +93,11 @@ class KeypointVerifier:
         arr = np.asarray(img, dtype=np.float32) / 255.0
         return self.torch.from_numpy(arr).permute(2, 0, 1)[None].to(self.device)
 
-    def features(self, path: Path) -> Features:
-        cache = None
-        if self.cache_dir:
+    def features(self, path: Path, cache: bool = True) -> Features:
+        """cache=False for a photo whose features must not outlive it (a kept
+        photo the person can delete)."""
+        use_cache, cache = cache, None
+        if self.cache_dir and use_cache:
             key = hashlib.sha1(str(Path(path).resolve()).encode()).hexdigest()[:20]
             cache = self.cache_dir / f"{key}.npz"
             if cache.exists():

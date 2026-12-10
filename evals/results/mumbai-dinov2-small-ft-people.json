@@ -1,0 +1,61 @@
+{
+  "model": "dinov2-small-ft-people",
+  "gallery_photos": 1234,
+  "gallery_spots": 138,
+  "threshold_from_val": 0.6624336242675781,
+  "test": {
+    "photo": {
+      "queries": 300,
+      "spots": 53,
+      "recall@1": 0.8133333333333334,
+      "recall@5": 0.9233333333333333,
+      "recall@1_ci95": [
+        0.7666666666666667,
+        0.8566666666666667
+      ],
+      "recall@1_within_300m": 0.88
+    },
+    "film_look": {
+      "queries": 300,
+      "spots": 53,
+      "recall@1": 0.7666666666666667,
+      "recall@5": 0.91,
+      "recall@1_ci95": [
+        0.7133333333333334,
+        0.8133333333333334
+      ],
+      "recall@1_within_300m": 0.83
+    },
+    "street": {
+      "queries": 21,
+      "spots": 7,
+      "recall@1": 0.6190476190476191,
+      "recall@5": 1.0,
+      "recall@1_ci95": [
+        0.42857142857142855,
+        0.8095238095238095
+      ],
+      "recall@1_within_300m": 1.0
+    },
+    "film": {
+      "queries": 0,
+      "spots": 0,
+      "recall@1": NaN,
+      "recall@5": NaN,
+      "recall@1_ci95": [
+        NaN,
+        NaN
+      ],
+      "recall@1_within_300m": NaN
+    },
+    "unknown_queries": 22,
+    "abstain": {
+      "threshold": 0.6624336242675781,
+      "abstain_precision": 0.639344262295082,
+      "unknown_caught": 1.0,
+      "wrong_but_confident": 0.14971209213051823,
+      "known_answered": 0.8389694041867954
+    },
+    "auroc_known_vs_unknown": 0.940491875274484
+  }
+}

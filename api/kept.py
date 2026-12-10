@@ -13,7 +13,9 @@ Off unless the person ticks "Help improve ShotSpot" for that one photo. Then:
     RETENTION_DAYS is deleted automatically.
 
 The upload_log row for the same id says what the model answered and whether
-the person said it was right; that's the label for retraining.
+the person said it was right; that's the label for retraining. It also records
+KEEP_TERMS, the wording the person agreed to: the self-labelling loop
+(ml/self_label.py, ADR-023) only uses photos kept under terms 2 or later.
 """
 
 from __future__ import annotations
@@ -33,6 +35,10 @@ BUCKET = "kept_uploads"
 MAX_SIDE = 1280
 QUALITY = 85
 RETENTION_DAYS = 180
+# The "Help improve ShotSpot" wording in force. 1: to train the model.
+# 2: also, once keypoints confirm the spot, its search fingerprint may join
+# the photo search. Raise it whenever the wording promises something new.
+KEEP_TERMS = 2
 PRUNE_BATCH = 100
 
 

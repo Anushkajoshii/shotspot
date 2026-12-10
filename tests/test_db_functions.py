@@ -122,6 +122,37 @@ def test_explore_city_ignores_letter_case(db):
     assert {r["name"] for r in rows} == {"Gateway of India", "Marine Drive"}
 
 
+def test_coverage_counts_reach_the_city_map(db):
+    from collections import Counter
+
+    from data_pipeline.coverage import write
+
+    db.execute("reset role")  # the coverage job writes as the server
+    db.execute("update places set wikidata_qid = 'Q864862' where name = 'Gateway of India'")
+    assert write(db, Counter({"Q864862": 12, "Q0": 3})) == 1  # Q0: not a place here
+    db.execute("set local role anon")
+    rows = {r["name"]: r["index_photos"] for r in call(db, "select * from explore_city('Mumbai')")}
+    assert rows == {"Gateway of India": 12, "Marine Drive": 0}
+
+
+def test_kept_photos_record_the_consent_wording_they_were_given_under(db):
+    import psycopg
+
+    db.execute("reset role")  # only the server writes the upload log
+    db.execute(
+        "insert into upload_log (model_version, abstained, kept, keep_terms)"
+        " values ('v', false, true, 2), ('v', false, true, null)"
+    )
+    rows = db.execute(
+        "select keep_terms from upload_log where model_version = 'v' order by keep_terms"
+    ).fetchall()
+    assert [r["keep_terms"] for r in rows] == [2, None]
+    with pytest.raises(psycopg.errors.CheckViolation):
+        db.execute(
+            "insert into upload_log (model_version, abstained, keep_terms) values ('v', false, 0)"
+        )
+
+
 def test_production_trail_lists_only_live_spots(db):
     film_a = ids_of(db, "productions", "title", "Film A")
     secret = ids_of(db, "productions", "title", "Secret C")

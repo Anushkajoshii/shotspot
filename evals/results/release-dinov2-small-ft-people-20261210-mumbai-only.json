@@ -1,0 +1,87 @@
+{
+  "bundle": "dinov2-small-ft-people-20261210-mumbai-only",
+  "model": "dinov2-small-ft-people",
+  "protocol": "Mumbai test set v1.2, leave one photographer out, against the bundle index",
+  "index_photos": 4052,
+  "index_places": 231,
+  "test_site": {
+    "n_known": 276,
+    "n_unknown": 361,
+    "recall@1": 0.9130434782608695,
+    "recall@1_ci95": [
+      0.8768115942028986,
+      0.9456521739130435
+    ],
+    "recall@5": 0.9782608695652174,
+    "recall@5_ci95": [
+      0.9601449275362319,
+      0.9927536231884058
+    ]
+  },
+  "val": {
+    "n_known": 51,
+    "n_unknown": 364
+  },
+  "abstain": {
+    "threshold": 0.339590696970454,
+    "precision": 0.9391304347826087,
+    "known_answered": 0.8188405797101449,
+    "known_answered_correctly": 0.782608695652174,
+    "unknown_caught": 0.9889196675900277,
+    "auroc_known_vs_unknown": 0.981773656108234
+  },
+  "ece_test": 0.06675339671753977,
+  "targets_on_test": {
+    "80%": {
+      "threshold": 0.154076497521327,
+      "precision": 0.9387755102040817,
+      "known_answered": 0.8695652173913043,
+      "known_answered_correctly": 0.8333333333333334,
+      "unknown_caught": 0.9861495844875346
+    },
+    "90%": {
+      "threshold": 0.339590696970454,
+      "precision": 0.9391304347826087,
+      "known_answered": 0.8188405797101449,
+      "known_answered_correctly": 0.782608695652174,
+      "unknown_caught": 0.9889196675900277
+    },
+    "95%": {
+      "threshold": 0.6493807175150974,
+      "precision": 0.9473684210526315,
+      "known_answered": 0.7463768115942029,
+      "known_answered_correctly": 0.717391304347826,
+      "unknown_caught": 0.9916897506925207
+    }
+  },
+  "calibration": {
+    "calibrator": {
+      "weights": [
+        3.4833617570034923,
+        1.044629951843271,
+        1.2629172801355535
+      ],
+      "bias": -6.584380383120806,
+      "mean": [
+        0.6367188259779689,
+        0.04192346557077155,
+        0.16848192771084386
+      ],
+      "std": [
+        0.08528650182422579,
+        0.06806208972655949,
+        0.18379496018765007
+      ],
+      "threshold": 0.339590696970454,
+      "target_precision": 0.9,
+      "features": [
+        "similarity",
+        "margin",
+        "votes"
+      ],
+      "same_site_km": 0.25
+    }
+  },
+  "val_threshold": 0.339590696970454,
+  "queries_of_spots_not_in_catalogue": 0
+}

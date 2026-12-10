@@ -19,8 +19,8 @@ services:
     envVars:
       - key: PORT
         value: "7860"
-      - key: SHOTSPOT_PROXY_HOPS
-        value: "1"
+      - key: SHOTSPOT_CLIENT_IP_HEADER   # Cloudflare, in front of Render, sets it
+        value: cf-connecting-ip
       - key: SHOTSPOT_MODEL_THREADS
         value: "1"
       - key: SHOTSPOT_ALLOWED_ORIGINS

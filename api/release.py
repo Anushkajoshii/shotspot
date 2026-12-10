@@ -2,6 +2,7 @@
 
     upload-bundle       copy a tested model bundle to the private store
     fetch-bundle        download the bundle named in api/BUNDLE_VERSION
+    upload-smoke        copy the smoke photos (build/smoke) to the private store
     fetch-smoke         download the held-out smoke photos (CI quality gate)
     fetch-catalog       the live bundle's catalogue (the weekly job's index check)
     pull-state / push-state   the weekly job's working files
@@ -109,8 +110,25 @@ def fetch_bundle(out: Path) -> Path:
     return out
 
 
+# v3: 60 Mumbai test photos (ADR-024); v2 was 60 photos across nine cities.
+SMOKE = "smoke/v3"
+
+
+def upload_smoke(path: Path) -> None:
+    api = _hub()
+    api.upload_folder(
+        repo_id=store(),
+        repo_type="dataset",
+        folder_path=path,
+        path_in_repo=SMOKE,
+        allow_patterns=["*.jpg"],
+        commit_message=f"Smoke photos {SMOKE}",
+    )
+    print(f"Uploaded {sum(1 for _ in path.glob('*.jpg'))} smoke photos to {SMOKE}")
+
+
 def fetch_smoke(out: Path) -> Path:
-    _download("smoke/v2", out)
+    _download(SMOKE, out)
     print(f"Fetched {sum(1 for _ in out.iterdir())} smoke photos")
     return out
 
@@ -208,6 +226,8 @@ def main(argv: Sequence[str] | None = None) -> None:
     sub = parser.add_subparsers(dest="cmd", required=True)
     u = sub.add_parser("upload-bundle")
     u.add_argument("--bundle", type=Path, required=True)
+    us = sub.add_parser("upload-smoke")
+    us.add_argument("--images", type=Path, default=ROOT / "build" / "smoke")
     sub.add_parser("store-weekly-secrets")
     sub.add_parser("push-state")
     sub.add_parser("pull-state")
@@ -221,6 +241,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     args = parser.parse_args(argv)
     commands = {
         "upload-bundle": lambda: upload_bundle(args.bundle),
+        "upload-smoke": lambda: upload_smoke(args.images),
         "store-weekly-secrets": store_weekly_secrets,
         "push-state": push_state,
         "pull-state": pull_state,

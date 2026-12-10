@@ -274,9 +274,11 @@ def test_read_catalog_adds_posters_releases_and_tmdb_cast(with_tmdb):
         "https://image.tmdb.org/t/p/w342/a.jpg",
     )
     assert by_qid["Q200"].tmdb_id == 10
-    assert [r.title for r in c.releases] == ["Brand New"]
+    # Mumbai only (ADR-024): a new release with no filming spot isn't loaded,
+    # and neither is its cast's credit on it.
+    assert c.releases == [] and c.dropped["tmdb releases: no spot in our cities"] == 1
     assert [p.tmdb_id for p in c.tmdb_people] == [900, 901]  # 902 credited nowhere
-    assert len(c.tmdb_credits) == 3
+    assert len(c.tmdb_credits) == 2
     assert c.dropped["tmdb: match for an unknown title"] == 1
     assert c.dropped["tmdb: release already matched"] == 1
     assert c.dropped["tmdb credits: unknown title or person"] == 1
@@ -285,7 +287,7 @@ def test_read_catalog_adds_posters_releases_and_tmdb_cast(with_tmdb):
 @needs_db
 def test_load_links_tmdb_people_only_on_the_same_title(db, with_tmdb):
     counts = load(db, read_catalog(with_tmdb))
-    assert counts["releases"] == {"added": 1, "updated": 0}
+    assert counts["releases"] == {"added": 0, "updated": 0}  # no spot, not loaded
     assert counts["people_tmdb_linked"] == {"added": 0, "updated": 1}
     poster = db.execute(
         "select poster_url from productions where wikidata_qid = 'Q100'"
@@ -300,7 +302,7 @@ def test_load_links_tmdb_people_only_on_the_same_title(db, with_tmdb):
         "join people pe on pe.id = pp.person_id join productions pr on pr.id = pp.production_id "
         "where pe.tmdb_id = 901 order by 1"
     ).fetchall()
-    assert roles == [("Brand New", "actor"), ("Film A", "director")]
+    assert roles == [("Film A", "director")]
     again = load(db, read_catalog(with_tmdb))
     assert all(n == {"added": 0, "updated": 0} for n in again.values())
 
@@ -308,6 +310,7 @@ def test_load_links_tmdb_people_only_on_the_same_title(db, with_tmdb):
 @needs_db
 def test_same_name_on_a_different_title_is_not_merged(db, with_tmdb):
     # Make the TMDB "star one" credited only on the new release, not on Film A.
+    # The release has no Mumbai spot, so that credit isn't loaded at all.
     rows = [json.loads(x) for x in (with_tmdb / "tmdb" / "credits.jsonl").read_text().splitlines()]
     rows[0]["production_tmdb_id"] = 50
     write(with_tmdb / "tmdb" / "credits.jsonl", rows)
@@ -315,7 +318,7 @@ def test_same_name_on_a_different_title_is_not_merged(db, with_tmdb):
     names = db.execute(
         "select name, tmdb_id from people where lower(name) = 'star one' order by 2"
     ).fetchall()
-    assert names == [("star one", 900), ("Star One", None)]  # two different people, kept apart
+    assert names == [("Star One", None)]  # never merged with TMDB's "star one"
 
 
 # ---- Spots found in articles (data_pipeline/extract.py) ------------------------------------

@@ -11,7 +11,7 @@ from PIL import Image
 pytest.importorskip("fastapi")
 from fastapi.testclient import TestClient
 
-from api.kept import BUCKET, KeptPhotos, clean_jpeg
+from api.kept import BUCKET, KEEP_TERMS, KeptPhotos, clean_jpeg
 from api.main import create_app
 from api.settings import Settings
 from api.upload_log import UploadLog
@@ -65,9 +65,12 @@ class FakeLog(UploadLog):
     def __init__(self):
         super().__init__("", "")
         self.rows: dict[str, dict] = {}
+        self.terms: dict[str, int] = {}
 
-    async def record(self, upload_id, *args, kept=False, **kw):
+    async def record(self, upload_id, *args, kept=False, keep_terms=None, **kw):
         self.rows[upload_id] = {"kept": kept}
+        if keep_terms is not None:
+            self.terms[upload_id] = keep_terms
 
     async def hint(self, upload_id, place):
         self.rows[upload_id]["hint"] = place
@@ -102,6 +105,7 @@ def test_nothing_is_kept_without_the_tick(setup):
     body = post(c).json()
     assert body["kept"] is False and storage.objects == {}
     assert ul.rows[body["upload_id"]] == {"kept": False}
+    assert ul.terms == {}  # no consent wording recorded for a photo we don't keep
 
 
 def test_a_ticked_photo_is_kept_clean_and_can_be_forgotten(setup):
@@ -109,6 +113,7 @@ def test_a_ticked_photo_is_kept_clean_and_can_be_forgotten(setup):
     body = post(c, keep=True).json()
     uid = body["upload_id"]
     assert body["kept"] is True and ul.rows[uid] == {"kept": True}
+    assert ul.terms[uid] == KEEP_TERMS  # the wording the person agreed to
     with Image.open(io.BytesIO(storage.objects[f"{uid}.jpg"])) as kept:
         assert not kept.getexif()
 
@@ -149,3 +154,18 @@ def test_a_hint_is_cleaned_and_bounded(setup):
     )
     assert ul.rows[uid]["hint"] == "Marine Drive, Mumbai"
     assert c.post("/hint", json={"upload_id": uid, "place": "x" * 121}).status_code == 422
+
+
+@pytest.mark.anyio
+async def test_the_consent_wording_is_logged_only_for_kept_photos():
+    sent = []
+
+    def handler(request):
+        sent.append(json.loads(request.read()))
+        return httpx.Response(201)
+
+    ul = UploadLog("https://db.example", "sb_secret_x", transport=httpx.MockTransport(handler))
+    await ul.record("a", "v1", "Q0", 0.9, abstained=False, latency_ms=1, kept=True, keep_terms=2)
+    await ul.record("b", "v1", "Q0", 0.9, abstained=False, latency_ms=1, keep_terms=2)
+    await ul.close()
+    assert sent[0]["keep_terms"] == 2 and "keep_terms" not in sent[1]

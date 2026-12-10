@@ -94,7 +94,7 @@ export function diversify(items: FeedItem[]): FeedItem[] {
 
 /**
  * Directions to an item's place in Google Maps (opens the app on phones).
- * None for a whole city: directions to the middle of Delhi help nobody.
+ * None for a whole city: directions to the middle of Mumbai help nobody.
  */
 export function mapUrl(item: FeedItem): string | null {
   if (item.lat == null || item.lon == null || item.place_precision === "city") return null;

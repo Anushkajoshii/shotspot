@@ -64,7 +64,7 @@ class Index:
     def __init__(
         self,
         faiss_index,
-        photo_ids: Sequence[int],
+        photo_ids: Sequence[int | str],
         place_keys: Sequence[str],
         manifest: dict | None = None,
     ):
@@ -148,6 +148,9 @@ def build_from_embeddings(
     splits_csv: Path = SPLITS_CSV,
     version: str | None = None,
     all_photos: bool = False,
+    extra: Path | Sequence[Path] | None = None,
+    allowed_places: set[str] | None = None,
+    exclude: frozenset[int] = frozenset(),
 ) -> Index:
     """The search index.
 
@@ -155,28 +158,76 @@ def build_from_embeddings(
     and unknown places stay out, so the scores are honest.
     all_photos=True (for production): every photo of every place. Held-out
     photos only exist to measure the model; users should get them all.
+    extra: more photos with their vectors (an .npz of photo_ids, place_keys,
+    vectors from the same model), such as the verified Mumbai collection.
+    allowed_places (the catalogue) limits every photo, base or extra, to
+    those places, and a Commons
+    photo already indexed ("c123" for 123) is not added twice. Several
+    files may be given: the Mumbai collection, then self-labelled visitor
+    photos (ml/self_label.py, ids "k..."). Commons photos in `exclude` (the
+    home page's sample photos) are never indexed, base or extra.
     """
     rows = read_splits(splits_csv)
     vectors = np.load(model_dir / "embeddings.npy")
     photo_ids = np.load(model_dir / "photo_ids.npy").tolist()
     row_of = {pid: i for i, pid in enumerate(photo_ids)}
     roles = ("train", "gallery", "query") if all_photos else ("train", "gallery")
-    indexed = [r for r in rows if r.role in roles and r.photo_id in row_of]
+    indexed = [
+        r
+        for r in rows
+        if r.role in roles
+        and r.photo_id in row_of
+        and (allowed_places is None or r.place_key in allowed_places)
+        and r.photo_id not in exclude
+    ]
     matrix = vectors[[row_of[r.photo_id] for r in indexed]]
+    ids: list[int | str] = [r.photo_id for r in indexed]
+    keys = [r.place_key for r in indexed]
+    extras = [] if extra is None else [extra] if isinstance(extra, Path) else list(extra)
+    for path in extras:
+        matrix, ids, keys = _add_extra(matrix, ids, keys, path, allowed_places, exclude)
     info = json.loads((model_dir / "embed_info.json").read_text())
     manifest = {
         "version": version or f"{info['model']}-{datetime.now(UTC):%Y%m%d}",
         "model": info["model"],
         "model_id": info.get("model_id"),
         "dim": int(matrix.shape[1]),
-        "photos_indexed": len(indexed),
-        "places_indexed": len({r.place_key for r in indexed}),
+        "photos_indexed": len(ids),
+        "places_indexed": len(set(keys)),
         "built_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "git_sha": _git_sha(),
         "hnsw": {"M": HNSW_M, "efConstruction": HNSW_EF_CONSTRUCTION, "efSearch": HNSW_EF_SEARCH},
     }
-    return Index(
-        build_hnsw(matrix), [r.photo_id for r in indexed], [r.place_key for r in indexed], manifest
+    if extras:
+        manifest["extra_photos"] = len(ids) - len(indexed)
+        manifest["self_labelled_photos"] = sum(str(i).startswith("k") for i in ids)
+    return Index(build_hnsw(matrix), ids, keys, manifest)
+
+
+def _add_extra(
+    matrix, ids, keys, extra: Path, allowed_places: set[str] | None, exclude=frozenset()
+):
+    data = np.load(extra)
+    have = {str(i) for i in ids}
+    if not len(data["photo_ids"]):
+        return matrix, ids, keys
+    add = [
+        j
+        for j, (pid, key) in enumerate(zip(data["photo_ids"], data["place_keys"], strict=True))
+        if (allowed_places is None or str(key) in allowed_places)
+        and not (pid.startswith("c") and pid[1:] in have)
+        and not (pid.startswith("c") and pid[1:].isdigit() and int(pid[1:]) in exclude)
+    ]
+    if data["vectors"].shape[1] != matrix.shape[1]:
+        raise ValueError(
+            f"{extra}: vectors are {data['vectors'].shape[1]}-d, the index {matrix.shape[1]}-d"
+        )
+    vecs = data["vectors"][add].astype(matrix.dtype)
+    new_ids = [int(p[1:]) if p.startswith("c") else str(p) for p in data["photo_ids"][add].tolist()]
+    return (
+        np.vstack([matrix, vecs]),
+        [*ids, *new_ids],
+        [*keys, *data["place_keys"][add].tolist()],
     )
 
 
