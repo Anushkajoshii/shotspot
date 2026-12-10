@@ -236,3 +236,31 @@ before the Mumbai collection), 67 of 200 Mumbai spots are known, 63 have
 some photos and 70 have few. The Mumbai collection's 100 spots with 10+
 photos are not live yet. A bundle that indexes them is the quickest way to
 turn grey pins solid.
+
+## The Mumbai collection in the live index (10 December)
+
+`evals.mumbai_eval --export-index` writes the photos of the
+leave-one-photographer-out gallery to `index_extra.npz`, with their vectors
+from the live model. Those are Commons category photos that show a place, and
+street and search photos that keypoints verified, but not photos filed under
+two spots. `make bundle-release` appends them, keeping only catalogue places
+and never a Commons photo twice. The vectors match the production embeddings
+exactly (cosine 1.0 on 1,563 shared photos).
+
+| | Live (`…20261209-all`) | With Mumbai (`…20261210-mumbai-all`) |
+|---|---|---|
+| Photos indexed | 8,616 | 10,242 (+1,626) |
+| Mumbai spots with 10+ photos | 67 | 85 |
+| Mumbai spots with 5–9 / under 5 / none | 63 / 67 / 3 | 46 / 67 / 2 |
+| Smoke gate (60 photos), Recall@5 / Recall@1 | 73.3% / 60.0% | 73.3% / 60.0% |
+
+**Regression check on the global test set.** The evaluation index was
+compared with and without the extra photos. Extra photos were left out when
+they were the test's own query photos, near-copies of them, or photos of its
+held-out "unknown" places. Recall@1 went 40.1% → 40.5%, Mumbai queries 45.7%
+→ 47.9%, and AUROC for unknown places 0.631 → 0.637. Paired, 1 photo is
+newly wrong and 3 are newly right. Nothing got worse.
+
+31 spots with verified photos aren't in the catalogue yet, so their photos
+stay out. The 67 thin spots stay thin; the self-labelling loop is what can
+fill them.

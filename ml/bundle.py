@@ -123,19 +123,28 @@ def build(model_name: str, version: str | None = None, all_photos: bool = False)
     out = BUNDLES_DIR / version
     out.mkdir(parents=True, exist_ok=True)
     shutil.copy2(model_dir / "model.onnx", out / "model.onnx")
+    catalog = build_catalog()
     if all_photos:
         from ml.index import build_from_embeddings
 
-        index = build_from_embeddings(model_dir, version=version, all_photos=True)
+        # The verified Mumbai collection (ADR-022), when it has been exported.
+        extra = PROCESSED_DIR / "mumbai" / "index_extra.npz"
+        index = build_from_embeddings(
+            model_dir,
+            version=version,
+            all_photos=True,
+            extra=extra if extra.exists() else None,
+            allowed_places=set(catalog),
+        )
         index.save(out)
-        manifest.update({k: index.manifest[k] for k in ("photos_indexed", "places_indexed")})
+        keys = ("photos_indexed", "places_indexed", "extra_photos")
+        manifest.update({k: index.manifest[k] for k in keys if k in index.manifest})
         manifest["index"] = "all photos (production)"
     else:
         for name in ("index.faiss", "index_ids.json"):
             shutil.copy2(model_dir / name, out / name)
         manifest["index"] = "train + gallery photos (evaluation)"
 
-    catalog = build_catalog()
     (out / "catalog.json").write_text(json.dumps(catalog, ensure_ascii=False))
 
     results_path = ROOT / "evals" / "results" / f"{model_name}.json"

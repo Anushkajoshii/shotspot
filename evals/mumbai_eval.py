@@ -514,6 +514,40 @@ def evaluate_lopo(model: str, frozen: Path) -> dict:
     return out
 
 
+INDEX_EXTRA = MUMBAI / "index_extra.npz"
+
+
+def export_index_extra(path: Path = INDEX_EXTRA) -> dict:
+    """The Mumbai photos the production index should hold (ml/bundle.py).
+
+    The same photos as the leave-one-photographer-out gallery: Commons
+    category photos that show a place, plus street and search photos that
+    keypoints verified against another photographer's photo of the spot. A
+    photo filed under two spots is left out (no single answer). Vectors are
+    the live model's, so they sit in the same space as the rest of the index.
+    """
+    refs = json.loads((WORK / "refs.json").read_text())
+    scene = json.loads((WORK / "scene.json").read_text())
+    vecs = np.load(WORK / "refs.npy")
+    ok = verified("street_checks.jsonl") | verified("search_checks.jsonl")
+    spots_of = Counter(r["ref_id"] for r in refs)
+    keep = [
+        i
+        for i, r in enumerate(refs)
+        if spots_of[r["ref_id"]] == 1
+        and is_place(scene, r["path"])
+        and (r["ref_id"][0] == "c" or r["ref_id"] in ok)
+    ]
+    ids = [refs[i]["ref_id"] for i in keep]
+    keys = [refs[i]["place_key"] for i in keep]
+    np.savez(path, photo_ids=np.array(ids), place_keys=np.array(keys), vectors=vecs[keep])
+    return {
+        "photos": len(ids),
+        "spots": len(set(keys)),
+        "by_source": dict(Counter(i[0] for i in ids)),
+    }
+
+
 def main(argv: list[str] | None = None) -> None:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -523,6 +557,9 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--frozen", type=Path, help="score a frozen test set (testset_v1_1.json)")
     p.add_argument("--grow", action="store_true", help="with --frozen: add newer verified photos")
     p.add_argument("--freeze", type=Path, help="write the current test set to this file")
+    p.add_argument(
+        "--export-index", action="store_true", help="write the Mumbai photos for the live index"
+    )
     p.add_argument("--lopo", action="store_true", help="with --frozen: leave one photographer out")
     p.add_argument("--version", default="v1.2")
     p.add_argument("--photos", type=Path, help="photos.jsonl to split by (a snapshot)")
@@ -530,6 +567,9 @@ def main(argv: list[str] | None = None) -> None:
     global PHOTOS
     if a.photos:
         PHOTOS = a.photos
+    if a.export_index:
+        print(export_index_extra())
+        return
     if a.freeze:
         print(freeze(a.freeze, a.version))
         return
