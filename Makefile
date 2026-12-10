@@ -5,7 +5,7 @@ MODEL ?= dinov2-small
 # project's dependency tree free of DVC's transitive packages).
 DVC := uvx --from "dvc[s3]==3.67.1" dvc
 BUNDLE ?= bundles/$(shell cat api/BUNDLE_VERSION)
-.PHONY: coverage promote smoke-check smoke-baseline quantize bundle-release rerank-eval data-push data-pull web scan-staged export-onnx bundle api-image api-run weekly-secrets weekly-seed upload-bundle baseline help setup dev test lint format scan db-migrate db-load tmdb extract review live-report wikidata landmarks places commons data splits embed index eval train pipeline deploy
+.PHONY: self-label self-label-sim coverage promote smoke-check smoke-baseline quantize bundle-release rerank-eval data-push data-pull web scan-staged export-onnx bundle api-image api-run weekly-secrets weekly-seed upload-bundle baseline help setup dev test lint format scan db-migrate db-load tmdb extract review live-report wikidata landmarks places commons data splits embed index eval train pipeline deploy
 
 help: ## Show this list
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -42,6 +42,12 @@ db-migrate: ## Apply new SQL migrations to Supabase (safe to run any time)
 
 coverage: ## Write each place's photo count in the live index to Supabase (ARGS=--dry-run to check)
 	uv run --group db python -m data_pipeline.coverage $(ARGS)
+
+self-label: ## Label and verify photos visitors gave us; accepted ones join the next bundle-release (ARGS=--dry-run)
+	uv run --group api --group ml python -m ml.self_label $(ARGS)
+
+self-label-sim: ## Measure the self-labelling loop on held-out Mumbai test photos
+	uv run --group ml python -m evals.self_label_sim $(ARGS)
 
 db-load: ## Load or refresh the catalogue in Supabase (safe to run any time; ARGS=--dry-run to check)
 	uv run --group db python -m data_pipeline.load $(ARGS)

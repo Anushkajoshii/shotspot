@@ -30,7 +30,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from api.ask import Asker, AskIn, AskOut, AskUnavailableError
-from api.kept import KeptPhotos, clean_jpeg
+from api.kept import KEEP_TERMS, KeptPhotos, clean_jpeg
 from api.ratelimit import RateLimiter
 from api.recognise import Recogniser
 from api.settings import Settings, get_settings
@@ -351,6 +351,7 @@ def create_app(
             abstained=result.status == "not_known",
             latency_ms=latency_ms,
             kept=kept,
+            keep_terms=KEEP_TERMS if kept else None,
         )
 
         out = RecogniseOut(

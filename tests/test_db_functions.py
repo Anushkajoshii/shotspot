@@ -135,6 +135,24 @@ def test_coverage_counts_reach_the_city_map(db):
     assert rows == {"Gateway of India": 12, "Marine Drive": 0}
 
 
+def test_kept_photos_record_the_consent_wording_they_were_given_under(db):
+    import psycopg
+
+    db.execute("reset role")  # only the server writes the upload log
+    db.execute(
+        "insert into upload_log (model_version, abstained, kept, keep_terms)"
+        " values ('v', false, true, 2), ('v', false, true, null)"
+    )
+    rows = db.execute(
+        "select keep_terms from upload_log where model_version = 'v' order by keep_terms"
+    ).fetchall()
+    assert [r["keep_terms"] for r in rows] == [2, None]
+    with pytest.raises(psycopg.errors.CheckViolation):
+        db.execute(
+            "insert into upload_log (model_version, abstained, keep_terms) values ('v', false, 0)"
+        )
+
+
 def test_production_trail_lists_only_live_spots(db):
     film_a = ids_of(db, "productions", "title", "Film A")
     secret = ids_of(db, "productions", "title", "Secret C")

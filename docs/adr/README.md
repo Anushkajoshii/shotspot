@@ -26,3 +26,4 @@ Short notes on the big choices behind ShotSpot: what we chose and why.
 | [020](0020-opt-in-photos-for-training.md) | Photos for training only with a tick, per photo |
 | [021](0021-render-free-for-the-api.md) | Render's free plan for the model API, with no card |
 | [022](0022-one-city-in-depth.md) | One city in depth (Mumbai), not nine cities thinly |
+| [023](0023-self-labelling-loop.md) | Visitor photos grow the search, once keypoints confirm the spot |

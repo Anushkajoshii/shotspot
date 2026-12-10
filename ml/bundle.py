@@ -30,6 +30,7 @@ BUNDLES_DIR = ROOT / "bundles"
 ARTICLE_DIRS = ("extract", "place_films")  # as in data_pipeline/load.py
 MAX_PRODUCTIONS_PER_PLACE = 25
 BUNDLE_FILES = ("model.onnx", "index.faiss", "index_ids.json")
+KEPT_EXTRA = ROOT / "data" / "kept" / "index_extra.npz"  # ml/self_label.py
 
 
 def sha256(path: Path) -> str:
@@ -127,17 +128,20 @@ def build(model_name: str, version: str | None = None, all_photos: bool = False)
     if all_photos:
         from ml.index import build_from_embeddings
 
-        # The verified Mumbai collection (ADR-022), when it has been exported.
-        extra = PROCESSED_DIR / "mumbai" / "index_extra.npz"
+        # The verified Mumbai collection (ADR-022) and self-labelled visitor
+        # photos (ADR-023, ml/self_label.py), when they have been exported.
+        extras = [
+            p for p in (PROCESSED_DIR / "mumbai" / "index_extra.npz", KEPT_EXTRA) if p.exists()
+        ]
         index = build_from_embeddings(
             model_dir,
             version=version,
             all_photos=True,
-            extra=extra if extra.exists() else None,
+            extra=extras or None,
             allowed_places=set(catalog),
         )
         index.save(out)
-        keys = ("photos_indexed", "places_indexed", "extra_photos")
+        keys = ("photos_indexed", "places_indexed", "extra_photos", "self_labelled_photos")
         manifest.update({k: index.manifest[k] for k in keys if k in index.manifest})
         manifest["index"] = "all photos (production)"
     else:
