@@ -124,3 +124,12 @@ reference photos first (`make photos`), then the next model goes through the
 normal gated release (full eval, smoke gate, `make promote`). Because photos
 are never kept, the export can't contain them; it points at *places*, not
 pictures.
+
+**Drift report** (`make drift`, and the weekly job's last step,
+`evals/drift.py`): compares the last 7 days of real searches with the 4 weeks
+before, for the model that answered this week. It flags a drop of 10 points
+in the share answered, of 0.10 in the median confidence of answers, or a rise
+of 15 points in thumbs down (with 10 or more ratings each week). It needs 20
+searches in each window, so a new model or a quiet month says "too few"
+rather than guessing. It reports and never fails the job: a flag means look
+at `failed_queries.csv`.

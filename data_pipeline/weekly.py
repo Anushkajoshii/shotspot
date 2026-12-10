@@ -19,6 +19,9 @@ data from the last good run, except the final load, which fails the job:
 9. index     how many places the live search index doesn't know yet. The
              index ships with the model and only changes through the gated
              model release (ADR-014), so this step reports, it never deploys.
+10. drift    is the live model getting worse on this week's real searches?
+             (evals/drift.py: answered share, confidence and thumbs, this week
+             against the 4 weeks before). It reports, it never fails the job.
 
 Writes data/processed/weekly/report.json and a Markdown summary (to the
 GitHub job summary when run in Actions).
@@ -56,6 +59,7 @@ STEPS = (
     "credits",
     "load",
     "index",
+    "drift",
 )
 
 
@@ -100,6 +104,7 @@ def new_places(catalog_path: Path | None) -> tuple[int, list[str]]:
 
 def run(skip: set[str], extract_limit: int, catalog: Path | None) -> list[StepResult]:
     from data_pipeline import credits, extract, load, merge, place_films, tmdb, wikidata
+    from evals import drift
 
     steps: dict[str, Callable[[], int | None]] = {
         "wikidata": lambda: wikidata.main(["--fresh"]),
@@ -110,6 +115,7 @@ def run(skip: set[str], extract_limit: int, catalog: Path | None) -> list[StepRe
         "posters": lambda: tmdb.main(["--no-releases"]),
         "credits": lambda: credits.main([]),
         "load": lambda: load.main([]),
+        "drift": lambda: drift.main([]),
     }
     results = []
     for name in STEPS:
