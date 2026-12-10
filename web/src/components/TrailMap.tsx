@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import "maplibre-gl/dist/maplibre-gl.css";
+import { PIN, type Coverage } from "@/lib/explore";
 
 const STYLE = "https://tiles.openfreemap.org/styles/liberty";
 const WORKER_URL = "/vendor/maplibre-gl-worker.mjs";
@@ -13,7 +14,12 @@ export interface MapPoint {
   lon: number;
   href?: string;
   label?: string; // e.g. "3 scenes"
+  /** How well photo search knows it; changes the pin. Missing: the plain pin. */
+  tone?: Coverage;
 }
+
+// Known spots are drawn last, so they sit on top where pins overlap.
+const DRAW_ORDER: Record<Coverage, number> = { few: 0, some: 1, known: 2 };
 
 /**
  * A map with many pins (a city, a film's trail, a star's trail), zoomed to fit
@@ -42,7 +48,8 @@ export function TrailMap({ points, label }: { points: MapPoint[]; label: string 
       m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
 
       const bounds = new maplibregl.LngLatBounds();
-      for (const p of points) {
+      const ordered = [...points].sort((a, b) => DRAW_ORDER[a.tone ?? "known"] - DRAW_ORDER[b.tone ?? "known"]);
+      for (const p of ordered) {
         bounds.extend([p.lon, p.lat]);
         const pin = document.createElement("button");
         pin.type = "button";
@@ -50,7 +57,7 @@ export function TrailMap({ points, label }: { points: MapPoint[]; label: string 
         // 24 px to tap (accessibility guideline), with the usual 16 px dot inside.
         pin.className = "flex h-6 w-6 items-center justify-center rounded-full";
         const dot = document.createElement("span");
-        dot.className = "h-4 w-4 rounded-full border-2 border-white bg-[var(--accent)] shadow-md";
+        dot.className = `h-4 w-4 rounded-full shadow-md ${PIN[p.tone ?? "known"]}`;
         pin.append(dot);
         // Built from text nodes, never HTML strings, so a name can't inject markup.
         const box = document.createElement("div");

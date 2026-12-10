@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   cityPath,
+  coverage,
   formatDistance,
   idFromSlug,
   placePath,
@@ -93,5 +94,16 @@ describe("posters", () => {
     expect(posterUrl("https://evil.example/t/p/w342/a.jpg")).toBeNull();
     expect(posterUrl("https://image.tmdb.org/t/p/w342/../a.jpg")).toBeNull();
     expect(posterUrl(null)).toBeNull();
+  });
+});
+
+describe("coverage", () => {
+  it("uses the bands the Mumbai eval measured", () => {
+    expect([12, 10, 9, 5, 4, 0].map(coverage)).toEqual(["known", "known", "some", "some", "few", "few"]);
+  });
+  it("says nothing for a place that hasn't been counted", () => {
+    expect(coverage(null)).toBeNull();
+    expect(coverage(undefined)).toBeNull();
+    expect(coverage(Number.NaN)).toBeNull();
   });
 });

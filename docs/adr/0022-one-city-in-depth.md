@@ -213,3 +213,26 @@ What this points to:
 3. **Report the production-like number.** Leave-one-photographer-out becomes
    the headline from now on. The split protocol stays for training, where val
    and test must not leak into the gallery.
+
+## The coverage map (10 December)
+
+The Mumbai city page now says how well photo search knows each spot, using
+the bands the eval measured. The number is the spot's photos in the **live**
+index:
+
+| Pin | Meaning |
+|---|---|
+| Solid | 10 or more photos: "Recognised from photos" |
+| Ringed | 5–9 photos: "Some photos" |
+| Grey | Under 5 photos: "Few photos yet. Browse or ask instead." |
+
+City- and area-level places get no verdict. `make coverage` writes
+`places.index_photos` from the released bundle, separately from the
+catalogue load, so a weekly load never resets it. A place not counted yet
+shows no badge.
+
+Against the live bundle (`dinov2-small-ft-people-20261209-all`, built
+before the Mumbai collection), 67 of 200 Mumbai spots are known, 63 have
+some photos and 70 have few. The Mumbai collection's 100 spots with 10+
+photos are not live yet. A bundle that indexes them is the quickest way to
+turn grey pins solid.
