@@ -122,6 +122,19 @@ def test_explore_city_ignores_letter_case(db):
     assert {r["name"] for r in rows} == {"Gateway of India", "Marine Drive"}
 
 
+def test_coverage_counts_reach_the_city_map(db):
+    from collections import Counter
+
+    from data_pipeline.coverage import write
+
+    db.execute("reset role")  # the coverage job writes as the server
+    db.execute("update places set wikidata_qid = 'Q864862' where name = 'Gateway of India'")
+    assert write(db, Counter({"Q864862": 12, "Q0": 3})) == 1  # Q0: not a place here
+    db.execute("set local role anon")
+    rows = {r["name"]: r["index_photos"] for r in call(db, "select * from explore_city('Mumbai')")}
+    assert rows == {"Gateway of India": 12, "Marine Drive": 0}
+
+
 def test_production_trail_lists_only_live_spots(db):
     film_a = ids_of(db, "productions", "title", "Film A")
     secret = ids_of(db, "productions", "title", "Secret C")

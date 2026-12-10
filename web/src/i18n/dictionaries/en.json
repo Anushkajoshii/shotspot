@@ -171,7 +171,17 @@
     "titleMeta": "Every filming location of {title}.",
     "starMeta": "Filming locations from {name}'s films and series.",
     "watchOn": "IMDb",
-    "showMap": "Show map"
+    "showMap": "Show map",
+    "coverage": {
+      "title": "How well photo search knows each spot",
+      "known": "Recognised from photos",
+      "some": "Some photos",
+      "few": "Few photos yet",
+      "knownHelp": "10 or more reference photos: usually found first time.",
+      "someHelp": "5 to 9 reference photos: often found, sometimes confused with a neighbour.",
+      "fewHelp": "Under 5 reference photos: photo search may miss it. Browse or ask instead.",
+      "count": "{n} known spots of {total}"
+    }
   },
   "ask": {
     "title": "Ask ShotSpot",
