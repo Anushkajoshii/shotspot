@@ -551,3 +551,24 @@ def test_feed_says_when_a_place_is_a_whole_city(db):
     rows = {r["title"]: r for r in call(db, "select * from feed(14, 'shot')")}
     assert rows["Nayak"]["place_precision"] == "city"
     assert rows["Film A"]["place_precision"] == "spot"
+
+
+def test_model_stats_shows_visitors_totals_only(db):
+    import psycopg
+
+    db.execute("reset role")  # only the server writes the upload log
+    rows = [("v2", False, 900, True)] * 4 + [("v2", True, 1100, None), ("v2", False, 1000, False)]
+    rows += [("v1", False, 800, None)] * 4  # under 5 searches: left out
+    db.executemany(
+        "insert into upload_log (model_version, abstained, latency_ms, feedback)"
+        " values (%s, %s, %s, %s)",
+        rows,
+    )
+    db.execute("set local role anon")
+    stats = call(db, "select * from model_stats(30)")
+    assert [s["model_version"] for s in stats] == ["v2"]
+    s = stats[0]
+    assert (s["searches"], s["answered"], s["rated"], s["thumbs_up"]) == (6, 5, 5, 4)
+    assert s["p50_latency_ms"] == 900
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        db.execute("select * from upload_log")

@@ -94,6 +94,18 @@ export const getProductionTrail = (id: number) =>
 export const getPerson = (id: number) => forPage<PersonDetail>("person_detail", { p_person_id: id }, isObject);
 export const getPersonTrail = (id: number) => forPage<TrailStop[]>("person_trail", { p_person_id: id }, isList);
 
+/** Totals of real searches per model version (migration 0022): never single searches. */
+export interface ModelStats {
+  model_version: string;
+  searches: number;
+  answered: number;
+  rated: number;
+  thumbs_up: number;
+  p50_latency_ms: number | null;
+  p95_latency_ms: number | null;
+}
+export const getModelStats = (days = 30) => forPage<ModelStats[]>("model_stats", { p_days: days }, isList, 600);
+
 /**
  * Every row of a public table, for the sitemap. Supabase returns at most
  * 1000 rows per request, so this reads page by page (capped at 20 pages).

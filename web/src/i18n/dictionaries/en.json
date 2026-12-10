@@ -9,7 +9,8 @@
     "explore": "Explore",
     "add": "Add a spot",
     "near": "Near me",
-    "ask": "Ask"
+    "ask": "Ask",
+    "model": "How well it works"
   },
   "hero": {
     "eyebrow": "Mumbai, spot by spot",
@@ -336,5 +337,35 @@
     "note": "Four Mumbai spots. The model has never seen these photos: they aren't among its reference photos.",
     "credit": "Photos from Wikimedia Commons:",
     "failed": "That sample didn't load. Please try another."
+  },
+  "model": {
+    "title": "How well ShotSpot works",
+    "subtitle": "The model answering your searches right now, how it scored on photos it had never seen, and how it does on real searches.",
+    "version": "Live model",
+    "index": "{photos} reference photos of {places} Mumbai places",
+    "testTitle": "On the Mumbai test set",
+    "testNote": "{n} photos of Mumbai spots, each searched with its photographer's other photos left out, as a stranger's photo would be. Plus photos of other cities, which should get \"not a known spot\".",
+    "top1": "Right spot first time",
+    "top5": "Right spot in the top 5",
+    "rightAnswers": "Answers that are right",
+    "rightNote": "calibrated for {target}",
+    "answered": "Mumbai photos answered",
+    "unknown": "Other cities' photos that get \"not a known spot\"",
+    "liveTitle": "On real searches, last 30 days",
+    "searches": "Searches",
+    "liveAnswered": "Answered",
+    "thumbs": "Thumbs up, of those rated",
+    "latency": "Typical answer time",
+    "liveNone": "Not enough searches yet with this model to show live numbers (at least 5).",
+    "limitsTitle": "Where it struggles",
+    "limits": [
+      "Mumbai only: a photo from anywhere else gets \"not a known spot\", by design.",
+      "Spots with few reference photos are often held back; the Mumbai map shows which.",
+      "Neighbouring spots that share a view can be mixed up, like CSMT and the Municipal Corporation Building across the road.",
+      "Film frames are harder than photos: colour grading, black bars and close-ups hide the place."
+    ],
+    "more": "Every number, how it was measured and the mistakes it makes are in the project's documentation.",
+    "docs": "Results and failure gallery on GitHub",
+    "unavailable": "The model server is waking up. Try again in a minute."
   }
 }
