@@ -62,7 +62,7 @@ export default async function ModelCardPage({ params }: PageProps<"/[lang]/model
                   <Stat
                     label={m.rightAnswers}
                     value={pct(ev.right_answers)}
-                    note={ev.target_precision ? fill(m.rightNote, { target: pct(ev.target_precision) }) : undefined}
+                    note={ev.target_precision ? fill(m.rightNote, { target: `${Math.round(ev.target_precision * 100)}%` }) : undefined}
                   />
                   <Stat label={m.answered} value={pct(ev.known_answered)} />
                   <Stat label={m.unknown} value={pct(ev.unknown_caught)} />
