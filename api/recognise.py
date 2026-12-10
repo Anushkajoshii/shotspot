@@ -37,6 +37,12 @@ N_ALTERNATIVES = 3
 ALT_MAX_GAP = 0.12  # similarity below the top match
 ALT_FAR_GAP = 0.03  # the same, for places in another country
 MAX_CONFIDENCE = 0.99
+# "Also in this view": a spot next to the answer that scored nearly as high.
+# A photo across Oval Maidan or down D N Road shows several spots and its label
+# names one. On the Mumbai test, this names the right spot for 6 of the 10
+# wrong answers, and adds a spot to 9 of 226 answers (docs/failures.md).
+IN_VIEW_KM = 0.3
+IN_VIEW_GAP = 0.05
 
 
 class BundleError(RuntimeError):
@@ -51,6 +57,7 @@ class Recognition:
     alternatives: list[PlaceHit]
     used_gps: bool
     timings_ms: dict[str, float] = field(default_factory=dict)
+    in_view: set[str] = field(default_factory=set)  # alternatives likely in the photo too
 
 
 def onnx_embedder(model_path: Path, threads: int | None = None) -> Embedder:
@@ -171,8 +178,20 @@ class Recogniser:
             for h in hits[1:]
             if top.score - h.score <= (ALT_FAR_GAP if nearness(h) == 2 else ALT_MAX_GAP)
         ]
-        kept.sort(key=lambda h: (nearness(h), -h.score))
+        kept.sort(key=lambda h: (not self.in_view(top, h), nearness(h), -h.score))
         return kept[:N_ALTERNATIVES]
+
+    def in_view(self, top: PlaceHit, other: PlaceHit) -> bool:
+        """Next to the answer and nearly as similar: likely in the same photo."""
+        a, b = self._coords.get(top.place_key), self._coords.get(other.place_key)
+        if not a or not b or top.score - other.score > IN_VIEW_GAP:
+            return False
+        la1, lo1, la2, lo2 = map(math.radians, (*a, *b))
+        h = (
+            math.sin((la2 - la1) / 2) ** 2
+            + math.cos(la1) * math.cos(la2) * math.sin((lo2 - lo1) / 2) ** 2
+        )
+        return 2 * 6371 * math.asin(math.sqrt(h)) <= IN_VIEW_KM
 
     def places_near(self, lat: float, lon: float) -> set[str]:
         """Indexed places within the GPS radius (haversine, vectorised)."""
@@ -216,11 +235,13 @@ class Recogniser:
         top = hits[0] if hits else None
         conf = self.confidence(hits)
         matched = top is not None and conf >= self.threshold
+        alts = self.alternatives(hits) if matched else []
         return Recognition(
             status="match" if matched else "not_known",
             place_key=top.place_key if matched else None,
             score=conf,
-            alternatives=self.alternatives(hits) if matched else [],
+            alternatives=alts,
             used_gps=used_gps,
             timings_ms={"embed": 1000 * (t1 - t0), "search": 1000 * (t2 - t1)},
+            in_view={h.place_key for h in alts if top and self.in_view(top, h)},
         )

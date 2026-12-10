@@ -90,6 +90,10 @@ class PlaceOut(BaseModel):
 class Alternative(BaseModel):
     place: PlaceOut
     similarity: float = Field(description="Cosine similarity of this place's best photo")
+    in_view: bool = Field(
+        default=False,
+        description="Next to the answer and nearly as similar: likely in the photo too",
+    )
 
 
 class RecogniseOut(BaseModel):
@@ -385,7 +389,11 @@ def create_app(
             out.productions = [ProductionOut(**p) for p in entry.get("productions", [])]
             out.productions_total = entry.get("productions_total", 0)
             out.alternatives = [
-                Alternative(place=place_out(r, h.place_key), similarity=round(h.score, 4))
+                Alternative(
+                    place=place_out(r, h.place_key),
+                    similarity=round(h.score, 4),
+                    in_view=h.place_key in result.in_view,
+                )
                 for h in result.alternatives
                 if h.place_key in r.catalog
             ]

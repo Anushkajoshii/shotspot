@@ -41,7 +41,8 @@ export interface RecogniseResult {
   model_version: string;
   place: Place | null;
   confidence: number;
-  alternatives: { place: Place; similarity: number }[];
+  /** in_view: next to the answer and nearly as similar, so likely in the photo too. */
+  alternatives: { place: Place; similarity: number; in_view?: boolean }[];
   productions: Production[];
   productions_total: number;
   used_gps: boolean;
