@@ -64,7 +64,7 @@ flowchart LR
 2. **Decide.** How similar the best photo is, how far ahead the best place is, and how many photos agree become a calibrated probability. Below the threshold the answer is "not a known spot".
 3. **Measured, not shipped.** Keypoint re-ranking and an int8 model were built and tested; neither earned its place yet ([ADR-017](docs/adr/0017-keypoint-reranking-not-shipped-yet.md), [ADR-007](docs/adr/0007-onnx-int8-on-free-cpu.md)).
 
-Every major choice has an [Architecture Decision Record](docs/adr/) (20 of them).
+Every major choice has an [Architecture Decision Record](docs/adr/) (23 of them).
 
 ## Features
 
@@ -98,6 +98,7 @@ The test set (695 images: 439 photos of 133 held-out places, 256 of places not i
 
 - Uploaded photos are **deleted right after the search**. No GPS or IP is ever logged.
 - A photo is kept for training **only if you tick the box** for it: a small copy without EXIF or GPS, in private storage, deletable from the result and gone after 6 months anyway ([ADR-020](docs/adr/0020-opt-in-photos-for-training.md)).
+- A kept photo joins the photo search **only if keypoints confirm the spot** it shows, never on the model's word alone. In a simulation on held-out test photos, this cut wrong labels from 1 in 3 to 0 when visitors gave a thumbs up ([ADR-023](docs/adr/0023-self-labelling-loop.md)).
 - ShotSpot only recognises **known public filming locations**. It will not locate homes, cafés or people.
 - Star trails show only filming locations and public events **at least 30 days old**, enforced in the database.
 - No film stills or downloaded videos: clips play through the official YouTube embed, photos come from Wikimedia Commons with credit.

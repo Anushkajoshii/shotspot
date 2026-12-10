@@ -148,7 +148,7 @@ def build_from_embeddings(
     splits_csv: Path = SPLITS_CSV,
     version: str | None = None,
     all_photos: bool = False,
-    extra: Path | None = None,
+    extra: Path | Sequence[Path] | None = None,
     allowed_places: set[str] | None = None,
 ) -> Index:
     """The search index.
@@ -160,7 +160,9 @@ def build_from_embeddings(
     extra: more photos with their vectors (an .npz of photo_ids, place_keys,
     vectors from the same model), such as the verified Mumbai collection;
     only places in allowed_places (the catalogue) are added, and a Commons
-    photo already indexed ("c123" for 123) is not added twice.
+    photo already indexed ("c123" for 123) is not added twice. Several
+    files may be given: the Mumbai collection, then self-labelled visitor
+    photos (ml/self_label.py, ids "k...").
     """
     rows = read_splits(splits_csv)
     vectors = np.load(model_dir / "embeddings.npy")
@@ -171,8 +173,9 @@ def build_from_embeddings(
     matrix = vectors[[row_of[r.photo_id] for r in indexed]]
     ids: list[int | str] = [r.photo_id for r in indexed]
     keys = [r.place_key for r in indexed]
-    if extra is not None:
-        matrix, ids, keys = _add_extra(matrix, ids, keys, extra, allowed_places)
+    extras = [] if extra is None else [extra] if isinstance(extra, Path) else list(extra)
+    for path in extras:
+        matrix, ids, keys = _add_extra(matrix, ids, keys, path, allowed_places)
     info = json.loads((model_dir / "embed_info.json").read_text())
     manifest = {
         "version": version or f"{info['model']}-{datetime.now(UTC):%Y%m%d}",
@@ -185,14 +188,17 @@ def build_from_embeddings(
         "git_sha": _git_sha(),
         "hnsw": {"M": HNSW_M, "efConstruction": HNSW_EF_CONSTRUCTION, "efSearch": HNSW_EF_SEARCH},
     }
-    if extra is not None:
+    if extras:
         manifest["extra_photos"] = len(ids) - len(indexed)
+        manifest["self_labelled_photos"] = sum(str(i).startswith("k") for i in ids)
     return Index(build_hnsw(matrix), ids, keys, manifest)
 
 
 def _add_extra(matrix, ids, keys, extra: Path, allowed_places: set[str] | None):
     data = np.load(extra)
     have = {str(i) for i in ids}
+    if not len(data["photo_ids"]):
+        return matrix, ids, keys
     add = [
         j
         for j, (pid, key) in enumerate(zip(data["photo_ids"], data["place_keys"], strict=True))

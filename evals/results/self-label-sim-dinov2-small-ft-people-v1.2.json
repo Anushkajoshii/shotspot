@@ -1,0 +1,146 @@
+{
+  "model": "dinov2-small-ft-people",
+  "test_set": "v1.2",
+  "gallery_photos": 1234,
+  "thin": null,
+  "visitor_photos": 189,
+  "visitor_answers_right": 158,
+  "held_out_photos": 87,
+  "held_out_spots": 34,
+  "before": {
+    "recall@1": 0.9080459770114943,
+    "by_gallery_size": {
+      "<5": "1/1",
+      "5-9": "7/8",
+      "10+": "71/78"
+    }
+  },
+  "scenarios": {
+    "naive": {
+      "accepted": 189,
+      "added": 189,
+      "wrong_labels_added": 31,
+      "label_precision": 0.8359788359788359,
+      "spots_grown": 46,
+      "held_out_recall@1": 0.896551724137931,
+      "held_out_recall@1_ci95": [
+        0.8275862068965517,
+        0.9540229885057471
+      ],
+      "by_gallery_size": {
+        "<5": "1/1",
+        "5-9": "7/8",
+        "10+": "70/78"
+      },
+      "held_out_fixed": 1,
+      "held_out_broken": 2
+    },
+    "model": {
+      "photos": 189,
+      "accepted": 112,
+      "spots": 35,
+      "decisions": {
+        "accepted": 112,
+        "unverified": 37,
+        "spot_cap": 29,
+        "look_alike": 5,
+        "disagrees": 5,
+        "repeat": 1
+      },
+      "sources": {
+        "model": 189
+      },
+      "accepted_by_source": {
+        "model": 112
+      },
+      "added": 112,
+      "wrong_labels_added": 0,
+      "label_precision": 1.0,
+      "spots_grown": 35,
+      "held_out_recall@1": 0.9195402298850575,
+      "held_out_recall@1_ci95": [
+        0.8620689655172413,
+        0.9655172413793104
+      ],
+      "by_gallery_size": {
+        "<5": "1/1",
+        "5-9": "6/8",
+        "10+": "73/78"
+      },
+      "held_out_fixed": 2,
+      "held_out_broken": 1
+    },
+    "thumbs": {
+      "photos": 189,
+      "accepted": 112,
+      "spots": 35,
+      "decisions": {
+        "accepted": 112,
+        "unverified": 15,
+        "no_label": 31,
+        "spot_cap": 27,
+        "look_alike": 4
+      },
+      "sources": {
+        "confirmed": 158,
+        "rejected": 31
+      },
+      "accepted_by_source": {
+        "confirmed": 112
+      },
+      "added": 112,
+      "wrong_labels_added": 0,
+      "label_precision": 1.0,
+      "spots_grown": 35,
+      "held_out_recall@1": 0.9195402298850575,
+      "held_out_recall@1_ci95": [
+        0.8620689655172413,
+        0.9655172413793104
+      ],
+      "by_gallery_size": {
+        "<5": "1/1",
+        "5-9": "6/8",
+        "10+": "73/78"
+      },
+      "held_out_fixed": 2,
+      "held_out_broken": 1
+    },
+    "hints": {
+      "photos": 189,
+      "accepted": 116,
+      "spots": 36,
+      "decisions": {
+        "accepted": 116,
+        "unverified": 36,
+        "spot_cap": 29,
+        "look_alike": 5,
+        "disagrees": 3
+      },
+      "sources": {
+        "confirmed": 158,
+        "hint": 31
+      },
+      "accepted_by_source": {
+        "confirmed": 112,
+        "hint": 4
+      },
+      "added": 116,
+      "wrong_labels_added": 0,
+      "label_precision": 1.0,
+      "spots_grown": 36,
+      "held_out_recall@1": 0.9195402298850575,
+      "held_out_recall@1_ci95": [
+        0.8620689655172413,
+        0.9655172413793104
+      ],
+      "by_gallery_size": {
+        "<5": "1/1",
+        "5-9": "6/8",
+        "10+": "73/78"
+      },
+      "held_out_fixed": 2,
+      "held_out_broken": 1
+    }
+  },
+  "keypoint_pairs_checked": 1725
+}

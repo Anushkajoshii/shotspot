@@ -56,6 +56,7 @@ class UploadLog:
         abstained: bool,
         latency_ms: int,
         kept: bool = False,
+        keep_terms: int | None = None,
     ) -> None:
         if not self._client:
             return
@@ -68,6 +69,8 @@ class UploadLog:
             "latency_ms": latency_ms,
             "kept": kept,
         }
+        if kept and keep_terms:
+            row["keep_terms"] = keep_terms
         try:
             r = await self._client.post("/upload_log", json=row)
             r.raise_for_status()

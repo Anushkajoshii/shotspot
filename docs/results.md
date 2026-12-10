@@ -46,6 +46,22 @@ made by `evals/run_eval.py`. The earlier step-by-step ablation on test set v2
 (off-the-shelf → fine-tuned → film look) is in
 [evals/results/ablation.md](../evals/results/ablation.md).
 
+## Self-labelling loop (simulated, Mumbai test set v1.2)
+
+Visitor photos join the search only when keypoints confirm the spot (ADR-023). Simulated on the frozen test set, split by photographer: 189 "visitor" photos go through the loop, and 87 held-out photos score it. Sources: `evals/results/self-label-sim-dinov2-small-ft-people-v1.2*.json` (`make self-label-sim`, `ARGS=--thin 3`).
+
+| Gallery | Labels | Added | Wrong | Held-out R@1 |
+|---|---|---|---|---|
+| split (1,234) | before | - | - | 90.8% |
+| split | model, no checks | 189 | 31 | 89.7% |
+| split | model + gates | 112 | 0 | 92.0% |
+| 3 per spot (342) | before | - | - | 67.8% |
+| 3 per spot | model, no checks | 189 | 60 | 71.3% |
+| 3 per spot | model + gates | 64 | 2 | 71.3% |
+| 3 per spot | thumbs + gates | 62 | 0 | 71.3% |
+
+The gates remove nearly every wrong label. The recall gain (+1 to +3.5 points) is within the confidence interval for now.
+
 ## Speed and size
 
 Production Docker image, limited to 2 CPUs and 2 GB like the free server,
