@@ -207,3 +207,23 @@ def test_openverse_keeps_free_licences_and_skips_commons_copies():
     found = parse_openverse(results, "Q1", "Gateway of India Mumbai")
     assert [f.ref_id for f in found] == ["oa"]
     assert found[0].source == "openverse:flickr" and found[0].author == "Asha"
+
+
+def test_extra_photos_join_the_index_once_and_only_for_known_places(tmp_path):
+    import numpy as np
+
+    from ml.index import _add_extra
+
+    extra = tmp_path / "extra.npz"
+    np.savez(
+        extra,
+        photo_ids=np.array(["c11", "c12", "m5", "o9"]),
+        place_keys=np.array(["Q1", "Q1", "Q2", "Q404"]),
+        vectors=np.eye(4, 3, dtype=np.float32),
+    )
+    matrix = np.zeros((2, 3), dtype=np.float32)
+    m, ids, keys = _add_extra(matrix, [11, 20], ["Q1", "Q3"], extra, {"Q1", "Q2", "Q3"})
+    # c11 is already indexed as 11; o9's place isn't in the catalogue.
+    assert ids == [11, 20, 12, "m5"]
+    assert keys == ["Q1", "Q3", "Q1", "Q2"]
+    assert m.shape == (4, 3)
