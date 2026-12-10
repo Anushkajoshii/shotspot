@@ -15,9 +15,9 @@
 
 [How it works](#how-it-works) · [Features](#features) · [Results](#evaluation) · [Failure gallery](docs/failures.md) · [Architecture](docs/architecture.md)
 
-<img src="docs/images/demo.gif" width="320" alt="ShotSpot on a phone: a selfie in front of the Gateway of India is recognised, with the films shot there, then Ask answers what was filmed in Hyderabad">
+<img src="docs/images/demo.gif" width="320" alt="ShotSpot on a phone: a photo of Chhatrapati Shivaji Maharaj Terminus is recognised at 99% confidence, with the films shot there, then Ask answers what was filmed at Marine Drive">
 
-<sub>The live site on a phone. Photos: Antoine Taveneaux (uploaded, CC BY-SA 3.0) and Rakesh Krishna Kumar (reference, CC BY-SA 2.0), via Wikimedia Commons; poster from TMDB.</sub>
+<sub>The live site on a phone. Photos: Samratvikas (uploaded, CC BY-SA 4.0) and Rangan Datta Wiki (reference, CC BY-SA 4.0), via Wikimedia Commons.</sub>
 
 </div>
 
