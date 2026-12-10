@@ -179,17 +179,22 @@ export function ResultView({ dict, result, preview, onReset }: {
             </div>
           )}
 
-          {result.alternatives.length > 0 && (
-            <div className="mt-6">
-              <h4 className="text-sm font-medium text-muted">{dict.result.alternatives}</h4>
-              <ul className="mt-2 flex flex-wrap gap-2">
-                {result.alternatives.map((a) => (
-                  <li key={a.place.key} className="rounded-full border border-line px-3 py-1 text-sm">
-                    {a.place.name}
-                  </li>
-                ))}
-              </ul>
-            </div>
+          {[
+            { title: dict.result.inView, list: result.alternatives.filter((a) => a.in_view) },
+            { title: dict.result.alternatives, list: result.alternatives.filter((a) => !a.in_view) },
+          ].map(({ title, list }) =>
+            list.length > 0 ? (
+              <div key={title} className="mt-6">
+                <h4 className="text-sm font-medium text-muted">{title}</h4>
+                <ul className="mt-2 flex flex-wrap gap-2">
+                  {list.map((a) => (
+                    <li key={a.place.key} className="rounded-full border border-line px-3 py-1 text-sm">
+                      {a.place.name}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null,
           )}
         </section>
 

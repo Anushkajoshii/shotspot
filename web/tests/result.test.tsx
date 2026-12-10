@@ -29,6 +29,23 @@ afterEach(() => {
 });
 
 describe("a recognised place", () => {
+  it("names a spot next door as also in view, apart from other guesses", () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({ place_id: 1, productions: [] }) }));
+    const place = (key: string, name: string) => ({ ...result.place!, key, name });
+    const withAlts = {
+      ...result,
+      alternatives: [
+        { place: place("Q1", "Taj Mahal Palace"), similarity: 0.8, in_view: true },
+        { place: place("Q2", "Marine Drive"), similarity: 0.7, in_view: false },
+      ],
+    };
+    render(<ResultView dict={en} result={withAlts} preview="blob:x" onReset={() => {}} />);
+    const inView = screen.getByText(en.result.inView).parentElement!;
+    expect(inView.textContent).toContain("Taj Mahal Palace");
+    expect(inView.textContent).not.toContain("Marine Drive");
+    expect(screen.getByText(en.result.alternatives).parentElement!.textContent).toContain("Marine Drive");
+  });
+
   it("lists films from the live database, linked to their pages", async () => {
     const films = Array.from({ length: 10 }, (_, i) => ({ id: i + 1, title: `Film ${i + 1}`, type: "film", year: 1978 }));
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ place_id: 360, productions: films }) });

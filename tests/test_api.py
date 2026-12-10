@@ -437,6 +437,22 @@ def test_alternatives_stay_close_and_prefer_the_same_country():
     assert [h.place_key for h in r.alternatives(hits)] == ["Q1", "Q2", "Q9"]
 
 
+def test_a_spot_next_door_that_scored_nearly_as_high_is_in_view():
+    from api.recognise import IN_VIEW_GAP
+    from ml.index import PlaceHit
+
+    r = make_recogniser(lambda: CENTRES[[0]])
+    top = PlaceHit(place_key="Q0", score=0.80, photo_id=0)  # Gateway of India
+    near = PlaceHit(place_key="Q1", score=0.80 - IN_VIEW_GAP + 0.01, photo_id=0)  # 200 m away
+    assert r.in_view(top, near)
+    assert not r.in_view(top, PlaceHit("Q1", 0.80 - IN_VIEW_GAP - 0.01, 0))  # not close in score
+    assert not r.in_view(top, PlaceHit("Q2", 0.79, 0))  # Jaipur: not next door
+    # In view comes first, before a higher-scoring second guess.
+    far = PlaceHit(place_key="Q2", score=0.79, photo_id=0)
+    r.catalog = {**r.catalog, "Q2": {**r.catalog["Q2"], "country": "India"}}
+    assert [h.place_key for h in r.alternatives([top, far, near])] == ["Q1", "Q2"]
+
+
 def test_warm_up_runs_one_search_without_logging_anything():
     calls = []
 

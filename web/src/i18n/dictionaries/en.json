@@ -45,6 +45,7 @@
     "noProductions": "No productions linked to this spot yet.",
     "addHint": "Know one?",
     "alternatives": "Could also be",
+    "inView": "Also in this view",
     "yourPhoto": "Your photo",
     "reference": "Reference photo",
     "photoBy": "Photo: {author}",
