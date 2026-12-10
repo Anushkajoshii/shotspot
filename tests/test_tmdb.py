@@ -200,3 +200,18 @@ def test_the_second_pass_keeps_last_weeks_new_releases(tmp_path, monkeypatch):
     counts = tmdb.run(make_client({}, seen), [], releases=False)
     assert counts["releases"] == 1 and "X" in (tmp_path / "releases.jsonl").read_text()
     assert not any("now_playing" in r.url.path or "discover" in r.url.path for r in seen)
+
+
+def test_title_search_only_takes_one_exact_title_and_year():
+    def client_with(results):
+        return make_client({"/search/movie": {"results": results}})
+
+    p = prod(title="Dharavi (2018 film)", imdb_id=None, wikidata_qid="Q9")
+    exact = {"id": 7, "title": "Dharavi", "release_date": "2018-03-01", "poster_path": "/d.jpg"}
+    m = tmdb.find(client_with([exact, {"id": 8, "title": "Dharavi Bank"}]), p)
+    assert m and (m.tmdb_id, m.poster_url) == (7, "https://image.tmdb.org/t/p/w342/d.jpg")
+    # Another year's Dharavi, or two exact matches, lend no poster.
+    other_year = {**exact, "id": 9, "release_date": "1993-01-01"}
+    assert tmdb.find(client_with([other_year]), p) is None
+    assert tmdb.find(client_with([exact, {**exact, "id": 10}]), p) is None
+    assert tmdb.plain_title("Kalawati") == "kalawati"
