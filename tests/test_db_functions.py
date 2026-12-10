@@ -559,7 +559,7 @@ def test_model_stats_shows_visitors_totals_only(db):
     db.execute("reset role")  # only the server writes the upload log
     rows = [("v2", False, 900, True)] * 4 + [("v2", True, 1100, None), ("v2", False, 1000, False)]
     rows += [("v1", False, 800, None)] * 4  # under 5 searches: left out
-    db.executemany(
+    db.cursor().executemany(
         "insert into upload_log (model_version, abstained, latency_ms, feedback)"
         " values (%s, %s, %s, %s)",
         rows,
