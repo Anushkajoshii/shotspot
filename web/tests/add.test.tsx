@@ -24,13 +24,13 @@ describe("Add a spot", () => {
     const fetch = reply(201);
     vi.stubGlobal("fetch", fetch);
     render(<AddSpotForm text={en.add} />);
-    fill({ production: "Kantaar", place: "Palolem Beach", city: "Goa", link: "https://example.org/x", note: " beach song " });
+    fill({ production: "Kantaar", place: "Juhu Beach", city: "Mumbai", link: "https://example.org/x", note: " beach song " });
     fireEvent.submit(screen.getByRole("button", { name: en.add.send }));
     expect(await screen.findByText(en.add.thanks)).toBeTruthy();
     const [url, init] = fetch.mock.calls[0];
     expect(url).toMatch(/\/submit$/);
     expect(JSON.parse(init.body)).toEqual({
-      production: "Kantaar", place: "Palolem Beach", city: "Goa",
+      production: "Kantaar", place: "Juhu Beach", city: "Mumbai",
       link: "https://example.org/x", note: "beach song", website: "",
     });
   });

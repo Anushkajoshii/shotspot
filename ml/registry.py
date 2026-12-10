@@ -2,8 +2,9 @@
 
     make promote BUNDLE=bundles/<version>
 
-1. FULL EVAL GATE: the bundle's model must have test-set results
-   (evals/results/<model>.json, from run_eval.py on the 632-image test set):
+1. FULL EVAL GATE: the bundle must have test-set results: its Mumbai release
+   evaluation (evals/results/release-<version>.json, `make release-eval`), or
+   for older bundles evals/results/<model>.json from run_eval.py:
      - Recall@5 at most 3 points below the current production model's;
      - right answers at least the calibration promise minus 3 points.
 2. SMOKE GATE: the bundle itself passes the CI smoke eval.
@@ -34,6 +35,10 @@ PRECISION_SLACK = 0.03
 
 def eval_results(bundle: Path) -> tuple[dict, dict]:
     manifest = json.loads((bundle / "manifest.json").read_text())
+    # A Mumbai release is judged by its own evaluation (evals/mumbai_release.py).
+    release = RESULTS / f"release-{manifest.get('version', '')}.json"
+    if release.exists():
+        return manifest, json.loads(release.read_text())
     model = manifest.get("model", "")
     path = RESULTS / f"{model}.json"
     if not path.exists():

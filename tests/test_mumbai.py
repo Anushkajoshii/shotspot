@@ -227,3 +227,6 @@ def test_extra_photos_join_the_index_once_and_only_for_known_places(tmp_path):
     assert ids == [11, 20, 12, "m5"]
     assert keys == ["Q1", "Q3", "Q1", "Q2"]
     assert m.shape == (4, 3)
+    # A sample photo (c12) is never added.
+    _, ids, _ = _add_extra(matrix, [11, 20], ["Q1", "Q3"], extra, {"Q1", "Q2"}, frozenset({12}))
+    assert ids == [11, 20, "m5"]

@@ -1,14 +1,15 @@
 """Smoke evaluation: a quick quality gate that runs on every pull request.
 
-A fixed set of 60 photos from held-out test places (the model never trained
-on them), spread across the five cities. Labels live in git
-(evals/smoke/labels.csv); the photos live in the private bundles bucket.
+A fixed set of 60 Mumbai photos from the frozen Mumbai test set (the model
+never trained on them), one or two per spot (ADR-024). Labels live in git
+(evals/smoke/labels.csv); the photos live in the private model store.
 
 Each photo is scored with the exact code path the API uses (preprocessing,
 ONNX model, index, calibration) against the bundle named in
 api/BUNDLE_VERSION. The production index contains every photo, so each smoke
-photo is searched with ITSELF left out ("leave-one-out"): the place's other
-photos stay, so it behaves like a new photo of a known place.
+photo is searched with itself, its photographer's other photos and its
+near-duplicates left out (the `exclude` column): the spot's other photos stay,
+so it behaves like a new visitor's photo of a known spot.
 
 The gate fails if Recall@5 drops more than 3 points below the committed
 baseline (evals/smoke/baseline.json). A PR that changes the model on purpose
@@ -31,9 +32,7 @@ from pathlib import Path
 
 import numpy as np
 
-from data_pipeline.config import PROCESSED_DIR, ROOT
-from data_pipeline.io import read_jsonl
-from ml.datasets import SPLITS_CSV, read_splits, stable_fraction
+from data_pipeline.config import ROOT
 
 SMOKE_DIR = ROOT / "evals" / "smoke"
 LABELS = SMOKE_DIR / "labels.csv"
@@ -42,33 +41,70 @@ SIZE = 60
 MAX_DROP = 0.03  # Recall@5 may not fall more than 3 points below the baseline
 
 
-def make_set(out_dir: Path, size: int = SIZE) -> list[dict]:
-    """Pick `size` test-place query photos, shared out across cities, deterministically."""
-    places = {}
-    for p in read_jsonl(PROCESSED_DIR / "places_merged.jsonl"):
-        places[p["wikidata_qid"] or f"{p['name'].lower()}@{p['lat']:.4f},{p['lon']:.4f}"] = p
-    rows = [r for r in read_splits(SPLITS_CSV) if r.split == "test" and r.role == "query"]
-    by_city: dict[str, list] = {}
-    for r in sorted(rows, key=lambda r: stable_fraction(str(r.photo_id), salt="smoke")):
-        by_city.setdefault(places.get(r.place_key, {}).get("city", "Unknown"), []).append(r)
-    # Round-robin over cities so small cities (Jaipur, Goa) are represented too.
+def make_set(out_dir: Path, bundle: Path, size: int = SIZE) -> list[dict]:
+    """Pick `size` Mumbai test photos, spread over spots, deterministically."""
+    from evals.mumbai_eval import bucket
+    from evals.mumbai_labels import WORK
+    from evals.mumbai_release import FROZEN, authors, known_queries, local_paths
+    from ml.datasets import DHASH_NEAR_DUPLICATE_BITS, dhash
+    from ml.index import Index
+
+    index = Index.load(bundle)
+    who, paths = authors(), local_paths()
+    refs = json.loads((WORK / "refs.json").read_text())
+    at = {f"{r['ref_id']}@{r['place_key']}": r for r in refs}
+    cands = [q for q in known_queries(FROZEN)
+             if q["split"] == "test" and q["id"].startswith("c")]  # fmt: skip
+    cands.sort(key=lambda q: bucket(q["id"], "smoke-mumbai"))
+    # Round-robin over spots, so no one spot fills the set.
+    by_spot: dict[str, list[dict]] = {}
+    for q in cands:
+        by_spot.setdefault(q["truth"], []).append(q)
     picked, i = [], 0
-    while len(picked) < size and any(i < len(v) for v in by_city.values()):
-        for city in sorted(by_city):
-            if i < len(by_city[city]) and len(picked) < size:
-                picked.append((city, by_city[city][i]))
+    while len(picked) < size and any(i < len(v) for v in by_spot.values()):
+        for spot in sorted(by_spot):
+            if i < len(by_spot[spot]) and len(picked) < size:
+                picked.append(by_spot[spot][i])
         i += 1
     out_dir.mkdir(parents=True, exist_ok=True)
     labels = []
-    for city, r in picked:
-        shutil.copy2(ROOT / r.path, out_dir / f"{r.photo_id}.jpg")
-        labels.append({"photo_id": r.photo_id, "place_key": r.place_key, "city": city})
+    for q in picked:
+        r = at[q["id"]]
+        pid = r["ref_id"][1:]
+        h = dhash(ROOT / r["path"])
+        exclude = []
+        for p, key in zip(index.photo_ids, index.place_keys, strict=True):
+            if str(p) == pid:
+                continue
+            same_author = who.get(str(p)) is not None and who.get(str(p)) == who.get(pid)
+            near = (
+                key == q["truth"]
+                and str(p) in paths
+                and paths[str(p)].exists()
+                and ((dhash(paths[str(p)]) ^ h).bit_count() <= DHASH_NEAR_DUPLICATE_BITS)
+            )
+            if same_author or near:
+                exclude.append(str(p))
+        shutil.copy2(ROOT / r["path"], out_dir / f"{pid}.jpg")
+        labels.append({"photo_id": pid, "place_key": q["truth"], "city": "Mumbai",
+                       "exclude": " ".join(exclude)})  # fmt: skip
     return labels
+
+
+def _id(p: str) -> int | str:
+    return int(p) if p.isdigit() else p
 
 
 def read_labels() -> list[dict]:
     with LABELS.open(newline="") as fh:
-        return [{**r, "photo_id": int(r["photo_id"])} for r in csv.DictReader(fh)]
+        return [
+            {
+                **r,
+                "photo_id": int(r["photo_id"]),
+                "exclude": {_id(p) for p in (r.get("exclude") or "").split()},
+            }
+            for r in csv.DictReader(fh)
+        ]
 
 
 def score(bundle_dir: Path, images_dir: Path, labels: Sequence[dict]) -> dict:
@@ -81,7 +117,9 @@ def score(bundle_dir: Path, images_dir: Path, labels: Sequence[dict]) -> dict:
     per_city: dict[str, list[int]] = {}
     for lab in labels:
         img = open_image((images_dir / f"{lab['photo_id']}.jpg").read_bytes())
-        hits = r.index.search(r.embed([img]), exclude_photo_ids={lab["photo_id"]})[0]
+        hits = r.index.search(
+            r.embed([img]), exclude_photo_ids={lab["photo_id"], *lab.get("exclude", ())}
+        )[0]
         ranked = [h.place_key for h in hits]
         top1 = bool(ranked) and ranked[0] == lab["place_key"]
         hits1 += top1
@@ -135,6 +173,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     sub = parser.add_subparsers(dest="cmd", required=True)
     m = sub.add_parser("make-set", help="pick the smoke photos and write labels.csv")
     m.add_argument("--out", type=Path, default=ROOT / "build" / "smoke")
+    m.add_argument("--bundle", type=Path, required=True, help="the index to leave photos out of")
     for name in ("check", "baseline"):
         s = sub.add_parser(name)
         s.add_argument("--bundle", type=Path, required=True)
@@ -142,10 +181,10 @@ def main(argv: Sequence[str] | None = None) -> None:
     args = parser.parse_args(argv)
 
     if args.cmd == "make-set":
-        labels = make_set(args.out)
+        labels = make_set(args.out, args.bundle)
         SMOKE_DIR.mkdir(parents=True, exist_ok=True)
         with LABELS.open("w", newline="") as fh:
-            w = csv.DictWriter(fh, fieldnames=["photo_id", "place_key", "city"])
+            w = csv.DictWriter(fh, fieldnames=["photo_id", "place_key", "city", "exclude"])
             w.writeheader()
             w.writerows(labels)
         print(f"Smoke set: {len(labels)} photos -> {args.out} (labels in {LABELS})")

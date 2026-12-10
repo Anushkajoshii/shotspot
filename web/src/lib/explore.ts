@@ -37,8 +37,9 @@ export const cityPath = (lang: Locale, city: string) => `/${lang}/explore/${slug
 
 // ---- Cities -------------------------------------------------------------------
 
-/** ShotSpot is India-first: these lead the Explore page, in this order. */
-export const FEATURED_CITIES = ["Mumbai", "Delhi", "Hyderabad", "Jaipur", "Goa", "Agra", "Udaipur", "Jodhpur", "Los Angeles"];
+/** ShotSpot knows one city, in depth (ADR-024). */
+export const HOME_CITY = "Mumbai";
+export const FEATURED_CITIES = [HOME_CITY];
 
 export function sortCities<T extends { city: string; shots: number }>(cities: T[]): T[] {
   const rank = (c: T) => {

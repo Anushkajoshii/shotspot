@@ -9,30 +9,30 @@
     "source": "https://commons.wikimedia.org/wiki/File:Gate_way_india_view.jpg"
   },
   {
-    "slug": "hawa-mahal",
-    "place": "Hawa Mahal",
-    "city": "Jaipur",
-    "commons_id": 177132884,
-    "author": "Dudva",
-    "licence": "CC0",
-    "source": "https://commons.wikimedia.org/wiki/File:East_facade_of_the_Hawa_Mahal.jpg"
+    "slug": "chhatrapati-shivaji-maharaj-terminus",
+    "place": "Chhatrapati Shivaji Maharaj Terminus",
+    "city": "Mumbai",
+    "commons_id": 82498466,
+    "author": "Samratvikas",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Chatrapati_Shivaji_Maharaj_terminus._Mumbai._Maharashtra.jpg"
   },
   {
-    "slug": "charminar",
-    "place": "Charminar",
-    "city": "Hyderabad",
-    "commons_id": 194013215,
-    "author": "Sannjuu",
+    "slug": "dhobi-ghat",
+    "place": "Dhobi Ghat",
+    "city": "Mumbai",
+    "commons_id": 47281623,
+    "author": "Aleksandr Zykov from Russia",
+    "licence": "CC BY-SA 2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Dhobi_Ghat,_Mumbai,_India_(20573363004).jpg"
+  },
+  {
+    "slug": "david-sassoon-library",
+    "place": "David Sassoon Library",
+    "city": "Mumbai",
+    "commons_id": 167942225,
+    "author": "DesiBoy101",
     "licence": "CC BY 4.0",
-    "source": "https://commons.wikimedia.org/wiki/File:Charminaar_on_july.jpg"
-  },
-  {
-    "slug": "griffith-observatory",
-    "place": "Griffith Observatory",
-    "city": "Los Angeles",
-    "commons_id": 14716812,
-    "author": "Plane777 at English Wikipedia",
-    "licence": "Public domain",
-    "source": "https://commons.wikimedia.org/wiki/File:Griffith_Observatory,_Los_Angeles,_California.jpg"
+    "source": "https://commons.wikimedia.org/wiki/File:David_Sassoon_Library_and_Army_&_Navy_Building_as_seen_from_the_terrace_of_Jehangir_Art_Gallery.jpg"
   }
 ]

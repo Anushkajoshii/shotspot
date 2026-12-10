@@ -6,7 +6,7 @@ import { getDictionary } from "@/i18n/dictionaries";
 import { ExploreFrame, Panel, ProductionList, fill } from "@/components/ExploreParts";
 import { TrailMapLazy } from "@/components/TrailMapLazy";
 import { FollowButton } from "@/components/MineButtons";
-import { idFromSlug, placePath, safeUrl, starPath, titlePath, trailPoints } from "@/lib/explore";
+import { idFromSlug, placePath, safeUrl, starPath, titlePath, trailPoints, cityPath, HOME_CITY } from "@/lib/explore";
 import { pageMeta } from "@/lib/meta";
 import { getPerson, getPersonTrail } from "@/lib/supabase";
 
@@ -37,7 +37,7 @@ export default async function Star({ params }: PageProps<"/[lang]/star/[slug]">)
   const path = starPath(lang, person.id, person.name).slice(lang.length + 1);
 
   return (
-    <ExploreFrame lang={lang} dict={dict} path={path} back={{ href: `/${lang}/explore`, label: e.allCities }}>
+    <ExploreFrame lang={lang} dict={dict} path={path} back={{ href: cityPath(lang, HOME_CITY), label: e.allCities }}>
       <section className="pt-4 pb-6">
         <h1 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl">
           {fill(e.starTrail, { name: person.name })}

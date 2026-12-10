@@ -3,6 +3,25 @@
 Every number on this page comes from a file in this repository, and the
 script that made it is named next to it.
 
+## Live model: Mumbai only (10 December 2026)
+
+Release `dinov2-small-ft-people-20261210-mumbai-only` ([ADR-024](adr/0024-mumbai-only.md)): the same embedding model, with an index of Mumbai's 238 catalogue places (4,052 photos of 231 places). It is scored on the frozen Mumbai test set v1.2: 276 photos, each searched with its photographer's photos and near-duplicates left out of the index, plus 361 Commons photos of other cities that should get "not a known spot". The calibrator is fitted on the validation half. Source: `evals/results/release-dinov2-small-ft-people-20261210-mumbai-only.json` (`make release-eval`).
+
+| | Before (9-city index) | Mumbai only |
+|---|---|---|
+| Recall@1 | 64.1% | **91.3%** (87.7–94.6) |
+| Recall@5 | 67.0% | **97.8%** (96.0–99.3) |
+| Right answers (target 90%) | – | **93.9%** |
+| Mumbai photos answered | – | 81.9% |
+| Other cities' photos: "not a known spot" | – | **98.9%** |
+| AUROC, Mumbai vs other cities | – | 0.982 |
+
+Before, 86 of the 276 test photos showed 15 spots missing from the catalogue (34 such spots in all). Adding them, not dropping other cities, is what moved Recall@1. Searching only Mumbai's photos changed no answers.
+
+The CI smoke set is now 60 Mumbai test photos: Recall@1 91.7%, Recall@5 96.7%, answers right 97.4%.
+
+The sections below describe the earlier nine-city model and test set.
+
 ## Recognising a place
 
 **Live model:** `dinov2-small-ft-people-20261202b-all` (8,616 photos of 924

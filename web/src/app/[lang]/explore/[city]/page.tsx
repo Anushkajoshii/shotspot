@@ -6,6 +6,7 @@ import { getDictionary } from "@/i18n/dictionaries";
 import { CoverageKey, ExploreFrame, fill } from "@/components/ExploreParts";
 import { TrailMapLazy } from "@/components/TrailMapLazy";
 import { FollowButton } from "@/components/MineButtons";
+import { AskBox } from "@/components/AskBox";
 import { coverage, placePath, slugify, type CitySummary, type Coverage } from "@/lib/explore";
 import { pageMeta } from "@/lib/meta";
 import { getCities, getCityPlaces } from "@/lib/supabase";
@@ -43,7 +44,7 @@ export default async function City({ params }: PageProps<"/[lang]/explore/[city]
   const counted = counts.known + counts.some + counts.few > 0;
 
   return (
-    <ExploreFrame lang={lang} dict={dict} path={`/explore/${city}`} back={{ href: `/${lang}/explore`, label: e.allCities }}>
+    <ExploreFrame lang={lang} dict={dict} path={`/explore/${city}`}>
       <section className="pt-4 pb-6">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">{found.country}</p>
         <h1 className="mt-2 font-display text-4xl font-semibold tracking-tight sm:text-5xl">
@@ -54,6 +55,7 @@ export default async function City({ params }: PageProps<"/[lang]/explore/[city]
           <FollowButton target={{ city: found.city }} text={dict.mine} lang={lang} />
         </div>
       </section>
+      <AskBox text={dict.ask} lang={lang} />
       {sorted.length === 0 ? (
         <p className="rounded-xl border border-line p-5 text-sm text-muted">{e.noPlaces}</p>
       ) : (

@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "ShotSpot: where was this scene shot?",
-    "description": "Upload a photo, reel screenshot or film frame and find the real place, plus the films, series and videos we know were shot there."
+    "title": "ShotSpot: where in Mumbai was this scene shot?",
+    "description": "Upload a photo, reel screenshot or film frame from Mumbai and find the exact spot, plus the films, series and videos shot there."
   },
   "nav": {
     "home": "Find a spot",
@@ -12,9 +12,9 @@
     "ask": "Ask"
   },
   "hero": {
-    "eyebrow": "Mumbai · Delhi · Hyderabad · Jaipur · Udaipur · Goa · and more",
-    "title": "Where was this scene shot?",
-    "subtitle": "Drop in a film frame, a reel screenshot or your own photo. ShotSpot finds the real spot and what was filmed there."
+    "eyebrow": "Mumbai, spot by spot",
+    "title": "Where in Mumbai was this scene shot?",
+    "subtitle": "Drop in a film frame, a reel screenshot or your own photo from Mumbai. ShotSpot finds the exact spot and what was filmed there, and says so when it doesn’t know rather than guess."
   },
   "upload": {
     "drop": "Drop a photo here",
@@ -55,7 +55,7 @@
   },
   "notKnown": {
     "title": "Not a known spot",
-    "body": "We couldn't match this photo to a place we know. ShotSpot only recognises famous public filming locations and never guesses where an unknown photo was taken.",
+    "body": "We couldn't match this photo to a Mumbai spot we know. ShotSpot knows Mumbai only, recognises its public filming locations and landmarks, and never guesses where an unknown photo was taken.",
     "tipsTitle": "Tips for a better match",
     "tips": [
       "Use a wide shot where the place is clearly visible",
@@ -133,7 +133,7 @@
   },
   "explore": {
     "title": "Explore filming spots",
-    "subtitle": "Pick a city to see where films, series and music videos were shot.",
+    "subtitle": "Where films, series and music videos were shot in Mumbai.",
     "places": "{n} places",
     "scenes": "{n} scenes",
     "cityTitle": "Filming spots in {city}",
@@ -147,7 +147,7 @@
     "moreInfo": "More on Wikidata",
     "cityLevel": "Location known to the city only",
     "areaLevel": "Location known to the area only",
-    "allCities": "All cities",
+    "allCities": "All of Mumbai",
     "trailTitle": "Where it was shot",
     "trailEmpty": "No filming spots for this title yet.",
     "people": "Cast and crew",
@@ -236,13 +236,13 @@
     "locating": "Finding you…",
     "searching": "Looking around…",
     "radius": "How far",
-    "orPick": "Or look around a city:",
+    "orPick": "Or look around Mumbai:",
     "spots": "Filming spots",
     "aroundCity": "Filmed around the city",
     "aroundCityNote": "We only know these were filmed somewhere in the city, not the exact spot.",
-    "none": "No filming spots this close yet. Try a wider circle, or pick a city.",
-    "denied": "Location is switched off for ShotSpot. Allow it in your browser, or pick a city instead.",
-    "noGps": "We couldn't get your location. Pick a city instead.",
+    "none": "No filming spots this close yet. ShotSpot knows Mumbai only: try a wider circle, or look around Mumbai.",
+    "denied": "Location is switched off for ShotSpot. Allow it in your browser, or look around Mumbai instead.",
+    "noGps": "We couldn't get your location. Look around Mumbai instead.",
     "unavailable": "Near me isn't available right now. Please try again in a moment.",
     "privacy": "Your location is rounded to about 100 m, used for this search only, and never stored.",
     "mapLabel": "Map of filming spots near you",
@@ -333,7 +333,7 @@
   },
   "samples": {
     "title": "No photo to hand? Try one of these",
-    "note": "The model has never seen these photos: they aren't among its reference photos.",
+    "note": "Four Mumbai spots. The model has never seen these photos: they aren't among its reference photos.",
     "credit": "Photos from Wikimedia Commons:",
     "failed": "That sample didn't load. Please try another."
   }
