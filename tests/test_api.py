@@ -136,6 +136,22 @@ def test_health(client):
     assert body["commit"] is None
 
 
+def test_health_reports_the_release_numbers():
+    from api.main import release_numbers
+
+    manifest = {
+        "eval": {"recall@1": 0.91, "test_photos": 276, "protocol": "p", "bad": [1]},
+        "calibration": {"target_precision": 0.9, "bias": -6.5},
+    }
+    assert release_numbers(manifest) == {
+        "recall@1": 0.91,
+        "test_photos": 276,
+        "protocol": "p",
+        "target_precision": 0.9,
+    }
+    assert release_numbers({}) is None
+
+
 def test_health_names_the_commit_render_built(client, monkeypatch):
     monkeypatch.setenv("RENDER_GIT_COMMIT", "0123456789abcdef0123")
     assert client.get("/health").json()["commit"] == "0123456789ab"

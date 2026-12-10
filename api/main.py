@@ -132,6 +132,21 @@ class HealthOut(BaseModel):
     # The git commit this server was built from (Render sets RENDER_GIT_COMMIT),
     # so a deploy can check the NEW version is the one answering.
     commit: str | None = None
+    # The release's test-set numbers, from its manifest (evals/mumbai_release.py),
+    # shown on the website's model card.
+    evaluation: dict[str, float | int | str] | None = None
+
+
+def release_numbers(manifest: dict) -> dict[str, float | int | str] | None:
+    """The manifest's eval block plus the precision it was calibrated for."""
+    ev = manifest.get("eval")
+    if not isinstance(ev, dict):
+        return None
+    out = {k: v for k, v in ev.items() if isinstance(v, (int, float, str))}
+    target = (manifest.get("calibration") or {}).get("target_precision")
+    if isinstance(target, (int, float)):
+        out["target_precision"] = target
+    return out
 
 
 def client_address(forwarded_for: str | None, peer: str | None, proxy_hops: int) -> str:
@@ -302,6 +317,7 @@ def create_app(
             photos_indexed=r.index.size,
             places_in_catalog=len(r.catalog),
             commit=(os.environ.get("RENDER_GIT_COMMIT") or "")[:12] or None,
+            evaluation=release_numbers(r.index.manifest),
         )
 
     @app.post("/recognise", response_model=RecogniseOut)
