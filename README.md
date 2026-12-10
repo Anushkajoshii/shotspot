@@ -93,7 +93,7 @@ Each test photo is searched as a new visitor's photo would be: every photo by th
 
 **Stack:** PyTorch and `pytorch-metric-learning`, FAISS, ONNX Runtime, FastAPI on Render (free plan, no card), Supabase (Postgres, PostGIS, row-level security), Next.js on Vercel, MLflow + DVC, GitHub Actions.
 
-**Tested:** 256 Python tests and 108 web tests (`pytest --collect-only -q`, `npm test`); every database migration is applied to PostGIS in CI, and every PR is scanned for secrets and vulnerable dependencies.
+**Tested:** 301 Python tests and 114 web tests (`pytest --collect-only -q`, `npm test`); every database migration is applied to PostGIS in CI, and every PR is scanned for secrets and vulnerable dependencies.
 
 ## Privacy and responsible use
 
@@ -110,9 +110,9 @@ See [ADR-010](docs/adr/0010-privacy-by-default.md), [ADR-011](docs/adr/0011-link
 
 - **Mumbai only.** A photo from anywhere else gets "not a known spot", by design.
 - **Thin spots are weaker.** About a third of Mumbai's spots have fewer than 5 reference photos; the [coverage map](https://shotspot-by-aj.vercel.app/en/explore/mumbai) shows which. Visitor photos fill them in over time ([ADR-023](docs/adr/0023-self-labelling-loop.md)).
-- **Neighbours can be confused:** buildings that share a view (the High Court and Rajabai Clock Tower) ([failure gallery](docs/failures.md)).
+- **Neighbours can be confused:** 9 of its 10 wrong answers on test name a spot within 1 km, such as CSMT and the Municipal Corporation Building across the road ([failure gallery](docs/failures.md)).
 - **Film frames are harder than photos.** Colour grading, letterboxing and tight framing hide the place.
-- **Open data rarely names the exact spot** an Indian film was shot at, so many spots list few productions.
+- **Open data rarely names the exact spot** an Indian film was shot at: most films are known only as "shot in Mumbai", and 18 spots list a film so far.
 - **Studio sets, CGI and tight close-ups** can't be matched to a real place.
 - **Free tiers:** the first search after a quiet spell takes a few seconds longer.
 - **Live numbers** are still mostly the author's own testing; friend testing comes next.

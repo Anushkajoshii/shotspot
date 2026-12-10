@@ -94,8 +94,8 @@ def known_queries(frozen: Path) -> list[dict]:
     ]  # fmt: skip
 
 
-def unknown_queries(model: str, mumbai_keys: set[str]) -> tuple[np.ndarray, list[str]]:
-    """Vectors of other cities' photos: (vectors, split per photo)."""
+def unknown_queries(model: str, mumbai_keys: set[str]) -> tuple[np.ndarray, list[str], list[str]]:
+    """Other cities' photos: (vectors, split per photo, photo ids)."""
     model_dir = ROOT / "models" / model
     vecs = np.load(model_dir / "embeddings.npy")
     pid = [str(p) for p in np.load(model_dir / "photo_ids.npy").tolist()]
@@ -113,7 +113,7 @@ def unknown_queries(model: str, mumbai_keys: set[str]) -> tuple[np.ndarray, list
             picked.append(r)
     take = picked[: 2 * UNKNOWN_PER_SPLIT]
     split = ["val" if bucket(r["place_key"], "release-split") < 0.5 else "test" for r in take]
-    return vecs[[row[r["photo_id"]] for r in take]], split
+    return vecs[[row[r["photo_id"]] for r in take]], split, [r["photo_id"] for r in take]
 
 
 def evaluate(bundle: Path, model: str, frozen: Path = FROZEN, target: float = TARGET_PRECISION):
@@ -140,6 +140,12 @@ def evaluate(bundle: Path, model: str, frozen: Path = FROZEN, target: float = TA
     at = {f"{r['ref_id']}@{r['place_key']}": i for i, r in enumerate(refs)}
     rv = model_vectors(model, "refs", refs)
     rows: dict[str, list] = {s: [] for s in SPLITS}  # (features, correct, known, top1, top5)
+    cases: list[dict] = []  # test photos only, in the order of rows["test"]
+
+    def case(photo: str, truth: str | None, hits: list[PlaceHit]) -> dict:
+        top = [[h.place_key, round(h.score, 4), str(h.photo_id)] for h in hits[:3]]
+        return {"photo": photo, "truth": truth, "top": top}
+
     missing = Counter()
     for q in known_queries(frozen):
         if q["truth"] not in catalog:
@@ -159,12 +165,16 @@ def evaluate(bundle: Path, model: str, frozen: Path = FROZEN, target: float = TA
         rows[q["split"]].append((C.features(hits, coords=coords, same_site_km=C.SAME_SITE_KM),
                                  bool(ranked) and ranked[0] == q["truth"], True,
                                  q["truth"] in ranked[:1], q["truth"] in ranked[:5]))  # fmt: skip
-    uv, usplit = unknown_queries(model, set(catalog))
+        if q["split"] == "test":
+            cases.append(case(pid, q["truth"], hits))
+    uv, usplit, uids = unknown_queries(model, set(catalog))
     everything = np.ones(len(ids), bool)
-    for v, s in zip(uv, usplit, strict=True):
+    for v, s, u in zip(uv, usplit, uids, strict=True):
         hits = ranked_hits(V @ v, keys, everything, ids)
         rows[s].append((C.features(hits, coords=coords, same_site_km=C.SAME_SITE_KM),
                         False, False, False, False))  # fmt: skip
+        if s == "test":
+            cases.append(case(u, None, hits))
 
     def arrays(s):
         x = np.stack([r[0] for r in rows[s]])
@@ -185,6 +195,9 @@ def evaluate(bundle: Path, model: str, frozen: Path = FROZEN, target: float = TA
     h1 = [float(r[3]) for r in known_test]
     h5 = [float(r[4]) for r in known_test]
     ece, _ = C.expected_calibration_error(pt, yt)
+    for c, prob in zip(cases, pt, strict=True):
+        c["confidence"] = round(float(prob), 4)
+        c["answered"] = bool(prob >= cal.threshold)
     return {
         "bundle": bundle.name,
         "model": model,
@@ -211,6 +224,7 @@ def evaluate(bundle: Path, model: str, frozen: Path = FROZEN, target: float = TA
         "calibration": {"calibrator": cal.to_dict()},
         "val_threshold": cal.threshold,
         "queries_of_spots_not_in_catalogue": sum(missing.values()),
+        "cases": cases,
     }
 
 
@@ -245,6 +259,10 @@ def main(argv: list[str] | None = None) -> None:
     a = p.parse_args(argv)
     manifest = json.loads((a.bundle / "manifest.json").read_text())
     r = evaluate(a.bundle, manifest["model"], target=a.target)
+    cases = r.pop("cases")
+    (RESULTS / f"release-{manifest['version']}-cases.json").write_text(
+        json.dumps(cases, indent=1) + "\n"
+    )
     out = RESULTS / f"release-{manifest['version']}.json"
     out.write_text(json.dumps(r, indent=2) + "\n")
     write_into_bundle(a.bundle, r)

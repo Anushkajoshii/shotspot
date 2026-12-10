@@ -1,6 +1,6 @@
 # Roadmap
 
-ShotSpot was built in three phases. Each milestone ended with working,
+ShotSpot was built in milestones. Each milestone ended with working,
 tested code, merged through a pull request with CI.
 
 | Part | What it adds | Status |
@@ -13,8 +13,25 @@ tested code, merged through a pull request with CI.
 | 6. Explore and weekly pipeline | Feed / explore / trail SQL functions, home feed, explore pages, TMDB, Groq extraction, weekly cron, `/ask` | Done |
 | 7. Community | Add-a-spot and review queue, upload log, feedback buttons, failed-query export | Done |
 | 8. On-site fun | Near me, camera view, Play the scene, bucket list, follow, phone audit, final docs | Done |
+| 9. One city in depth | Mumbai spot list, dense verified photos, Mumbai test set v1.2 with leave-one-photographer-out (ADR-022) | Done |
+| 10. Self-labelling | Opted-in visitor photos join the search once keypoints confirm the spot (ADR-023) | Done |
+| 11. Mumbai only | Other cities retired, 34 missing spots added, release gates rebuilt for Mumbai, Mumbai failure gallery (ADR-024) | Done |
 
-## Freeze: 9 December 2026
+## Now: Mumbai only (10 December 2026)
+
+| Metric | Nine cities (9 Dec, `20261209`) | Mumbai only (10 Dec) |
+|---|---|---|
+| Test set | v3, place-held-out, 695 images | Mumbai v1.2, leave one photographer out, 637 images |
+| Recall@1 | 40.1% (35 to 45) | **91.3%** (87.7 to 94.6) |
+| Recall@5 | 56.0% | **97.8%** |
+| Right answers when it answers | 80.9% (80% promise) | **93.9%** (90% promise) |
+| Unknowns caught | 93.0% | **98.9%** (other cities' photos) |
+| Index | 8,616 photos, 924 places | 4,052 photos, 231 places |
+
+The two columns measure different things (unseen places against covered spots), so they aren't a like-for-like gain; on the Mumbai test, the same model went from 64.1% to 91.3% once the 34 missing spots were in the catalogue ([ADR-024](adr/0024-mumbai-only.md)).
+
+## History: the nine-city freeze, 9 December 2026
+
 
 Model work (more training data, retraining) continues until **9 December
 2026**. After that date only bug fixes go in, and the numbers below are
@@ -41,10 +58,10 @@ places not in the database). Sources: [results.md](results.md).
 ## Next
 
 1. **Friend testing**, then fix what two or more people hit.
-2. **Cleaner reference photos:** leave out plaques, documents, scanned archive sheets and vehicle close-ups ([failures.md](failures.md), §2).
-3. **Read the text in photos (OCR)** as one more signal, for station signs and plaques.
-4. **"One of these"** when the top places are lookalikes close together.
-5. **More Indian filming spots** through article extraction and add-a-spot.
+2. **More reference photos for thin spots:** about a third of spots have fewer than 5, and accuracy there is about a third ([ADR-022](adr/0022-one-city-in-depth.md)). Free sources are thin, so visitor photos (ADR-023) are the main route.
+3. **A real film-frame test set**, from frames we're allowed to use, labelled by hand.
+4. **"Why this match?"**: keypoint lines between the photo and its reference. Needs keypoints on the server, which the free CPU can't afford per search yet.
+5. **Read the text in photos (OCR)** as one more signal, for station signs and plaques.
 
 ## Feature ideas under consideration
 

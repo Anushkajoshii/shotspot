@@ -112,14 +112,20 @@ server to wake.
 
 | | |
 |---|---|
-| Places | 1,031 (8,247 credited Commons photos) |
-| Films and series | 2,458 |
-| People | 22,672 |
-| Filming shots | 2,862 (327 in India) |
-| Cities | Mumbai, Delhi, Hyderabad, Jaipur, Agra, Udaipur, Jodhpur, Goa, Los Angeles |
+| Places | 238 in Mumbai (4,035 credited Commons photos) |
+| Films and series | 282, 274 with a poster |
+| People | 2,057 |
+| Filming links | 312, at 20 places |
+| City | Mumbai only ([ADR-024](adr/0024-mumbai-only.md)) |
 
-Counted from the live database on 2 December 2026. The weekly job adds to
+Counted from the live database on 10 December 2026. The weekly job adds to
 these every Monday.
+
+**The film side is thinner than the photo side.** 203 of the 312 filming
+links say only "shot in Mumbai", because the source (Wikipedia's "Films shot
+in Mumbai" category) names the city, not the spot. Only 18 individual spots
+list a film. Finding the exact spot needs a scene-level source: article
+reading (`extract.py --mumbai`) and add-a-spot feed the review queue.
 
 **Real uploads so far** (`make live-report`, last 90 days): 32 searches with
 the previous model, 62.5% answered, p50 85 ms. This is mostly testing by the
@@ -142,8 +148,8 @@ blocking time from 1.1 s to 30 ms.
 
 | | |
 |---|---|
-| Python tests (pipeline, model, API, database) | 256 |
-| Web tests (Vitest + Testing Library) | 108 |
+| Python tests (pipeline, model, API, database) | 301 |
+| Web tests (Vitest + Testing Library) | 114 |
 | Database checks in CI | Every migration applied to PostGIS; row-level security and privacy tested |
 | Model gate | 60-photo smoke eval on every PR; Recall@5 may not drop more than 3 points |
 | Security | gitleaks and GitGuardian secret scans, dependency audit, on every PR |

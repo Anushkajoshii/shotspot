@@ -2,6 +2,21 @@
 
 The numbers in the README come from this process. It's built so that they can't be accidentally inflated.
 
+## 0. The live protocol: Mumbai test set v1.2
+
+Since ShotSpot became Mumbai only ([ADR-024](adr/0024-mumbai-only.md)), the headline numbers answer one question: *a visitor photographs a Mumbai spot we cover; does ShotSpot name it?* (`make release-eval`, `evals/mumbai_release.py`).
+
+- **Queries:** 276 test photos of 52 spots (and separate val photos), frozen as ids in `evals/testset/mumbai-v1.2.json`. Commons photos are split by **photographer**, with at most 3 queries per photographer per spot, so one burst of near-identical shots can't count 27 times.
+- **Leave one photographer out:** each query is searched against the release index with **every photo by the same photographer and every near-duplicate removed**, so it behaves like a stranger's new photo.
+- **Unknowns:** 361 test photos of other cities' places (one per place), which must get "not a known spot".
+- **Calibration:** the logistic-regression calibrator and its threshold are fitted on val for 90% right answers; test is read once.
+- **Leak caught and closed:** 157 candidate test photos were in the data the live model was trained or chosen on; they're excluded ([ADR-022](adr/0022-one-city-in-depth.md)).
+- **Known biases:** queries are photos that keypoints matched to another photographer's photo, so they lean easier than a random upload; unknowns from other cities are easier than an unknown Mumbai street (with held-out Mumbai spots as unknowns, AUROC was 0.94 rather than 0.98); real film frames aren't in the set yet.
+
+Every test photo's outcome is saved to `evals/results/release-<version>-cases.json`, and the [failure gallery](failures.md) is generated from it.
+
+The sections below describe the **model-development protocol** (place-held-out, nine cities), used to choose the model, its training and its calibration method. Its numbers are in [results.md](results.md) as history.
+
 ## 1. Split by place, not by photo
 
 If photos of the Gateway of India were in both training and test, the model could "remember" the place instead of recognising it, and the score would look better than it really is. So we split **places**:
@@ -81,13 +96,12 @@ Results are saved to `evals/results/<model>.json` and `.md`, and logged to MLflo
 ## 6. Quality gates
 
 ### Smoke eval on every pull request (`evals/smoke.py`)
-- **60 photos** from held-out test places (labels in `evals/smoke/labels.csv`; the photos stay in the private bucket), shared across all nine cities (v2 of the set, picked from test set v3).
+- **60 photos** from the Mumbai test set, spread over its spots (labels in `evals/smoke/labels.csv`; the photos stay in the private store, `smoke/v3`).
 - Scored with the **same code path as the API** (preprocessing, ONNX model, index, calibration), against the bundle named in `api/BUNDLE_VERSION`. So it catches broken code as well as worse models.
-- The live index contains every photo, so each smoke photo is searched with **itself left out** ("leave-one-out"). The place's other photos remain, so it behaves like a new photo of a known place.
+- The live index contains every photo, so each smoke photo is searched with **itself, its photographer's other photos and its near-duplicates left out** (the `exclude` column), like the release eval.
 - **CI fails if Recall@5 drops more than 3 points** below `evals/smoke/baseline.json`. A PR that changes the model on purpose runs `make smoke-baseline` and commits the new baseline, so the change is visible in review.
-- Smoke numbers run higher than the headline test numbers (Recall@5 73% against 55%), because leave-one-out still sees the place's other test photos. They're only compared with each other, never reported as the headline.
-- Checked: the live model sets the baseline (73.3%). The previous model scores 35.0% on this set, because its index doesn't have the new cities' places; that's why a new smoke set comes with each change of coverage.
-- CI reads the bundle with a **read-only** Google identity in its own pool, so it can never deploy. Pull requests from forks get no identity and skip the check.
+- Baseline for the live release: Recall@1 91.7%, Recall@5 96.7%. Smoke numbers are only compared with each other, never reported as the headline.
+- CI reads the bundle and photos from the private Hugging Face store with a **read-only** token (`HF_SMOKE_TOKEN`), so it can never deploy. Pull requests from forks get no secrets and skip the check.
 
 ### Full eval before promotion (`make promote`, `ml/registry.py`)
 Promoting a bundle to production requires its full test-set results:
