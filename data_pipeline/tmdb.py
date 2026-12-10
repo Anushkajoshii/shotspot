@@ -3,7 +3,8 @@
     make tmdb
 
 1. MATCH: finds each of our productions on TMDB by its IMDb id (or Wikidata
-   id). A film only matches a TMDB movie and a series only a TMDB TV show,
+   id). Failing that, by title: only one exact title (and year) match counts.
+   A film only matches a TMDB movie and a series only a TMDB TV show,
    so the wrong kind of title can never be linked.
 2. POSTERS: stores a link to TMDB's image server (never a copy, ADR-011).
    TRAILERS: the official YouTube trailer's id, played only through
@@ -112,7 +113,51 @@ def find(client: PoliteClient, prod: Production) -> TmdbMatch | None:
                 tmdb_id=hit["id"],
                 poster_url=poster_url(hit.get("poster_path")),
             )
+    hit = search_exact(client, prod, kind)
+    if hit:
+        return TmdbMatch(
+            production_qid=prod.wikidata_qid,
+            tmdb_id=hit["id"],
+            poster_url=poster_url(hit.get("poster_path")),
+        )
     return None
+
+
+def plain_title(title: str) -> str:
+    """'Dharavi (2018 film)' -> 'dharavi': Wikipedia's disambiguation dropped."""
+    return (
+        re.sub(r"\s*\((?:\d{4} )?(?:[a-z]+ )?(?:film|series|tv series)\)$", "", title, flags=re.I)
+        .strip()
+        .casefold()
+    )
+
+
+def search_exact(client: PoliteClient, prod: Production, kind: str) -> dict | None:
+    """Wikidata has no TMDB link: search by title. Accept only one hit whose
+    title is exactly ours (and whose year matches, when we know it), so a
+    same-named film can't lend its poster."""
+    name = plain_title(prod.title)
+    if len(name) < 3:
+        return None
+    year = re.search(r"\((\d{4})\b", prod.title)
+    want = prod.year or (int(year.group(1)) if year else None)
+    params = {"query": name}
+    if want:
+        params["year" if kind == "movie" else "first_air_date_year"] = str(want)
+    found = client.get_json(f"{API}/search/{kind}", params).get("results") or []
+    date_key, title_keys = (
+        ("release_date", ("title", "original_title"))
+        if kind == "movie"
+        else ("first_air_date", ("name", "original_name"))
+    )
+    same = [
+        r
+        for r in found
+        if isinstance(r.get("id"), int)
+        and any(plain_title(str(r.get(k) or "")) == name for k in title_keys)
+        and (not want or str(r.get(date_key) or "").startswith(str(want)))
+    ]
+    return same[0] if len(same) == 1 else None
 
 
 def credits_from(
