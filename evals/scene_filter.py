@@ -93,9 +93,12 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     refs = json.loads((WORK / "refs.json").read_text())
     stills = json.loads((WORK / "stills.json").read_text())
+    scores = json.loads(OUT.read_text()) if OUT.exists() else {}
     paths = [r["path"] for r in refs] + [s["path"] for s in stills]
-    probs = score(paths)
-    scores = dict(zip(paths, probs, strict=True))
+    todo = [p for p in dict.fromkeys(paths) if p not in scores]  # only new photos
+    log.info("%d photos to score (%d scored before)", len(todo), len(scores))
+    if todo:
+        scores |= dict(zip(todo, score(todo), strict=True))
     OUT.write_text(json.dumps(scores))
     for name, rows in (("refs", refs), ("stills", stills)):
         kept = sum(is_place(scores, r["path"]) for r in rows)

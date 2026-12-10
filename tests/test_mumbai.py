@@ -180,3 +180,30 @@ def test_confusable_batches_put_look_alikes_together():
     batch = next(iter(s))
     assert len(batch) == 4
     assert {labels[i] for i in batch} == {0, 1}
+
+
+def test_openverse_keeps_free_licences_and_skips_commons_copies():
+    from data_pipeline.mumbai_search import openverse_licence, parse_openverse
+
+    assert openverse_licence("by-sa", "2.0") == "CC BY-SA 2.0"
+    results = [
+        {
+            "id": "a",
+            "url": "https://x/a.jpg",
+            "license": "by",
+            "license_version": "2.0",
+            "source": "flickr",
+            "creator": "Asha",
+        },
+        {
+            "id": "b",
+            "url": "https://x/b.jpg",
+            "license": "by-nc",
+            "license_version": "2.0",
+            "source": "flickr",
+        },
+        {"id": "c", "url": "https://x/c.jpg", "license": "cc0", "source": "wikimedia"},
+    ]
+    found = parse_openverse(results, "Q1", "Gateway of India Mumbai")
+    assert [f.ref_id for f in found] == ["oa"]
+    assert found[0].source == "openverse:flickr" and found[0].author == "Asha"
