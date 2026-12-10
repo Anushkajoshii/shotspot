@@ -33,6 +33,10 @@ def fake_steps(monkeypatch, tmp_path):
                       ("credits", "credits"), ("load", "load")):  # fmt: skip
         monkeypatch.setitem(sys.modules, f"data_pipeline.{mod}", make(name))
         monkeypatch.setattr(f"data_pipeline.{mod}", make(name), raising=False)
+    import evals
+
+    monkeypatch.setitem(sys.modules, "evals.drift", make("drift"))
+    monkeypatch.setattr(evals, "drift", make("drift"), raising=False)
     monkeypatch.setattr(weekly, "REPORT_DIR", tmp_path / "weekly")
     monkeypatch.setattr(weekly, "PROCESSED_DIR", tmp_path)
     (tmp_path / "places_merged.jsonl").write_text(
@@ -55,7 +59,7 @@ def test_runs_every_step_in_order_and_reports(fake_steps, tmp_path):
     assert weekly.main(["--catalog", str(catalog), "--extract-limit", "5"]) == 0
     assert calls == ["wikidata --fresh", "places", "tmdb ", "extract --limit 5",
                      "place_films --limit 200", "tmdb --no-releases", "credits ",
-                     "load "]  # fmt: skip
+                     "load ", "drift "]  # fmt: skip
     report = json.loads((tmp_path / "weekly" / "report.json").read_text())
     steps = {s["name"]: s for s in report["steps"]}
     assert steps["load"]["summary"] == "load did its job"
@@ -70,7 +74,7 @@ def test_a_failed_source_doesnt_stop_the_rest(fake_steps):
     behaviour["wikidata"] = RuntimeError("Wikidata is down")
     behaviour["tmdb"] = 1
     assert weekly.main(["--catalog", str(catalog)]) == 0
-    assert calls[-1] == "load "
+    assert calls[-1] == "drift "
     results = weekly.run(set(), 5, catalog)
     failed = {r.name for r in results if not r.ok}
     assert failed == {"wikidata", "tmdb", "posters"}  # both TMDB passes
@@ -86,7 +90,7 @@ def test_steps_can_be_skipped(fake_steps):
     calls, _, catalog = fake_steps
     weekly.main(["--catalog", str(catalog), "--skip", "wikidata", "--skip", "extract"])
     assert calls == ["places", "tmdb ", "place_films --limit 200", "tmdb --no-releases",
-                     "credits ", "load "]  # fmt: skip
+                     "credits ", "load ", "drift "]  # fmt: skip
 
 
 def test_missing_catalog_is_reported_not_fatal(fake_steps, tmp_path):
