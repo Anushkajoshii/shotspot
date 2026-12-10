@@ -5,7 +5,7 @@ MODEL ?= dinov2-small
 # project's dependency tree free of DVC's transitive packages).
 DVC := uvx --from "dvc[s3]==3.67.1" dvc
 BUNDLE ?= bundles/$(shell cat api/BUNDLE_VERSION)
-.PHONY: promote smoke-check smoke-baseline quantize bundle-release rerank-eval data-push data-pull web scan-staged export-onnx bundle api-image api-run gcp-setup gcp-secrets gcp-weekly-secrets weekly-seed upload-bundle baseline help setup dev test lint format scan db-migrate db-load tmdb extract review live-report wikidata landmarks places commons data splits embed index eval train pipeline deploy
+.PHONY: release-eval self-label self-label-sim coverage promote smoke-check smoke-baseline quantize bundle-release rerank-eval data-push data-pull web scan-staged export-onnx bundle api-image api-run weekly-secrets weekly-seed upload-bundle baseline help setup dev test lint format scan db-migrate db-load tmdb extract review live-report wikidata landmarks places commons data splits embed index eval train pipeline deploy
 
 help: ## Show this list
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -39,6 +39,15 @@ format: ## Fix code style
 
 db-migrate: ## Apply new SQL migrations to Supabase (safe to run any time)
 	uv run --group db python db/migrate.py
+
+coverage: ## Write each place's photo count in the live index to Supabase (ARGS=--dry-run to check)
+	uv run --group db python -m data_pipeline.coverage $(ARGS)
+
+self-label: ## Label and verify photos visitors gave us; accepted ones join the next bundle-release (ARGS=--dry-run)
+	uv run --group api --group ml python -m ml.self_label $(ARGS)
+
+self-label-sim: ## Measure the self-labelling loop on held-out Mumbai test photos
+	uv run --group ml python -m evals.self_label_sim $(ARGS)
 
 db-load: ## Load or refresh the catalogue in Supabase (safe to run any time; ARGS=--dry-run to check)
 	uv run --group db python -m data_pipeline.load $(ARGS)
@@ -95,6 +104,9 @@ pipeline: ## Run the weekly update (Wikidata, TMDB, articles, Supabase load, ind
 export-onnx: ## Export the model to ONNX and check it matches PyTorch
 	uv run --group ml python -m ml.export_onnx --model $(MODEL)
 
+release-eval: ## Judge a Mumbai bundle on the Mumbai test set, fit its "not a known spot" threshold (BUNDLE=)
+	uv run --group ml python -m evals.mumbai_release --bundle $(BUNDLE)
+
 promote: ## Full-eval + smoke gates, then register in MLflow and set api/BUNDLE_VERSION
 	uv run --group ml python -m ml.registry --bundle $(BUNDLE)
 
@@ -116,28 +128,21 @@ rerank-eval: ## Measure keypoint re-ranking (ALIKED + LightGlue) on top of a mod
 bundle: ## Pack model + index + catalog into bundles/<version>/
 	uv run python -m ml.bundle --model $(MODEL)
 
-api-image: ## Build the API Docker image with the latest bundle
-	uv run python -m api.release stage --bundle $(BUNDLE)
-	docker build -t shotspot-api:local build/space
+api-image: ## Build the API Docker image with the latest bundle (Render builds the same file)
+	rm -rf build/bundle && mkdir -p build && cp -R $(BUNDLE) build/bundle
+	docker build --build-arg BUNDLE_FROM=local -f api/Dockerfile -t shotspot-api:local .
 
-api-run: api-image ## Run the API image like production (2 CPUs) on port 7860
-	docker run --rm --cpus=2 --memory=4g -p 7860:7860 shotspot-api:local
+api-run: api-image ## Run the API image like production (Render free: 0.1 CPU, 512 MB) on port 7860
+	docker run --rm --cpus=0.1 --memory=512m -p 7860:7860 shotspot-api:local
 
-gcp-setup: ## One-time Google Cloud setup (needs GCP_PROJECT in .env and gcloud sign-in)
-	GCP_PROJECT="$$(uv run python -m api.release project)" ./infra/gcp_setup.sh
-
-gcp-secrets: ## Copy the API's keys (Supabase service key, Groq for /ask) from .env into Secret Manager (never printed)
-	uv run python -m api.release store-secret
-
-gcp-weekly-secrets: ## Copy the weekly job's keys (Supabase DB URL, TMDB, Groq) from .env into Secret Manager (never printed)
-	uv run python -m api.release store-weekly-secrets
+weekly-secrets: ## Copy the weekly job's keys (Supabase DB URL, TMDB, Groq) from .env to GitHub (never printed)
+	uv run --group release python -m api.release store-weekly-secrets
 
 weekly-seed: ## One time: upload this computer's data and caches as the weekly job's starting point
-	gcloud storage rsync --recursive --quiet --exclude "^(aliked|film_look|views_eval)/" data/processed gs://shotspot-516120-shotspot-pipeline/state/processed
-	gcloud storage rsync --recursive --quiet data/cache gs://shotspot-516120-shotspot-pipeline/state/cache
+	uv run --group release python -m api.release push-state
 
-upload-bundle: ## Copy a tested model bundle to the private bundles bucket
-	uv run python -m api.release upload-bundle --bundle $(BUNDLE)
+upload-bundle: ## Copy a tested model bundle to the private store on Hugging Face
+	uv run --group release python -m api.release upload-bundle --bundle $(BUNDLE)
 
 data-push: ## Upload data, models and indexes to the DagsHub DVC remote
 	$(DVC) push

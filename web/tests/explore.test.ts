@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   cityPath,
+  coverage,
   formatDistance,
   idFromSlug,
   placePath,
@@ -39,16 +40,13 @@ describe("page addresses", () => {
 });
 
 describe("cities", () => {
-  it("puts the India-first cities first, then the rest by scenes", () => {
+  it("puts Mumbai first, then anything else by scenes", () => {
     const cities = [
       { city: "Los Angeles", shots: 2534 },
-      { city: "Paris", shots: 3 },
-      { city: "Seoul", shots: 76 },
       { city: "Delhi", shots: 4 },
       { city: "Mumbai", shots: 51 },
-      { city: "Berlin", shots: 9 },
     ];
-    expect(sortCities(cities).map((c) => c.city)).toEqual(["Mumbai", "Delhi", "Los Angeles", "Seoul", "Berlin", "Paris"]);
+    expect(sortCities(cities).map((c) => c.city)).toEqual(["Mumbai", "Los Angeles", "Delhi"]);
   });
 });
 
@@ -93,5 +91,16 @@ describe("posters", () => {
     expect(posterUrl("https://evil.example/t/p/w342/a.jpg")).toBeNull();
     expect(posterUrl("https://image.tmdb.org/t/p/w342/../a.jpg")).toBeNull();
     expect(posterUrl(null)).toBeNull();
+  });
+});
+
+describe("coverage", () => {
+  it("uses the bands the Mumbai eval measured", () => {
+    expect([12, 10, 9, 5, 4, 0].map(coverage)).toEqual(["known", "known", "some", "some", "few", "few"]);
+  });
+  it("says nothing for a place that hasn't been counted", () => {
+    expect(coverage(null)).toBeNull();
+    expect(coverage(undefined)).toBeNull();
+    expect(coverage(Number.NaN)).toBeNull();
   });
 });

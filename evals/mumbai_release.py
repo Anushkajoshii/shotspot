@@ -1,0 +1,255 @@
+"""The release evaluation for a Mumbai-only bundle (ADR-024).
+
+ShotSpot knows Mumbai only, so a release is judged on Mumbai, against the
+bundle's own index, the way a visitor meets it:
+
+  known     the frozen Mumbai test set (evals/testset/mumbai-v1.2.json):
+            Commons photos whose spot keypoints confirmed. Each is searched
+            with every photo by its photographer, and every near-duplicate of
+            it, left out of the index (leave one photographer out), so it
+            behaves like a new visitor's photo of a known spot.
+  unknown   Commons photos of places in other cities (Delhi, Jaipur, Los
+            Angeles...) that ShotSpot no longer knows. The right answer for
+            each is "not a known spot", never a wrong Mumbai spot.
+
+Both are split into val and test. The calibrator (ml/calibrate.py) is fitted
+on val, its threshold picked on val for TARGET_PRECISION right answers, and
+everything is reported once on test. The calibration is then written into the
+bundle's manifest (the API reads it from there) and the results to
+evals/results/release-<version>.json, which `make promote` gates on.
+
+    make release-eval BUNDLE=bundles/<version>
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import logging
+from collections import Counter
+from pathlib import Path
+
+import numpy as np
+
+from evals import metrics as M
+from evals.mumbai_eval import bucket, model_vectors
+from evals.mumbai_labels import MUMBAI, ROOT, WORK, read_jsonl
+from ml import calibrate as C
+from ml.index import PlaceHit
+
+RESULTS = ROOT / "evals" / "results"
+FROZEN = ROOT / "evals" / "testset" / "mumbai-v1.2.json"
+TARGET_PRECISION = 0.9
+UNKNOWN_PER_SPLIT = 400  # photos of other cities, per split
+SPLITS = ("val", "test")
+
+log = logging.getLogger("mumbai_release")
+
+
+def ranked_hits(
+    sims: np.ndarray, keys: np.ndarray, keep: np.ndarray, ids: list, k: int = C.K_PHOTOS
+) -> list[PlaceHit]:
+    """Index.search for one query, with some photos left out: places by their
+    best photo among the top k, with votes (as the API ranks them)."""
+    rows = np.flatnonzero(keep)
+    top = rows[np.argsort(-sims[rows])[:k]]
+    best: dict[str, PlaceHit] = {}
+    for j in top:
+        key = str(keys[j])
+        if key in best:
+            best[key].votes += 1
+        else:
+            best[key] = PlaceHit(key, float(sims[j]), ids[j])
+    return sorted(best.values(), key=lambda h: -h.score)
+
+
+def authors() -> dict[str, str]:
+    """Index photo id (as text) -> who took it, for every source."""
+    photos = read_jsonl(ROOT / "data" / "processed" / "photos.jsonl")
+    out = {str(r["commons_id"]): r["author"] for r in photos}
+    out |= {str(r["commons_id"]): r["author"] for r in read_jsonl(MUMBAI / "photos.jsonl")}
+    out |= {f"m{r['photo_id']}": r["sequence"] for r in read_jsonl(MUMBAI / "mapillary.jsonl")}
+    search = MUMBAI / "search.jsonl"
+    out |= {r["ref_id"]: r["author"] for r in (read_jsonl(search) if search.exists() else [])}
+    return out
+
+
+def local_paths() -> dict[str, Path]:
+    out: dict[str, Path] = {}
+    for r in json.loads((WORK / "refs.json").read_text()):
+        rid = r["ref_id"]
+        out[rid[1:] if rid.startswith("c") else rid] = ROOT / r["path"]
+    with (ROOT / "data/processed/splits.csv").open() as f:
+        for r in csv.DictReader(f):
+            out.setdefault(str(r["photo_id"]), ROOT / r["path"])
+    return out
+
+
+def known_queries(frozen: Path) -> list[dict]:
+    fz = json.loads(frozen.read_text())
+    return [
+        q for q in fz["queries"]
+        if q["split"] in SPLITS and q["kind"] == "photo" and q["truth"] is not None
+    ]  # fmt: skip
+
+
+def unknown_queries(model: str, mumbai_keys: set[str]) -> tuple[np.ndarray, list[str]]:
+    """Vectors of other cities' photos: (vectors, split per photo)."""
+    model_dir = ROOT / "models" / model
+    vecs = np.load(model_dir / "embeddings.npy")
+    pid = [str(p) for p in np.load(model_dir / "photo_ids.npy").tolist()]
+    row = {p: i for i, p in enumerate(pid)}
+    with (ROOT / "data/processed/splits.csv").open() as f:
+        others = [r for r in csv.DictReader(f)
+                  if r["place_key"] not in mumbai_keys and r["photo_id"] in row]  # fmt: skip
+    # One photo per place first, so no city or landmark dominates.
+    others.sort(key=lambda r: (bucket(r["place_key"], "release-unknown"),
+                               bucket(r["photo_id"], "release-unknown")))  # fmt: skip
+    seen, picked = set(), []
+    for r in others:
+        if r["place_key"] not in seen:
+            seen.add(r["place_key"])
+            picked.append(r)
+    take = picked[: 2 * UNKNOWN_PER_SPLIT]
+    split = ["val" if bucket(r["place_key"], "release-split") < 0.5 else "test" for r in take]
+    return vecs[[row[r["photo_id"]] for r in take]], split
+
+
+def evaluate(bundle: Path, model: str, frozen: Path = FROZEN, target: float = TARGET_PRECISION):
+    from ml.datasets import DHASH_NEAR_DUPLICATE_BITS, dhash
+    from ml.index import Index
+
+    index = Index.load(bundle)
+    catalog = json.loads((bundle / "catalog.json").read_text())
+    coords = {k: (float(v["lat"]), float(v["lon"])) for k, v in catalog.items()}
+    V = index.faiss_index.reconstruct_n(0, index.size)
+    keys = np.array(index.place_keys)
+    ids = index.photo_ids
+    who = authors()
+    gauth = np.array([who.get(str(p), str(p)) for p in ids])
+    paths = local_paths()
+    hashes: dict[str, int | None] = {}
+
+    def hash_of(p: str) -> int | None:
+        if p not in hashes:
+            hashes[p] = dhash(paths[p]) if p in paths and paths[p].exists() else None
+        return hashes[p]
+
+    refs = json.loads((WORK / "refs.json").read_text())
+    at = {f"{r['ref_id']}@{r['place_key']}": i for i, r in enumerate(refs)}
+    rv = model_vectors(model, "refs", refs)
+    rows: dict[str, list] = {s: [] for s in SPLITS}  # (features, correct, known, top1, top5)
+    missing = Counter()
+    for q in known_queries(frozen):
+        if q["truth"] not in catalog:
+            missing[q["truth"]] += 1
+            continue
+        i = at[q["id"]]
+        rid = refs[i]["ref_id"]
+        pid = rid[1:] if rid.startswith("c") else rid
+        keep = gauth != who.get(pid, pid)
+        qh = dhash(ROOT / refs[i]["path"])
+        for j in np.flatnonzero(keep & (keys == q["truth"])):
+            h = hash_of(str(ids[j]))
+            if h is not None and (h ^ qh).bit_count() <= DHASH_NEAR_DUPLICATE_BITS:
+                keep[j] = False
+        hits = ranked_hits(V @ rv[i], keys, keep, ids)
+        ranked = [h.place_key for h in hits]
+        rows[q["split"]].append((C.features(hits, coords=coords, same_site_km=C.SAME_SITE_KM),
+                                 bool(ranked) and ranked[0] == q["truth"], True,
+                                 q["truth"] in ranked[:1], q["truth"] in ranked[:5]))  # fmt: skip
+    uv, usplit = unknown_queries(model, set(catalog))
+    everything = np.ones(len(ids), bool)
+    for v, s in zip(uv, usplit, strict=True):
+        hits = ranked_hits(V @ v, keys, everything, ids)
+        rows[s].append((C.features(hits, coords=coords, same_site_km=C.SAME_SITE_KM),
+                        False, False, False, False))  # fmt: skip
+
+    def arrays(s):
+        x = np.stack([r[0] for r in rows[s]])
+        y = np.array([r[1] for r in rows[s]])
+        k = np.array([r[2] for r in rows[s]])
+        return x, y, k
+
+    xv, yv, kv = arrays("val")
+    xt, yt, kt = arrays("test")
+    cal = C.fit(xv, yv)
+    cal.same_site_km = C.SAME_SITE_KM
+    cal.threshold = C.threshold_for_precision(cal.proba(xv), yv, target)
+    cal.target_precision = target
+    pt = cal.proba(xt)
+    report = C.precision_coverage(pt, yt, kt, cal.threshold)
+    report["auroc_known_vs_unknown"] = M.auroc(list(pt[kt]), list(pt[~kt]))
+    known_test = [r for r in rows["test"] if r[2]]
+    h1 = [float(r[3]) for r in known_test]
+    h5 = [float(r[4]) for r in known_test]
+    ece, _ = C.expected_calibration_error(pt, yt)
+    return {
+        "bundle": bundle.name,
+        "model": model,
+        "protocol": "Mumbai test set v1.2, leave one photographer out, against the bundle index",
+        "index_photos": index.size,
+        "index_places": index.n_places,
+        "test_site": {
+            "n_known": len(known_test),
+            "n_unknown": int((~kt).sum()),
+            "recall@1": float(np.mean(h1)),
+            "recall@1_ci95": M.bootstrap_ci(h1),
+            "recall@5": float(np.mean(h5)),
+            "recall@5_ci95": M.bootstrap_ci(h5),
+        },
+        "val": {"n_known": int(kv.sum()), "n_unknown": int((~kv).sum())},
+        "abstain": report,
+        "ece_test": ece,
+        "targets_on_test": {
+            f"{int(t * 100)}%": C.precision_coverage(
+                pt, yt, kt, C.threshold_for_precision(cal.proba(xv), yv, t)
+            )
+            for t in (0.8, 0.9, 0.95)
+        },
+        "calibration": {"calibrator": cal.to_dict()},
+        "val_threshold": cal.threshold,
+        "queries_of_spots_not_in_catalogue": sum(missing.values()),
+    }
+
+
+def write_into_bundle(bundle: Path, result: dict) -> None:
+    """The API reads its calibration and threshold from the manifest."""
+    path = bundle / "manifest.json"
+    manifest = json.loads(path.read_text())
+    s, a = result["test_site"], result["abstain"]
+    manifest.update(
+        {
+            "abstain_threshold": result["val_threshold"],
+            "calibration": result["calibration"]["calibrator"],
+            "eval": {
+                "protocol": result["protocol"],
+                "recall@1": s["recall@1"],
+                "recall@5": s["recall@5"],
+                "right_answers": a["precision"],
+                "known_answered": a["known_answered"],
+                "unknown_caught": a["unknown_caught"],
+                "test_photos": s["n_known"],
+            },
+        }
+    )
+    path.write_text(json.dumps(manifest, indent=2) + "\n")
+
+
+def main(argv: list[str] | None = None) -> None:
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    p.add_argument("--bundle", type=Path, required=True)
+    p.add_argument("--target", type=float, default=TARGET_PRECISION)
+    a = p.parse_args(argv)
+    manifest = json.loads((a.bundle / "manifest.json").read_text())
+    r = evaluate(a.bundle, manifest["model"], target=a.target)
+    out = RESULTS / f"release-{manifest['version']}.json"
+    out.write_text(json.dumps(r, indent=2) + "\n")
+    write_into_bundle(a.bundle, r)
+    print(json.dumps({k: r[k] for k in ("test_site", "abstain", "targets_on_test")}, indent=2))
+
+
+if __name__ == "__main__":
+    main()

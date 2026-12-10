@@ -1,14 +1,14 @@
 # ADR-014: Code and model released on purpose, both recorded in git
 
-**Status:** Accepted · **Date:** 2026-11-29 (revised for Cloud Run, see ADR-015)
+**Status:** Accepted · **Date:** 2026-11-29 (revised for Render, see ADR-021)
 
 ## The problem
 The model bundle (about 100 MB: model, index and place catalog) is built from data in DVC, not git. It shouldn't change because a docs typo was fixed, and a new model needs a human look at its numbers before going live.
 
 ## What we chose
-- Bundles live in a **private Cloud Storage bucket**, one folder per version.
+- Bundles live in a **private Hugging Face dataset repo**, one folder per version.
 - The one-line file **`api/BUNDLE_VERSION`** names the bundle that should be live.
-- **Every merge to `main`** builds one image containing the current code plus that bundle, deploys it to Cloud Run, and checks that `/health` reports the expected model version.
+- **Every merge to `main`** builds one image containing the current code plus that bundle, deploys it to Render, and checks that `/health` reports the expected model version.
 - **Releasing a model** means:
   1. `make bundle`
   2. `make upload-bundle`

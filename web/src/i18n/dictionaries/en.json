@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "ShotSpot: where was this scene shot?",
-    "description": "Upload a photo, reel screenshot or film frame and find the real place, plus the films, series and videos we know were shot there."
+    "title": "ShotSpot: where in Mumbai was this scene shot?",
+    "description": "Upload a photo, reel screenshot or film frame from Mumbai and find the exact spot, plus the films, series and videos shot there."
   },
   "nav": {
     "home": "Find a spot",
@@ -12,9 +12,9 @@
     "ask": "Ask"
   },
   "hero": {
-    "eyebrow": "Mumbai · Delhi · Hyderabad · Jaipur · Udaipur · Goa · and more",
-    "title": "Where was this scene shot?",
-    "subtitle": "Drop in a film frame, a reel screenshot or your own photo. ShotSpot finds the real spot and what was filmed there."
+    "eyebrow": "Mumbai, spot by spot",
+    "title": "Where in Mumbai was this scene shot?",
+    "subtitle": "Drop in a film frame, a reel screenshot or your own photo from Mumbai. ShotSpot finds the exact spot and what was filmed there, and says so when it doesn’t know rather than guess."
   },
   "upload": {
     "drop": "Drop a photo here",
@@ -27,9 +27,10 @@
     "useLocationHelp": "Read on your device only. Never stored.",
     "noLocationInPhoto": "This photo has no location, so we'll search everywhere.",
     "searching": "Looking for the spot…",
+    "slow": "Still looking. Our free server may be waking up, which can take up to two minutes. Thanks for waiting!",
     "preparing": "Preparing your photo…",
     "keep": "Help improve ShotSpot with this photo",
-    "keepHelp": "Optional. We keep a small copy with no location or camera details, only to train the model, and delete it after 6 months or whenever you ask."
+    "keepHelp": "Optional. We keep a small copy with no location or camera details, only to improve recognition: to train the model and, if a keypoint check confirms the spot, to add its search fingerprint so others find that spot more easily. Your photo is never shown to anyone. Deleted after 6 months or whenever you ask."
   },
   "result": {
     "found": "We think this is",
@@ -54,7 +55,7 @@
   },
   "notKnown": {
     "title": "Not a known spot",
-    "body": "We couldn't match this photo to a place we know. ShotSpot only recognises famous public filming locations and never guesses where an unknown photo was taken.",
+    "body": "We couldn't match this photo to a Mumbai spot we know. ShotSpot knows Mumbai only, recognises its public filming locations and landmarks, and never guesses where an unknown photo was taken.",
     "tipsTitle": "Tips for a better match",
     "tips": [
       "Use a wide shot where the place is clearly visible",
@@ -79,11 +80,11 @@
   },
   "privacy": {
     "title": "Privacy",
-    "updated": "Last updated 2 December 2026",
+    "updated": "Last updated 10 December 2026",
     "intro": "ShotSpot is built so that your photos and your whereabouts stay yours. In short:",
     "points": [
       "Your photo is shrunk in your browser, sent to our server for the search, and dropped from memory straight after. It is not stored or logged unless you tick “Help improve ShotSpot”.",
-      "If you tick “Help improve ShotSpot” for a photo, we keep a small copy (no location, camera or date details) in private storage only our server can open, to train the next model, with what ShotSpot answered and any place you tell us. You can delete it from the result straight away; otherwise it is deleted automatically after 6 months. The box is off by default and applies to that one photo.",
+      "If you tick “Help improve ShotSpot” for a photo, we keep a small copy (no location, camera or date details) in private storage only our server can open, to train the next model, with what ShotSpot answered and any place you tell us. If a keypoint check confirms which spot it shows, its search fingerprint (a list of numbers the photo can’t be rebuilt from, with nothing that links it to you) may join the photo search so that spot is recognised more often; the photo itself is never shown to anyone. You can delete it from the result straight away; otherwise it is deleted automatically after 6 months. Its fingerprint leaves the search with the next model release after that. The box is off by default and applies to that one photo.",
       "Resizing in the browser also removes the photo's hidden details (camera, date, location) before anything is sent.",
       "If you choose to use the photo's location, only the coordinates are sent with that one search. They are never stored.",
       "For each search we keep only: which model answered, the top place, how confident it was, how long it took, and your thumbs up or down if you give one. No location and no IP address; no image unless you ticked the box.",
@@ -132,7 +133,7 @@
   },
   "explore": {
     "title": "Explore filming spots",
-    "subtitle": "Pick a city to see where films, series and music videos were shot.",
+    "subtitle": "Where films, series and music videos were shot in Mumbai.",
     "places": "{n} places",
     "scenes": "{n} scenes",
     "cityTitle": "Filming spots in {city}",
@@ -146,7 +147,7 @@
     "moreInfo": "More on Wikidata",
     "cityLevel": "Location known to the city only",
     "areaLevel": "Location known to the area only",
-    "allCities": "All cities",
+    "allCities": "All of Mumbai",
     "trailTitle": "Where it was shot",
     "trailEmpty": "No filming spots for this title yet.",
     "people": "Cast and crew",
@@ -170,7 +171,17 @@
     "titleMeta": "Every filming location of {title}.",
     "starMeta": "Filming locations from {name}'s films and series.",
     "watchOn": "IMDb",
-    "showMap": "Show map"
+    "showMap": "Show map",
+    "coverage": {
+      "title": "How well photo search knows each spot",
+      "known": "Recognised from photos",
+      "some": "Some photos",
+      "few": "Few photos yet",
+      "knownHelp": "10 or more reference photos: usually found first time.",
+      "someHelp": "5 to 9 reference photos: often found, sometimes confused with a neighbour.",
+      "fewHelp": "Under 5 reference photos: photo search may miss it. Browse or ask instead.",
+      "count": "{n} known spots of {total}"
+    }
   },
   "ask": {
     "title": "Ask ShotSpot",
@@ -180,8 +191,8 @@
     "asking": "Looking…",
     "examples": [
       "What was filmed at the Gateway of India?",
-      "Films shot in Hyderabad",
-      "Where was The Dark Knight Rises shot?"
+      "Films shot at Marine Drive",
+      "Where was Hasee Toh Phasee shot?"
     ],
     "notFound": "That's not in ShotSpot yet. Try another title, star or place.",
     "unavailable": "Asking isn't available right now. Please try again later.",
@@ -225,13 +236,13 @@
     "locating": "Finding you…",
     "searching": "Looking around…",
     "radius": "How far",
-    "orPick": "Or look around a city:",
+    "orPick": "Or look around Mumbai:",
     "spots": "Filming spots",
     "aroundCity": "Filmed around the city",
     "aroundCityNote": "We only know these were filmed somewhere in the city, not the exact spot.",
-    "none": "No filming spots this close yet. Try a wider circle, or pick a city.",
-    "denied": "Location is switched off for ShotSpot. Allow it in your browser, or pick a city instead.",
-    "noGps": "We couldn't get your location. Pick a city instead.",
+    "none": "No filming spots this close yet. ShotSpot knows Mumbai only: try a wider circle, or look around Mumbai.",
+    "denied": "Location is switched off for ShotSpot. Allow it in your browser, or look around Mumbai instead.",
+    "noGps": "We couldn't get your location. Look around Mumbai instead.",
     "unavailable": "Near me isn't available right now. Please try again in a moment.",
     "privacy": "Your location is rounded to about 100 m, used for this search only, and never stored.",
     "mapLabel": "Map of filming spots near you",
@@ -311,7 +322,7 @@
     "apple": "Apple Maps"
   },
   "kept": {
-    "note": "Thanks! We kept a small copy of this photo to train ShotSpot.",
+    "note": "Thanks! We kept a small copy of this photo to improve ShotSpot. Telling us where it is helps it count.",
     "remove": "Delete my photo",
     "removed": "Deleted. We no longer have this photo.",
     "removeFailed": "Couldn't delete it just now. Please try again.",
@@ -322,7 +333,7 @@
   },
   "samples": {
     "title": "No photo to hand? Try one of these",
-    "note": "The model has never seen these photos: they aren't among its reference photos.",
+    "note": "Four Mumbai spots. The model has never seen these photos: they aren't among its reference photos.",
     "credit": "Photos from Wikimedia Commons:",
     "failed": "That sample didn't load. Please try another."
   }

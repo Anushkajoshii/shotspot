@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import time
 import uuid
 from contextlib import asynccontextmanager
@@ -29,7 +30,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from api.ask import Asker, AskIn, AskOut, AskUnavailableError
-from api.kept import KeptPhotos, clean_jpeg
+from api.kept import KEEP_TERMS, KeptPhotos, clean_jpeg
 from api.ratelimit import RateLimiter
 from api.recognise import Recogniser
 from api.settings import Settings, get_settings
@@ -128,6 +129,9 @@ class HealthOut(BaseModel):
     places_indexed: int
     photos_indexed: int
     places_in_catalog: int
+    # The git commit this server was built from (Render sets RENDER_GIT_COMMIT),
+    # so a deploy can check the NEW version is the one answering.
+    commit: str | None = None
 
 
 def client_address(forwarded_for: str | None, peer: str | None, proxy_hops: int) -> str:
@@ -159,16 +163,23 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        app.state.recogniser = recogniser or Recogniser.from_bundle(
-            settings.bundle_dir, settings.gps_radius_m, threads=settings.model_threads
-        )
+        if recogniser is None:
+            recogniser_ = Recogniser.from_bundle(
+                settings.bundle_dir, settings.gps_radius_m, threads=settings.model_threads
+            )
+            # Before taking traffic: a start (and so a keep-warm ping that
+            # starts a server) ends with the model ready to answer at full speed.
+            await asyncio.to_thread(recogniser_.warm_up)
+            app.state.recogniser = recogniser_
+        else:
+            app.state.recogniser = recogniser
         app.state.upload_log = upload_log or UploadLog(
             settings.supabase_url, settings.supabase_service_role_key
         )
         app.state.kept = kept or KeptPhotos(
             settings.supabase_url, settings.supabase_service_role_key
         )
-        # Old kept photos go on every start (Cloud Run starts often), in the background.
+        # Old kept photos go on every start (the Space restarts after it sleeps), in the background.
         app.state.prune_task = asyncio.create_task(app.state.kept.prune())
         app.state.limiter = RateLimiter(settings.rate_limit_per_minute)
         app.state.ask_limiter = RateLimiter(settings.ask_per_minute)
@@ -249,6 +260,10 @@ def create_app(
         return JSONResponse(status_code=500, content={"error": "internal_error"})
 
     def client_id(request: Request) -> str:
+        if settings.client_ip_header:
+            edge = (request.headers.get(settings.client_ip_header) or "").strip()
+            if edge:
+                return edge
         return client_address(
             request.headers.get("x-forwarded-for"),
             request.client.host if request.client else None,
@@ -286,6 +301,7 @@ def create_app(
             places_indexed=r.index.n_places,
             photos_indexed=r.index.size,
             places_in_catalog=len(r.catalog),
+            commit=(os.environ.get("RENDER_GIT_COMMIT") or "")[:12] or None,
         )
 
     @app.post("/recognise", response_model=RecogniseOut)
@@ -335,6 +351,7 @@ def create_app(
             abstained=result.status == "not_known",
             latency_ms=latency_ms,
             kept=kept,
+            keep_terms=KEEP_TERMS if kept else None,
         )
 
         out = RecogniseOut(

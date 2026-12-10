@@ -19,14 +19,17 @@ flowchart TB
         WEB["Web app · Next.js 16<br/>installable PWA<br/>per-request CSP nonce"]
     end
 
-    subgraph GCP["Google Cloud · asia-south1"]
-        API["Model API · FastAPI on Cloud Run<br/>2 vCPU · scales to zero<br/>/recognise · /ask · /submit · /feedback · /forget · /hint"]
-        BKT[("Private bucket<br/>model bundles")]
-        SM["Secret Manager"]
+    subgraph Render["Render · free plan · Singapore"]
+        API["Model API · FastAPI in Docker<br/>0.1 CPU · sleeps when idle<br/>/recognise · /ask · /submit · /feedback · /forget · /hint"]
+    end
+
+    subgraph HF["Hugging Face"]
+        BKT[("Private store<br/>model bundles · weekly state")]
     end
 
     subgraph Supabase["Supabase"]
         DB[("Postgres + PostGIS<br/>row-level security<br/>SQL functions")]
+        CRON["pg_cron · keep-warm<br/>every 10 min, 08:30–22:30 IST"]
         AUTH["Auth<br/>email link · Google"]
     end
 
@@ -44,23 +47,24 @@ flowchart TB
     WEB -- sign-in --> AUTH
     API --> DB
     API --> GROQ
-    BKT -- "bundle baked into image" --> API
-    SM -. keys .-> API
-    CI -- "merge to main: build + deploy<br/>(keyless, WIF)" --> API
+    BKT -- "bundle baked into image<br/>(read-only token, build only)" --> API
+    CI -- "merge to main, CI green:<br/>deploy this commit" --> API
     WK --> SRC
     WK --> GROQ
     WK -- "new places, productions, feed" --> DB
-    SM -. keys .-> WK
+    BKT <-- "working files" --> WK
+    CRON -. "GET /health" .-> API
 ```
 
 | Part | Where it runs | What it does |
 |---|---|---|
 | Web app | Vercel (Next.js, React, Tailwind, MapLibre) | Upload, results, maps, directions, Explore, Near me, camera view, sign-in |
-| Model API | Google Cloud Run (Docker, 2 vCPU, scales to zero) | `/recognise`, `/ask`, `/submit`, `/feedback`, `/forget`, `/hint`, `/health` |
+| Model API | Render free plan (Docker, 0.1 CPU, 512 MB, sleeps after 15 idle minutes; [ADR-021](adr/0021-render-free-for-the-api.md)) | `/recognise`, `/ask`, `/submit`, `/feedback`, `/forget`, `/hint`, `/health` |
 | Database | Supabase (Postgres + PostGIS) | Places, productions, people, shots, feed, saves and follows |
 | Sign-in | Supabase Auth | Email link or Google; no passwords stored by ShotSpot |
-| Model bundles | Private Cloud Storage bucket | Model + index + place catalogue, one folder per version |
+| Model bundles | Private Hugging Face dataset repo | Model + index + place catalogue, one folder per version; also the weekly job's working files |
 | Weekly job | GitHub Actions cron | New productions and spots, article extraction, review queue |
+| Keep-warm | Supabase `pg_cron` + `pg_net` ([migration 0018](../db/migrations/0018_keep_api_warm.sql)) | Calls the API's `/health` every 10 minutes, 08:30 to 22:30 IST, so a visitor rarely waits for Render's free server to wake (25.5 s measured after 15 idle minutes). A new server runs one search before taking traffic. A GitHub Actions schedule did this first, but GitHub ran it only about twice a day |
 | Experiments | DagsHub (MLflow + DVC) | Training runs, model registry, versioned data |
 
 ## Recognising a photo
@@ -133,9 +137,10 @@ the smoke eval ([ADR-014](adr/0014-separate-code-and-model-releases.md)).
 - **Browser:** only the Supabase public key. Row-level security limits it to
   public data and the signed-in person's own saves and follows. A request
   guard (`api_guard()`) refuses anything else at the data API.
-- **Secrets:** the service-role key, Groq and TMDB keys live only in Google
-  Secret Manager. Deploys and the weekly job use keyless Workload Identity
-  Federation, limited to `main`, so no cloud key is stored in GitHub.
+- **Secrets:** the API's keys (service role, Groq) live only in Render's
+  environment. The weekly job's keys and the deploy hook are GitHub secrets in
+  environments only `main` can use. The token Render uses to fetch the model is
+  read-only and exists only during the build. No card is on any account.
 - **Outbound calls:** each secret header goes only to the host it belongs to.
 - **Web:** a strict Content Security Policy with a fresh nonce on every
   request; sign-in redirects go only to pages on ShotSpot.

@@ -87,7 +87,7 @@ def test_accepting_puts_the_spot_live_for_visitors(db):
 @needs_db
 def test_accepting_with_a_new_place(db):
     kantaar = db.execute("select id from productions where title = 'Kantaar'").fetchone()[0]
-    place = review.create_place(db, "Secret Cove", "Goa", 15.40, 73.90)
+    place = review.create_place(db, "Secret Cove", "Mumbai", 19.10, 72.80)
     review.accept(db, sub_id(db, "Secret Cove"), kantaar, place)
     row = db.execute(
         "select p.country, p.precision, p.source, s.source from shots s "
@@ -95,7 +95,7 @@ def test_accepting_with_a_new_place(db):
     ).fetchone()
     assert row == ("India", "spot", "review", "wikipedia+groq")
     with pytest.raises(ValueError):
-        review.create_place(db, "Bad", "Goa", 123.0, 73.0)
+        review.create_place(db, "Bad", "Mumbai", 123.0, 73.0)
 
 
 @needs_db
@@ -142,7 +142,7 @@ def test_article_mentions_join_the_queue_once(db, tmp_path: Path):
     mention = {
         "production_qid": "Q900",
         "place_text": "Highland Theatre",
-        "city": "Los Angeles",
+        "city": "Mumbai",
         "scene": "storefronts",
         "quote": "around the Highland Theatre",
         "confidence": 0.9,
@@ -159,7 +159,7 @@ def test_article_mentions_join_the_queue_once(db, tmp_path: Path):
     assert row[:4] == (
         "article",
         "pending",
-        "Los Angeles",
+        "Mumbai",
         "https://en.wikipedia.org/wiki/Cliff_Booth",
     )
     assert "storefronts" in row[4] and "around the Highland Theatre" in row[4]

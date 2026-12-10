@@ -7,7 +7,7 @@ import { ExploreFrame, Panel, fill } from "@/components/ExploreParts";
 import { TrailMapLazy } from "@/components/TrailMapLazy";
 import { FollowButton } from "@/components/MineButtons";
 import { PlayTheScene } from "@/components/PlayTheScene";
-import { idFromSlug, placePath, posterUrl, safeUrl, starPath, titlePath, trailPoints } from "@/lib/explore";
+import { idFromSlug, placePath, posterUrl, safeUrl, starPath, titlePath, trailPoints, cityPath, HOME_CITY } from "@/lib/explore";
 import { pageMeta } from "@/lib/meta";
 import { getProduction, getProductionTrail } from "@/lib/supabase";
 
@@ -36,7 +36,7 @@ export default async function Title({ params }: PageProps<"/[lang]/title/[slug]"
   const poster = posterUrl(prod.poster_url);
 
   return (
-    <ExploreFrame lang={lang} dict={dict} path={path} back={{ href: `/${lang}/explore`, label: e.allCities }}>
+    <ExploreFrame lang={lang} dict={dict} path={path} back={{ href: cityPath(lang, HOME_CITY), label: e.allCities }}>
       <section className="flex gap-5 pt-4 pb-6">
         {poster && (
           // eslint-disable-next-line @next/next/no-img-element -- TMDB poster, linked not copied (ADR-011)

@@ -3,6 +3,25 @@
 Every number on this page comes from a file in this repository, and the
 script that made it is named next to it.
 
+## Live model: Mumbai only (10 December 2026)
+
+Release `dinov2-small-ft-people-20261210-mumbai-only` ([ADR-024](adr/0024-mumbai-only.md)): the same embedding model, with an index of Mumbai's 238 catalogue places (4,052 photos of 231 places). It is scored on the frozen Mumbai test set v1.2: 276 photos, each searched with its photographer's photos and near-duplicates left out of the index, plus 361 Commons photos of other cities that should get "not a known spot". The calibrator is fitted on the validation half. Source: `evals/results/release-dinov2-small-ft-people-20261210-mumbai-only.json` (`make release-eval`).
+
+| | Before (9-city index) | Mumbai only |
+|---|---|---|
+| Recall@1 | 64.1% | **91.3%** (87.7–94.6) |
+| Recall@5 | 67.0% | **97.8%** (96.0–99.3) |
+| Right answers (target 90%) | – | **93.9%** |
+| Mumbai photos answered | – | 81.9% |
+| Other cities' photos: "not a known spot" | – | **98.9%** |
+| AUROC, Mumbai vs other cities | – | 0.982 |
+
+Before, 86 of the 276 test photos showed 15 spots missing from the catalogue (34 such spots in all). Adding them, not dropping other cities, is what moved Recall@1. Searching only Mumbai's photos changed no answers.
+
+The CI smoke set is now 60 Mumbai test photos: Recall@1 91.7%, Recall@5 96.7%, answers right 97.4%.
+
+The sections below describe the earlier nine-city model and test set.
+
 ## Recognising a place
 
 **Live model:** `dinov2-small-ft-people-20261202b-all` (8,616 photos of 924
@@ -46,6 +65,22 @@ made by `evals/run_eval.py`. The earlier step-by-step ablation on test set v2
 (off-the-shelf → fine-tuned → film look) is in
 [evals/results/ablation.md](../evals/results/ablation.md).
 
+## Self-labelling loop (simulated, Mumbai test set v1.2)
+
+Visitor photos join the search only when keypoints confirm the spot (ADR-023). Simulated on the frozen test set, split by photographer: 189 "visitor" photos go through the loop, and 87 held-out photos score it. Sources: `evals/results/self-label-sim-dinov2-small-ft-people-v1.2*.json` (`make self-label-sim`, `ARGS=--thin 3`).
+
+| Gallery | Labels | Added | Wrong | Held-out R@1 |
+|---|---|---|---|---|
+| split (1,234) | before | - | - | 90.8% |
+| split | model, no checks | 189 | 31 | 89.7% |
+| split | model + gates | 112 | 0 | 92.0% |
+| 3 per spot (342) | before | - | - | 67.8% |
+| 3 per spot | model, no checks | 189 | 60 | 71.3% |
+| 3 per spot | model + gates | 64 | 2 | 71.3% |
+| 3 per spot | thumbs + gates | 62 | 0 | 71.3% |
+
+The gates remove nearly every wrong label. The recall gain (+1 to +3.5 points) is within the confidence interval for now.
+
 ## Speed and size
 
 Production Docker image, limited to 2 CPUs and 2 GB like the free server,
@@ -59,6 +94,19 @@ Production Docker image, limited to 2 CPUs and 2 GB like the free server,
 int8 is 1.8× faster but costs about a point of accuracy, so fp32 stays live
 until traffic needs the speed ([ADR-007](adr/0007-onnx-int8-on-free-cpu.md)).
 Source: [evals/results/quantization.json](../evals/results/quantization.json).
+
+**Live on Render's free plan** (0.1 CPU, 512 MB, since 7 December,
+[ADR-021](adr/0021-render-free-for-the-api.md)). On 9 December, 15 test photos
+were sent one at a time from the author's laptop to the live API:
+
+| | p50 | p95 |
+|---|---|---|
+| Model time (reported by the API) | 1.14 s | 1.37 s |
+| Whole search, upload to answer | 1.7 s | 2.3 s |
+| First search after the server sleeps (15 idle minutes) | 25.5 s | |
+
+A keep-warm ping during Indian daytime means most visitors don't wait for the
+server to wake.
 
 ## On the live site
 
@@ -120,6 +168,25 @@ Testers uploaded selfies at Marine Drive and screenshots from films, and the liv
 - **It's better at what testers did most:** plain and selfie photos, and it's much more often right when it answers (83% against 71%).
 - **Cinema screenshots didn't improve.** Recall@1 is flat (24% against 25%, within the margin). Trimming black bars and looking at three squares instead of the centre ([ml/views.py](../ml/views.py)) was measured too and didn't help either, so it isn't shipped. Real film frames for training are the next step.
 - **Gains are modest and the intervals overlap.** It was released because it's ahead on every measure except screenshots, cleared the release gates (Recall@5 floor and the 60-photo smoke test), and holds back better.
+
+### Tried on 8 December, not shipped: Google Landmarks v2 and int8
+
+Both runs were scored against the live model on the same v3 test set. Full reports: [live](../evals/results/dinov2-small-ft-people.md), [with GLDv2](../evals/results/dinov2-small-ft-people-gldv2.md), [int8](../evals/results/dinov2-small-ft-people-int8.md) and [int8 size and speed](../evals/results/quantization-people.json).
+
+The GLDv2 run kept the same settings and added 20,521 credited Google Landmarks v2 photos of 3,256 other landmarks as training-only classes. Landmarks that are one of our places, and near-duplicates of our photos, were dropped ([ml/external.py](../ml/external.py)).
+
+| Measure | Live (fp32) | + GLDv2 | Live, int8 |
+|---|---|---|---|
+| Recall@1 · site | 40.1% (35 to 45) | 40.8% (36 to 45) | 39.9% |
+| Recall@5 · site | **56.0%** | 55.4% | 54.2% |
+| Recall@1 · film look | 33.9% | 32.8% | 34.2% |
+| Right answers at the 80% target | **80.9%** | 74.5% | 78.0% |
+| Unknown places caught | **93.0%** | 89.5% | 91.8% |
+| Time per photo (2 CPU threads) | 90 ms | 90 ms | **50 ms** |
+| Model size | 88 MB | 88 MB | **25 MB** |
+
+- **GLDv2 didn't help.** Recall@1 is level within the margin, film-look recall dropped about a point, and "not a known spot" got weaker: 74.5% right answers against an 80% target, and 25.5% wrong-but-confident against 19.1%. The extra landmarks are mostly European and American buildings, unlike our Indian street scenes and film locations. The live model stays.
+- **int8 on the live model** shows the same picture as before: 1.8× faster and 3.5× smaller for about a point of accuracy. Render's free plan answers in 1.6–4 s, mostly network and its 0.1 CPU, so the 40 ms saved isn't worth that point. It stays ready but isn't shipped.
 
 ### Ablation (on test set v2)
 

@@ -1,6 +1,6 @@
 # ADR-015: Google Cloud Run for the model API
 
-**Status:** Accepted · **Date:** 2026-11-29 · Replaces the Hugging Face Spaces part of the original stack
+**Status:** Superseded by [ADR-021](0021-render-free-for-the-api.md) (no card, no monthly charge) · **Date:** 2026-11-29 · Replaces the Hugging Face Spaces part of the original stack
 
 ## The problem
 The plan was to host the API on a free Hugging Face Docker Space. When we deployed, Hugging Face answered `402 Payment Required`: Docker Spaces now need a PRO subscription. Only static Spaces are still free.

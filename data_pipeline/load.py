@@ -23,6 +23,7 @@ How it works:
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import sys
 from collections.abc import Sequence
@@ -32,7 +33,7 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from data_pipeline.commons import clean_author
-from data_pipeline.config import PROCESSED_DIR, ROOT
+from data_pipeline.config import CITIES, PROCESSED_DIR, ROOT
 from data_pipeline.io import read_jsonl
 from data_pipeline.models import (
     Credit,
@@ -49,6 +50,8 @@ from data_pipeline.models import (
 WIKIDATA_DIR = PROCESSED_DIR / "wikidata"
 TMDB_DIR = PROCESSED_DIR / "tmdb"
 ARTICLE_DIRS = ("extract", "place_films")  # spots read from Wikipedia articles
+CITY_NAMES = {c.name for c in CITIES}
+MIN_PLACE = 0.5  # CLIP "shows a place" score, as evals/mumbai_labels.py
 
 
 @dataclass
@@ -69,7 +72,8 @@ class Catalog:
     dropped: dict[str, int] = field(default_factory=dict)
 
     def drop(self, what: str, n: int = 1) -> None:
-        self.dropped[what] = self.dropped.get(what, 0) + n
+        if n:
+            self.dropped[what] = self.dropped.get(what, 0) + n
 
 
 def _read(path: Path, model, catalog: Catalog, name: str) -> list:
@@ -138,6 +142,22 @@ def read_catalog(processed: Path = PROCESSED_DIR) -> Catalog:
             c.shots.append(s)
             pairs.add((s.production_qid, s.place_key))
 
+    # Mumbai only (ADR-024): a title stays only if it was filmed at a place we
+    # load. New TMDB releases with no known spot don't belong here either.
+    filmed = {s.production_qid for s in c.shots}
+    every_title = {q: p.title for q, p in prods.items()}  # for the review queue
+    c.drop("productions: no spot in our cities", sum(q not in filmed for q in prods))
+    prods = {q: p for q, p in prods.items() if q in filmed}
+    c.productions = list(prods.values())
+    c.drop("tmdb releases: no spot in our cities", len(c.releases))
+    c.releases = []
+    on_tmdb = {(p.type, p.tmdb_id) for p in c.productions if p.tmdb_id is not None}
+    c.tmdb_credits = [
+        x for x in c.tmdb_credits if (x.production_type, x.production_tmdb_id) in on_tmdb
+    ]
+    cast = {x.person_tmdb_id for x in c.tmdb_credits}
+    c.tmdb_people = [x for x in c.tmdb_people if x.tmdb_id in cast]
+
     # Cast from the city step, plus cast fetched later for article titles.
     credit_dirs = (wd, processed / "credits")
     people = {
@@ -160,11 +180,13 @@ def read_catalog(processed: Path = PROCESSED_DIR) -> Catalog:
     # Only people credited on a loaded production; nobody else is stored.
     c.people = [people[q] for q in sorted(used)]
 
-    known_titles = {**{q: p.title for q, p in prods.items()},
-                    **{r.wikidata_qid: r.title for r in c.releases if r.wikidata_qid}}  # fmt: skip
+    known_titles = every_title
     unmatched = processed / "extract" / "unmatched.jsonl"
     for u in read_jsonl(unmatched) if unmatched.exists() else []:
         title = known_titles.get(u.get("production_qid", ""))
+        if u.get("city") and u["city"] not in CITY_NAMES:
+            c.drop("article mentions: another city")
+            continue
         if not title or not u.get("place_text"):
             c.drop("article mentions: unknown title")
             continue
@@ -174,7 +196,16 @@ def read_catalog(processed: Path = PROCESSED_DIR) -> Catalog:
                          "note": note or None})  # fmt: skip
 
     commons: set[int] = set()
-    for ph in _read(processed / "photos.jsonl", Photo, c, "photos"):
+    # The Mumbai collection's Commons photos too (ADR-022), for spots only it
+    # has: only those CLIP says show a place, not people (evals/scene_filter.py).
+    scene_file = processed / "mumbai" / "labels" / "scene.json"
+    scene = json.loads(scene_file.read_text()) if scene_file.exists() else {}
+    mumbai = [
+        ph
+        for ph in _read(processed / "mumbai" / "photos.jsonl", Photo, c, "photos")
+        if scene.get(ph.local_path or "", 0.0) >= MIN_PLACE
+    ]
+    for ph in [*_read(processed / "photos.jsonl", Photo, c, "photos"), *mumbai]:
         if ph.place_key not in place_keys:
             c.drop("photos: unknown place")
         elif ph.commons_id in commons:

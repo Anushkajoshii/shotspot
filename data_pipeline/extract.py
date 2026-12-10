@@ -61,6 +61,8 @@ MAX_ARTICLE_CHARS = 6000
 LIVE_CONFIDENCE = 0.8
 OUT_DIR = PROCESSED_DIR / "extract"
 INDIAN_TITLES = PROCESSED_DIR / "indian" / "titles.jsonl"
+MUMBAI_TITLES = PROCESSED_DIR / "mumbai" / "titles.jsonl"  # data_pipeline/mumbai_titles.py
+MUMBAI_PLACES = PROCESSED_DIR / "mumbai" / "places.jsonl"  # data_pipeline/mumbai.py
 LLM_CACHE = CACHE_DIR / "extract"
 SOURCE = "wikipedia+groq"
 
@@ -74,21 +76,20 @@ INSTRUCTION_LIKE = re.compile(
     re.I,
 )
 CITY_NAMES = {c.name for c in CITIES}
-CITY_ALIASES = {"bombay": "Mumbai", "navi mumbai": "Mumbai", "panaji": "Goa", "panjim": "Goa",
-                "la": "Los Angeles", "hollywood": "Los Angeles", "pink city": "Jaipur",
-                "new delhi": "Delhi", "old delhi": "Delhi", "secunderabad": "Hyderabad",
-                "blue city": "Jodhpur", "city of lakes": "Udaipur"}  # fmt: skip
+CITY_ALIASES = {"bombay": "Mumbai", "navi mumbai": "Mumbai"}
 # Other names articles use for places we know (normalised -> our name).
 PLACE_ALIASES = {
-    "qutub minar": "Qutb Minar", "qutab minar": "Qutb Minar",
     "victoria terminus": "Chhatrapati Shivaji Maharaj Terminus",
     "vt station": "Chhatrapati Shivaji Maharaj Terminus",
     "cst": "Chhatrapati Shivaji Maharaj Terminus",
     "chhatrapati shivaji terminus": "Chhatrapati Shivaji Maharaj Terminus",
     "bandra worli sea link": "Bandra\u2013Worli Sea Link", "sea link": "Bandra\u2013Worli Sea Link",
     "haji ali": "Haji Ali Dargah", "bandstand": "Bandstand Promenade",
-    "queen's necklace": "Marine Drive", "red fort": "Red Fort", "lal qila": "Red Fort",
-    "mehrangarh": "Mehrangarh Fort", "golconda fort": "Golconda",
+    "queen's necklace": "Marine Drive",
+    "chowpatty": "Girgaum Chowpatty", "chowpatty beach": "Girgaum Chowpatty",
+    "prince of wales museum": "Chhatrapati Shivaji Maharaj Vastu Sangrahalaya",
+    "mahalaxmi race course": "Mahalaxmi Racecourse", "bandra fort": "Castella de Aguada",
+    "afghan church": "Afghan Church", "elephanta": "Elephanta Caves",
 }  # fmt: skip
 
 SYSTEM_PROMPT = f"""You extract filming locations from an encyclopedia article.
@@ -345,6 +346,11 @@ def match_place(m: Mention, city: str, places: Sequence[Place]) -> Place | None:
     alias = PLACE_ALIASES.get(want.removeprefix("the "))
     if alias:
         want = normalise(alias)
+    else:  # an alias inside a longer mention: "Mumbai's Victoria Terminus station"
+        for short, name in sorted(PLACE_ALIASES.items(), key=lambda kv: -len(kv[0])):
+            if len(short) >= 6 and re.search(rf"\b{re.escape(short)}\b", want):
+                want = normalise(name)
+                break
     in_city = [p for p in places if p.city == city]
     for p in in_city:
         if normalise(p.name) == want:
@@ -455,6 +461,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--indian", action="store_true",
         help="read only the well-known Indian titles, most-known first (backfill)",
     )  # fmt: skip
+    parser.add_argument(
+        "--mumbai", action="store_true",
+        help="read only films shot or set in Mumbai (ADR-022), shot-in first",
+    )  # fmt: skip
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     key = get_settings().groq_api_key
@@ -463,6 +473,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 1
 
     places = [Place.model_validate(r) for r in read_jsonl(PROCESSED_DIR / "places_merged.jsonl")]
+    # Mumbai spots found only by data_pipeline/mumbai.py (ADR-022) can be matched too.
+    if MUMBAI_PLACES.exists():
+        have = {p.key for p in places}
+        places += [
+            q
+            for q in (Place.model_validate(r) for r in read_jsonl(MUMBAI_PLACES))
+            if q.key not in have
+        ]
     prods = [
         Production.model_validate(r)
         for r in read_jsonl(PROCESSED_DIR / "wikidata" / "productions.jsonl")
@@ -478,7 +496,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     done_path = OUT_DIR / "done.jsonl"
     done = {r["production_qid"] for r in read_jsonl(done_path)} if done_path.exists() else set()
     india = titles_shot_in_india() | {p.wikidata_qid for p in indian if p.wikidata_qid}
-    if args.indian:
+    mumbai = [Production.model_validate(r) for r in read_jsonl(MUMBAI_TITLES)] if (
+        args.mumbai and MUMBAI_TITLES.exists()) else []  # fmt: skip
+    prods += [p for p in mumbai if p.wikidata_qid not in known]
+    if args.mumbai:
+        batch = [p for p in mumbai if p.wikidata_qid not in done][: args.limit]
+    elif args.indian:
         batch = [p for p in indian if p.wikidata_qid not in done][: args.limit]
     else:
         batch = pick_batch(prods, done, args.limit, india)

@@ -3,12 +3,10 @@ name: Weekly update
 # Once a week: new titles and filming spots in, the "New on ShotSpot" feed
 # refreshed (ADR-008). Runs data_pipeline/weekly.py.
 #
-# No passwords live in GitHub. The job signs in to Google Cloud keylessly
-# (Workload Identity Federation) as the `shotspot-weekly` service account,
-# which may only: read three secrets (Supabase DB URL, TMDB, Groq), read and
-# write its own private working bucket, and read the live bundle's catalogue.
-# That identity only works from this repository's main branch, and this
-# workflow never runs for pull requests.
+# Its keys (Supabase DB URL, TMDB, Groq, and HF_TOKEN for the private store on
+# Hugging Face) are secrets of the GitHub "weekly" environment, which only the
+# main branch may use; this workflow never runs for pull requests. Last week's
+# working files and the live bundle's catalogue come from the private store.
 
 on:
   schedule:
@@ -21,7 +19,6 @@ on:
 
 permissions:
   contents: read
-  id-token: write  # keyless sign-in to Google Cloud
   issues: write    # one issue that tracks places waiting for the next model release
 
 concurrency:
@@ -33,61 +30,43 @@ jobs:
     if: github.repository == 'Anushkajoshii/shotspot' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 150
+    environment: weekly
     env:
-      PIPE_BUCKET: ${{ vars.GCP_PIPELINE_BUCKET }}
-      BUNDLES_BUCKET: ${{ vars.GCP_PROJECT }}-shotspot-bundles
-      # Model-experiment files (keypoints, film-look frames) aren't needed weekly.
-      SKIP: "^(aliked|film_look|views_eval)/"
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      SHOTSPOT_HF_STORE: ${{ vars.SHOTSPOT_HF_STORE }}
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
       - name: Install
-        run: uv sync --frozen --group db
-
-      - uses: google-github-actions/auth@v3
-        with:
-          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
-          service_account: ${{ vars.GCP_WEEKLY_SA }}
-      - uses: google-github-actions/setup-gcloud@v3
+        run: uv sync --frozen --group db --group release
 
       - name: Restore last week's working files
+        id: restore
         run: |
           mkdir -p data/processed data/cache build
-          if gcloud storage ls "gs://${PIPE_BUCKET}/state/" >/dev/null 2>&1; then
-            gcloud storage rsync --recursive --quiet --exclude "$SKIP" "gs://${PIPE_BUCKET}/state/processed" data/processed
-            gcloud storage rsync --recursive --quiet "gs://${PIPE_BUCKET}/state/cache" data/cache
-          else
-            echo "::error::No working files in gs://${PIPE_BUCKET}/state yet. Seed them once (make weekly-seed)."
-            exit 1
-          fi
+          uv run python -m api.release pull-state \
+            || { echo "::error::No working files in the store yet. Seed them once (make weekly-seed)."; exit 1; }
 
       - name: Catalogue of the live model bundle (for the index check)
         run: |
-          gcloud storage cp --quiet "gs://${BUNDLES_BUCKET}/bundles/$(cat api/BUNDLE_VERSION)/catalog.json" build/catalog.json \
+          uv run python -m api.release fetch-catalog --out build/catalog.json \
             || echo "::warning::Live catalogue not found; the index check will be skipped."
-
-      - name: Keys from Secret Manager (masked in every log)
-        run: |
-          for pair in SUPABASE_DB_URL:shotspot-weekly-db-url TMDB_API_KEY:shotspot-weekly-tmdb-token \
-                      GROQ_API_KEY:shotspot-weekly-groq-key; do
-            name="${pair%%:*}"; secret="${pair#*:}"
-            value="$(gcloud secrets versions access latest --secret "$secret")"
-            echo "::add-mask::$value"
-            echo "$name=$value" >> "$GITHUB_ENV"
-          done
 
       - name: Run the weekly update
         run: |
-          uv run --group db python -m data_pipeline.weekly \
+          uv run python -m data_pipeline.weekly \
             --catalog build/catalog.json --extract-limit "${{ inputs.extract_limit || '60' }}"
 
-      - name: Save working files (even after a failure, so progress isn't lost)
-        if: always()
-        run: |
-          gcloud storage rsync --recursive --quiet --exclude "$SKIP" data/processed "gs://${PIPE_BUCKET}/state/processed"
-          gcloud storage rsync --recursive --quiet data/cache "gs://${PIPE_BUCKET}/state/cache"
+      # Even after a failure, so progress isn't lost; never when nothing was restored
+      # (that would replace the store's copy with empty folders).
+      - name: Save working files
+        if: always() && steps.restore.outcome == 'success'
+        run: uv run python -m api.release push-state
 
       - name: Track places waiting for the next model release
         if: always() && hashFiles('data/processed/weekly/report.json') != ''

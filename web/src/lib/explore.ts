@@ -37,8 +37,9 @@ export const cityPath = (lang: Locale, city: string) => `/${lang}/explore/${slug
 
 // ---- Cities -------------------------------------------------------------------
 
-/** ShotSpot is India-first: these lead the Explore page, in this order. */
-export const FEATURED_CITIES = ["Mumbai", "Delhi", "Hyderabad", "Jaipur", "Goa", "Agra", "Udaipur", "Jodhpur", "Los Angeles"];
+/** ShotSpot knows one city, in depth (ADR-024). */
+export const HOME_CITY = "Mumbai";
+export const FEATURED_CITIES = [HOME_CITY];
 
 export function sortCities<T extends { city: string; shots: number }>(cities: T[]): T[] {
   const rank = (c: T) => {
@@ -116,6 +117,8 @@ export interface CityPlace {
   precision: "city" | "area" | "spot";
   popularity: number;
   productions: ProductionRef[];
+  /** Photos of it in the live recognition index; null or missing: not counted yet. */
+  index_photos?: number | null;
 }
 
 export interface ProductionDetail {
@@ -167,6 +170,25 @@ export function trailPoints(stops: TrailStop[]): { id: number; name: string; lat
 }
 
 /** "457 m" / "2.8 km" */
+/**
+ * How well photo search knows a place, from its photos in the live index
+ * (ADR-022, Mumbai test set): 10+ photos, right first time 85-92% of the time;
+ * 5-9, about 70%; under 5, about a third. null: not counted, so say nothing.
+ */
+export type Coverage = "known" | "some" | "few";
+
+export function coverage(indexPhotos: number | null | undefined): Coverage | null {
+  if (indexPhotos == null || !Number.isFinite(indexPhotos)) return null;
+  return indexPhotos >= 10 ? "known" : indexPhotos >= 5 ? "some" : "few";
+}
+
+/** Map pin dot per coverage: solid (known), ringed (some photos), grey (few). */
+export const PIN: Record<Coverage, string> = {
+  known: "border-2 border-white bg-[var(--accent)]",
+  some: "border-[3px] border-[var(--accent)] bg-white",
+  few: "border-2 border-white bg-neutral-400",
+};
+
 export function formatDistance(m: number): string {
   return m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`;
 }

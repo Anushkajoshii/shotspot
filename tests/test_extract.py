@@ -18,7 +18,7 @@ The heroes travel to Paris and the Taj Mahal in the story.
 
 == Production ==
 Principal photography took place at the Gateway of India in Mumbai, where the climax was shot.
-Some scenes were filmed at Hawa Mahal in Jaipur during winter.
+Some scenes were filmed at Marine Drive in Mumbai during winter.
 A song was shot on Bandstand Promenade in Bandra.
 
 == Release ==
@@ -28,8 +28,8 @@ The film released in 2019.
 PLACES = [
     Place(name="Gateway of India", wikidata_qid="Q1", city="Mumbai", country="India",
           lat=18.92, lon=72.83, source="t"),
-    Place(name="Hawa Mahal", wikidata_qid="Q2", city="Jaipur", country="India",
-          lat=26.92, lon=75.82, source="t"),
+    Place(name="Marine Drive", wikidata_qid="Q2", city="Mumbai", country="India",
+          lat=18.94, lon=72.82, source="t"),
     Place(name="Mumbai", wikidata_qid="Q3", city="Mumbai", country="India",
           lat=19.07, lon=72.87, precision="city", source="t"),
 ]  # fmt: skip
@@ -44,14 +44,14 @@ def mention(place, city, quote, confidence=0.9, scene=None):
 Q_GATEWAY = (
     "Principal photography took place at the Gateway of India in Mumbai, where the climax was shot."
 )
-Q_HAWA = "Some scenes were filmed at Hawa Mahal in Jaipur during winter."
+Q_HAWA = "Some scenes were filmed at Marine Drive in Mumbai during winter."
 Q_BANDSTAND = "A song was shot on Bandstand Promenade in Bandra."
 Q_PLOT = "The heroes travel to Paris and the Taj Mahal in the story."
 
 GOOD_ANSWER = {
     "mentions": [
         mention("Gateway of India", "Mumbai", Q_GATEWAY, 0.95, "the climax"),
-        mention("Hawa Mahal", "Jaipur", Q_HAWA, 0.6),
+        mention("Marine Drive", "Mumbai", Q_HAWA, 0.6),
         mention("Bandstand Promenade", "Mumbai", Q_BANDSTAND, 0.9),
         # Made up: this sentence is not in the article.
         mention("Taj Mahal", "Mumbai", "The finale was filmed at the Taj Mahal in Mumbai.", 0.99),
@@ -257,13 +257,10 @@ def test_a_city_name_never_matches_a_longer_place_in_that_city():
 def test_other_names_for_known_places_match():
     csmt = Place(name="Chhatrapati Shivaji Maharaj Terminus", wikidata_qid="Q235884",
                  city="Mumbai", country="India", lat=18.94, lon=72.83, source="t")  # fmt: skip
-    qutb = Place(name="Qutb Minar", wikidata_qid="Q187635", city="Delhi", country="India",
-                 lat=28.52, lon=77.18, source="t")  # fmt: skip
 
     def m(place, city):
         return extract.Mention(place=place, city=city, quote="a long enough quote", confidence=1)
 
     assert extract.match_place(m("Victoria Terminus", "Mumbai"), "Mumbai", [csmt]) is csmt
-    assert extract.match_place(m("the Qutub Minar", "Delhi"), "Delhi", [qutb]) is qutb
-    assert extract.city_of(m("a spot", "New Delhi")) == "Delhi"
-    assert extract.city_of(m("a spot", "Secunderabad")) == "Hyderabad"
+    assert extract.city_of(m("a spot", "Bombay")) == "Mumbai"
+    assert extract.city_of(m("a spot", "New Delhi")) is None  # Mumbai only (ADR-024)

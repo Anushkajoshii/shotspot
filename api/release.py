@@ -1,18 +1,24 @@
-"""Build and release the ShotSpot API on Google Cloud Run.
+"""Model bundles and the weekly job's files, kept in a private store on Hugging Face.
 
-    stage           put Dockerfile, code, requirements and a bundle in build/space/
-    upload-bundle   copy a tested model bundle to the private bundles bucket
-    fetch-bundle    download the bundle named in api/BUNDLE_VERSION (what CI does)
+    upload-bundle       copy a tested model bundle to the private store
+    fetch-bundle        download the bundle named in api/BUNDLE_VERSION
+    upload-smoke        copy the smoke photos (build/smoke) to the private store
+    fetch-smoke         download the held-out smoke photos (CI quality gate)
+    fetch-catalog       the live bundle's catalogue (the weekly job's index check)
+    pull-state / push-state   the weekly job's working files
+    store-weekly-secrets      copy the weekly job's keys from .env to GitHub (never printed)
 
 Releasing a model:
     1. make bundle                  (after the evaluation looks good)
-    2. make upload-bundle           (copies it to the private bucket)
-    3. edit api/BUNDLE_VERSION, open a PR. When it merges, CI builds and deploys it.
+    2. make upload-bundle           (copies it to the private store)
+    3. edit api/BUNDLE_VERSION, open a PR. When it merges and CI passes, Render
+       rebuilds the API image with that bundle (api/Dockerfile) and deploys it.
 
 So every deploy is a git commit: which code AND which model are live is always
 recorded in the repo's history (ADR-014, ADR-015).
 
-Settings come from the environment: GCP_PROJECT, GCP_REGION, GCP_BUNDLES_BUCKET.
+The store is a PRIVATE Hugging Face dataset repo, named by SHOTSPOT_HF_STORE
+(default <you>/shotspot-store). The token comes from HF_TOKEN or `hf auth login`.
 """
 
 from __future__ import annotations
@@ -25,8 +31,6 @@ from collections.abc import Sequence
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-STAGE = ROOT / "build" / "space"
-CODE_DIRS = ("data_pipeline", "ml", "api")
 VERSION_FILE = ROOT / "api" / "BUNDLE_VERSION"
 
 
@@ -34,65 +38,63 @@ def bundle_version() -> str:
     return VERSION_FILE.read_text().strip()
 
 
-def bucket() -> str:
-    name = os.environ.get("GCP_BUNDLES_BUCKET")
-    if not name:
-        project = os.environ.get("GCP_PROJECT")
-        if not project:
-            raise SystemExit("Set GCP_PROJECT (and optionally GCP_BUNDLES_BUCKET) in .env")
-        name = f"{project}-shotspot-bundles"
-    return name
+# The weekly job's model-experiment files (keypoints, film-look frames) aren't needed.
+STATE_SKIP = ("aliked", "film_look", "views_eval")
 
 
-def export_requirements(dest: Path) -> None:
-    """Exact versions with hashes, from uv.lock: main dependencies + the api group."""
-    subprocess.run(
-        [
-            "uv",
-            "export",
-            "--frozen",
-            "--no-dev",
-            "--group",
-            "api",
-            "--no-emit-project",
-            "--format",
-            "requirements-txt",
-            "--no-header",
-            "-o",
-            str(dest),
-        ],
-        check=True,
-        cwd=ROOT,
-        stdout=subprocess.DEVNULL,
-    )
+def _hub():
+    from huggingface_hub import HfApi
+
+    return HfApi(token=os.environ.get("HF_TOKEN") or None)
 
 
-def stage(bundle: Path | None, out: Path = STAGE) -> Path:
-    if out.exists():
-        shutil.rmtree(out)
-    out.mkdir(parents=True)
-    for d in CODE_DIRS:
-        shutil.copytree(
-            ROOT / d, out / d, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "Dockerfile")
+def _repo(env: str, name: str) -> str:
+    repo = os.environ.get(env)
+    if repo:
+        return repo
+    return f"{_hub().whoami()['name']}/{name}"
+
+
+def store() -> str:
+    return _repo("SHOTSPOT_HF_STORE", "shotspot-store")
+
+
+def _download(prefix: str, out: Path) -> Path:
+    """Copy <prefix>/* from the private store into out/ (flat, like `cp -r prefix/* out`)."""
+    import tempfile
+
+    from huggingface_hub import snapshot_download
+
+    out.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        snapshot_download(
+            store(),
+            repo_type="dataset",
+            allow_patterns=[f"{prefix}/*"],
+            local_dir=tmp,
+            token=os.environ.get("HF_TOKEN") or None,
         )
-    shutil.copy2(ROOT / "api" / "Dockerfile", out / "Dockerfile")
-    export_requirements(out / "requirements.txt")
-    if bundle:
-        shutil.copytree(bundle, out / "bundle")
+        src = Path(tmp) / prefix
+        if not src.is_dir():
+            raise SystemExit(f"Nothing at {prefix}/ in the store {store()}")
+        shutil.copytree(src, out, dirs_exist_ok=True)
     return out
-
-
-def _gcloud(*args: str) -> None:
-    subprocess.run(["gcloud", *args], check=True)
 
 
 def upload_bundle(path: Path) -> None:
     from api.recognise import verify_bundle
 
     manifest = verify_bundle(path)  # never upload a damaged bundle
-    dest = f"gs://{bucket()}/bundles/{manifest['version']}/"
-    _gcloud("storage", "cp", "--recursive", f"{path}/*", dest)
-    print(f"Uploaded {manifest['version']} to {dest}")
+    api = _hub()
+    api.create_repo(store(), repo_type="dataset", private=True, exist_ok=True)
+    api.upload_folder(
+        repo_id=store(),
+        repo_type="dataset",
+        folder_path=path,
+        path_in_repo=f"bundles/{manifest['version']}",
+        commit_message=f"Bundle {manifest['version']}",
+    )
+    print(f"Uploaded {manifest['version']} to the private store {store()}")
     print(f"To release it: set api/BUNDLE_VERSION to '{manifest['version']}' and open a PR.")
 
 
@@ -100,8 +102,7 @@ def fetch_bundle(out: Path) -> Path:
     from api.recognise import verify_bundle
 
     version = bundle_version()
-    out.mkdir(parents=True, exist_ok=True)
-    _gcloud("storage", "cp", "--recursive", f"gs://{bucket()}/bundles/{version}/*", str(out))
+    _download(f"bundles/{version}", out)
     manifest = verify_bundle(out)
     if manifest["version"] != version:
         raise SystemExit(f"Bundle says {manifest['version']}, BUNDLE_VERSION says {version}")
@@ -109,57 +110,112 @@ def fetch_bundle(out: Path) -> Path:
     return out
 
 
-def store_secret() -> None:
-    """Send the Supabase service key (and the Groq key for /ask) from .env to Secret Manager
-    over stdin (never printed)."""
-    from dotenv import dotenv_values
+# v3: 60 Mumbai test photos (ADR-024); v2 was 60 photos across nine cities.
+SMOKE = "smoke/v3"
 
-    key = dotenv_values(ROOT / ".env").get("SUPABASE_SERVICE_ROLE_KEY") or ""
-    if not key:
-        raise SystemExit("SUPABASE_SERVICE_ROLE_KEY is empty in .env")
-    subprocess.run(
-        ["gcloud", "secrets", "versions", "add", "shotspot-supabase-service-key", "--data-file=-"],
-        input=key.encode(),
-        check=True,
-        capture_output=True,
+
+def upload_smoke(path: Path) -> None:
+    api = _hub()
+    api.upload_folder(
+        repo_id=store(),
+        repo_type="dataset",
+        folder_path=path,
+        path_in_repo=SMOKE,
+        allow_patterns=["*.jpg"],
+        commit_message=f"Smoke photos {SMOKE}",
     )
-    print("Stored a new version of the Supabase service key in Secret Manager.")
-    groq = dotenv_values(ROOT / ".env").get("GROQ_API_KEY") or ""
-    if groq:
-        subprocess.run(
-            ["gcloud", "secrets", "versions", "add", "shotspot-api-groq-key", "--data-file=-"],
-            input=groq.encode(),
-            check=True,
-            capture_output=True,
+    print(f"Uploaded {sum(1 for _ in path.glob('*.jpg'))} smoke photos to {SMOKE}")
+
+
+def fetch_smoke(out: Path) -> Path:
+    _download(SMOKE, out)
+    print(f"Fetched {sum(1 for _ in out.iterdir())} smoke photos")
+    return out
+
+
+def fetch_catalog(out: Path) -> Path:
+    from huggingface_hub import hf_hub_download
+
+    out.parent.mkdir(parents=True, exist_ok=True)
+    got = hf_hub_download(
+        store(),
+        f"bundles/{bundle_version()}/catalog.json",
+        repo_type="dataset",
+        token=os.environ.get("HF_TOKEN") or None,
+    )
+    shutil.copy2(got, out)
+    return out
+
+
+def _skip_state(tarinfo):
+    parts = Path(tarinfo.name).parts
+    if len(parts) > 1 and parts[0] == "processed" and parts[1] in STATE_SKIP:
+        return None
+    return tarinfo
+
+
+def push_state(data: Path = ROOT / "data") -> None:
+    """Pack data/processed and data/cache into one archive and replace the store's copy.
+    History is squashed afterwards, so old weeks don't pile up in storage."""
+    import tarfile
+    import tempfile
+
+    api = _hub()
+    with tempfile.TemporaryDirectory() as tmp:
+        archive = Path(tmp) / "state.tar.gz"
+        with tarfile.open(archive, "w:gz") as tar:
+            for part in ("processed", "cache"):
+                if (data / part).is_dir():
+                    tar.add(data / part, arcname=part, filter=_skip_state)
+        api.upload_file(
+            path_or_fileobj=str(archive),
+            path_in_repo="state/state.tar.gz",
+            repo_id=store(),
+            repo_type="dataset",
+            commit_message="Weekly working files",
         )
-        print("Stored a new version of the Groq key for /ask in Secret Manager.")
+    api.super_squash_history(store(), repo_type="dataset")
+    print("Saved the weekly working files to the store.")
 
 
-# .env name -> Secret Manager secret the weekly job reads (infra/gcp_setup.sh
-# lets ONLY the weekly identity read these, and only from the main branch).
-WEEKLY_SECRETS = {
-    "SUPABASE_DB_URL": "shotspot-weekly-db-url",
-    "TMDB_API_KEY": "shotspot-weekly-tmdb-token",
-    "GROQ_API_KEY": "shotspot-weekly-groq-key",
-}
+def pull_state(data: Path = ROOT / "data") -> None:
+    import tarfile
+
+    from huggingface_hub import hf_hub_download
+
+    got = hf_hub_download(
+        store(),
+        "state/state.tar.gz",
+        repo_type="dataset",
+        token=os.environ.get("HF_TOKEN") or None,
+    )
+    data.mkdir(parents=True, exist_ok=True)
+    with tarfile.open(got) as tar:
+        tar.extractall(data, filter="data")  # "data" refuses links and paths outside data/
+    print("Restored the weekly working files.")
+
+
+# .env names the weekly job needs, stored as secrets of the GitHub "weekly"
+# environment (only the main branch may use it).
+WEEKLY_SECRETS = ("SUPABASE_DB_URL", "TMDB_API_KEY", "GROQ_API_KEY")
 
 
 def store_weekly_secrets() -> None:
-    """Send the weekly job's three keys from .env to Secret Manager over stdin (never printed)."""
+    """Send the weekly job's keys from .env to GitHub over stdin (never printed)."""
     from dotenv import dotenv_values
 
     env = dotenv_values(ROOT / ".env")
     missing = [name for name in WEEKLY_SECRETS if not env.get(name)]
     if missing:
         raise SystemExit(f"Empty in .env: {', '.join(missing)}")
-    for name, secret in WEEKLY_SECRETS.items():
+    for name in WEEKLY_SECRETS:
         subprocess.run(
-            ["gcloud", "secrets", "versions", "add", secret, "--data-file=-"],
+            ["gh", "secret", "set", name, "--env", "weekly"],
             input=(env[name] or "").encode(),
             check=True,
             capture_output=True,
         )
-        print(f"Stored a new version of {secret} (from {name}).")
+        print(f"Stored {name} for the weekly job.")
 
 
 def main(argv: Sequence[str] | None = None) -> None:
@@ -168,28 +224,32 @@ def main(argv: Sequence[str] | None = None) -> None:
     load_dotenv(ROOT / ".env")
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = parser.add_subparsers(dest="cmd", required=True)
-    s = sub.add_parser("stage")
-    s.add_argument("--bundle", type=Path)
     u = sub.add_parser("upload-bundle")
     u.add_argument("--bundle", type=Path, required=True)
-    sub.add_parser("store-secret")
+    us = sub.add_parser("upload-smoke")
+    us.add_argument("--images", type=Path, default=ROOT / "build" / "smoke")
     sub.add_parser("store-weekly-secrets")
-    sub.add_parser("project", help="print GCP_PROJECT from .env")
-    f = sub.add_parser("fetch-bundle")
-    f.add_argument("--out", type=Path, default=ROOT / "build" / "bundle")
+    sub.add_parser("push-state")
+    sub.add_parser("pull-state")
+    for name, default in (
+        ("fetch-bundle", ROOT / "build" / "bundle"),
+        ("fetch-smoke", ROOT / "build" / "smoke"),
+        ("fetch-catalog", ROOT / "build" / "catalog.json"),
+    ):
+        f = sub.add_parser(name)
+        f.add_argument("--out", type=Path, default=default)
     args = parser.parse_args(argv)
-    if args.cmd == "stage":
-        print("Staged at", stage(args.bundle))
-    elif args.cmd == "store-secret":
-        store_secret()
-    elif args.cmd == "store-weekly-secrets":
-        store_weekly_secrets()
-    elif args.cmd == "project":
-        print(os.environ.get("GCP_PROJECT", ""))
-    elif args.cmd == "upload-bundle":
-        upload_bundle(args.bundle)
-    else:
-        fetch_bundle(args.out)
+    commands = {
+        "upload-bundle": lambda: upload_bundle(args.bundle),
+        "upload-smoke": lambda: upload_smoke(args.images),
+        "store-weekly-secrets": store_weekly_secrets,
+        "push-state": push_state,
+        "pull-state": pull_state,
+        "fetch-bundle": lambda: fetch_bundle(args.out),
+        "fetch-smoke": lambda: fetch_smoke(args.out),
+        "fetch-catalog": lambda: fetch_catalog(args.out),
+    }
+    commands[args.cmd]()
 
 
 if __name__ == "__main__":
