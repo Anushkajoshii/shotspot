@@ -32,3 +32,4 @@ Short notes on the big choices behind ShotSpot: what we chose and why.
 | [026](0026-licences-a-business-may-reuse.md) | Only data a business may reuse: licence check, TMDB stills out, poster switch |
 | [027](0027-photos-and-film-frames-apart.md) | Photos and film frames are measured apart, and both gate releases |
 | [028](0028-fill-thin-spots.md) | Fill thin spots: photos found by location, and a public work list |
+| [029](0029-shotguessr.md) | ShotGuessr: a daily game played in the browser |

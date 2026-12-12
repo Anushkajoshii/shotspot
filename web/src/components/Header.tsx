@@ -20,7 +20,7 @@ export function Header({ lang, dict }: { lang: Locale; dict: Dictionary; path?: 
           <Link href={`/${lang}/near`} className={link}>{dict.nav.near}</Link>
           <Link href={`/${lang}/explore`} className={link}>{dict.nav.explore}</Link>
           <Link href={`/${lang}/explore#ask`} className={link}>{dict.nav.ask}</Link>
-          <Link href={`/${lang}/privacy`} className={`hidden sm:inline-block ${link}`}>{dict.nav.privacy}</Link>
+          <Link href={`/${lang}/guess`} className={link}>{dict.nav.play}</Link>
           <AccountLink lang={lang} signIn={dict.signin.account} mine={dict.signin.mine} />
         </nav>
       </div>

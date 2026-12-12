@@ -11,7 +11,8 @@
     "near": "Near me",
     "ask": "Ask",
     "model": "How well it works",
-    "work": "Help wanted"
+    "work": "Help wanted",
+    "play": "Play"
   },
   "hero": {
     "eyebrow": "Mumbai, spot by spot",
@@ -429,5 +430,35 @@
     "cta": "Search a photo",
     "more": "See every gap",
     "bodyNone": "The model hasn’t seen a photo of this spot yet, so it can’t recognise it. Taken one here? Search it on the home page and tick “Help improve ShotSpot”."
+  },
+  "guess": {
+    "kicker": "ShotGuessr · No. {n}",
+    "title": "Where in Mumbai is this?",
+    "subtitle": "Five filming spots a day, the same for everyone. Tap the map where you think the photo was taken. The closer, the more points.",
+    "round": "Round {i} of {total}",
+    "levels": {
+      "easy": "Easy",
+      "medium": "Medium",
+      "hard": "Hard"
+    },
+    "tapMap": "Tap the map to place your guess",
+    "guess": "Guess",
+    "next": "Next round",
+    "finish": "See your score",
+    "away": "{distance} away",
+    "onSpot": "Right on the spot!",
+    "points": "{p} points",
+    "answer": "It was {name}",
+    "photoBy": "Photo: {author}, {licence}",
+    "source": "source",
+    "doneTitle": "Today’s score",
+    "total": "{total} of {max}",
+    "share": "Share",
+    "copied": "Copied",
+    "again": "Come back tomorrow for five new spots.",
+    "photoAlt": "A Mumbai filming spot, round {i}",
+    "mapLabel": "Map of Mumbai to place your guess",
+    "metaTitle": "ShotGuessr: guess where in Mumbai",
+    "metaDescription": "A daily game: five photos of Mumbai filming spots, guess each on the map."
   }
 }
