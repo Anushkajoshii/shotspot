@@ -1,0 +1,46 @@
+{
+  "bundle": "dinov2-small-ft-people-20261210-mumbai-only",
+  "protocol": "variant chosen on dev (index photos, leave one photographer out), measured once on the frozen test set",
+  "recall@1": {
+    "centre": {
+      "dev": 0.43333333333333335,
+      "test": 0.9130434782608695
+    },
+    "flip": {
+      "dev": 0.44,
+      "test": 0.9202898550724637
+    },
+    "full": {
+      "dev": 0.43,
+      "test": 0.9166666666666666
+    },
+    "centre+full": {
+      "dev": 0.435,
+      "test": 0.9166666666666666
+    },
+    "three": {
+      "dev": 0.43333333333333335,
+      "test": 0.9347826086956522
+    },
+    "three+full": {
+      "dev": 0.445,
+      "test": 0.9384057971014492
+    }
+  },
+  "n": {
+    "dev": 600,
+    "test": 276
+  },
+  "chosen_on_dev": "flip",
+  "chosen_among": "variants of at most 2 views",
+  "views": {
+    "centre": 1,
+    "flip": 2,
+    "full": 1,
+    "centre+full": 2,
+    "three": 3,
+    "three+full": 4
+  },
+  "ms_per_view_here": 40.58735864726001,
+  "centre_matches_index_vector": 0.9771689497716894
+}

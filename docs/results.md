@@ -34,6 +34,19 @@ The CI smoke set is 60 Mumbai test photos: Recall@1 91.7%, Recall@5 96.7%, answe
 
 The sections below describe the earlier nine-city model and test set.
 
+### Tried on 12 December, not shipped: close-call keypoints and multi-crop (M16)
+
+Chosen on a 600-photo dev set, then measured once on the Mumbai test set (ADR-034).
+
+| Change | Test Recall@1 | Shipped? |
+|---|---|---|
+| Live | 91.3% | |
+| Keypoint second opinion on close calls (ALIKED + LightGlue) | **93.5%** (6 fixed, 0 broken) | No: needs torch, too big for the free server |
+| Same with SIFT (fits the free server) | 91.3% | No: doesn't help |
+| Centre + mirror query (dev's pick within the speed budget) | 92.0% | No: within noise, doubles embedding time |
+| Left, centre and right crops | 93.5% | No: gains on test only, not on dev |
+| int8 query against the full-precision index | 91.3%, 2.2× faster embedding | Ready |
+
 ## Recognising a place
 
 **Live model:** `dinov2-small-ft-people-20261202b-all` (8,616 photos of 924

@@ -37,3 +37,4 @@ Short notes on the big choices behind ShotSpot: what we chose and why.
 | [031](0031-frame-to-film-proposals.md) | Frame-to-film links are proposals until a person checks them |
 | [032](0032-indian-language-wikipedias.md) | Filming spots from Hindi, Marathi and Gujarati Wikipedia, reviewed before going live |
 | [033](0033-turnstile-terms-contact.md) | Turnstile on writes, terms of use, and one contact line |
+| [034](0034-model-upgrades-measured.md) | Model upgrades measured: a keypoint second opinion works but needs more than the free server |
