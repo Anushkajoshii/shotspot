@@ -10,7 +10,8 @@
     "add": "Add a spot",
     "near": "Near me",
     "ask": "Ask",
-    "model": "How well it works"
+    "model": "How well it works",
+    "work": "Help wanted"
   },
   "hero": {
     "eyebrow": "Mumbai, spot by spot",
@@ -404,5 +405,29 @@
     "unknown": "of other cities’ photos turned away",
     "places": "Mumbai places it knows",
     "more": "How it was measured"
+  },
+  "work": {
+    "kicker": "Help wanted",
+    "title": "What ShotSpot still needs",
+    "subtitle": "The model knows a spot well once it has seen 10 or more photos of it. These are the gaps, fewest photos first. Anyone can help, no account needed.",
+    "thinTitle": "Spots that need photos",
+    "thinNote": "Taken a photo at one of these? Search it on the home page and tick “Help improve ShotSpot”. It joins the spot once keypoints confirm it.",
+    "photos": "{n} photos",
+    "photo": "1 photo",
+    "none": "no photos yet",
+    "filmsTitle": "Shot in Mumbai, but where?",
+    "filmsNote": "These titles are known to be shot in Mumbai, but not yet at which spot. Know where a scene was filmed? Tell us, with a source.",
+    "addSpot": "Add the spot",
+    "unavailable": "The work list is taking a break. Please try again in a little while.",
+    "metaTitle": "Help wanted: what ShotSpot still needs",
+    "metaDescription": "Mumbai filming spots that need photos, and films shot in Mumbai whose exact spots aren't known yet."
+  },
+  "wanted": {
+    "kicker": "Photo wanted",
+    "title": "Help ShotSpot know this spot",
+    "body": "The model has seen only {count} of this spot, and it recognises a spot well from about 10. Taken one here? Search it on the home page and tick “Help improve ShotSpot”.",
+    "cta": "Search a photo",
+    "more": "See every gap",
+    "bodyNone": "The model hasn’t seen a photo of this spot yet, so it can’t recognise it. Taken one here? Search it on the home page and tick “Help improve ShotSpot”."
   }
 }

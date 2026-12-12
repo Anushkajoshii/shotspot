@@ -9,7 +9,8 @@ import { TrailMapLazy } from "@/components/TrailMapLazy";
 import { SaveButton } from "@/components/MineButtons";
 import { cityPath, formatDistance, idFromSlug, placePath, safeUrl } from "@/lib/explore";
 import { pageMeta } from "@/lib/meta";
-import { getPlace } from "@/lib/supabase";
+import { getPlace, getWorkList } from "@/lib/supabase";
+import { PhotoWanted } from "@/components/PhotoWanted";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/place/[slug]">): Promise<Metadata> {
   const { lang, slug } = await params;
@@ -25,9 +26,10 @@ export default async function Place({ params }: PageProps<"/[lang]/place/[slug]"
   const { lang, slug } = await params;
   const id = idFromSlug(slug);
   if (!isLocale(lang) || id === null) notFound();
-  const [dict, place] = await Promise.all([getDictionary(lang), getPlace(id)]);
+  const [dict, place, work] = await Promise.all([getDictionary(lang), getPlace(id), getWorkList()]);
   if (!place) notFound();
   const e = dict.explore;
+  const thin = work?.thin.find((t) => t.id === place.id);
   const photoUrl = safeUrl(place.photo?.url);
   const path = placePath(lang, place.id, place.name).slice(lang.length + 1);
 
@@ -44,6 +46,7 @@ export default async function Place({ params }: PageProps<"/[lang]/place/[slug]"
 
       <div className="grid gap-6 lg:grid-cols-5">
         <div className="flex flex-col gap-6 lg:col-span-3">
+          {thin && <PhotoWanted count={thin.index_photos} lang={lang} dict={dict} />}
           {photoUrl && place.photo && (
             <figure className="overflow-hidden rounded-3xl border border-line bg-surface-2">
               {/* eslint-disable-next-line @next/next/no-img-element -- credited Wikimedia Commons photo */}

@@ -94,6 +94,15 @@ export const getProductionTrail = (id: number) =>
 export const getPerson = (id: number) => forPage<PersonDetail>("person_detail", { p_person_id: id }, isObject);
 export const getPersonTrail = (id: number) => forPage<TrailStop[]>("person_trail", { p_person_id: id }, isList);
 
+/** What ShotSpot still needs (migration 0023): thin spots and films with no spot. */
+export interface WorkList {
+  thin: { id: number; name: string; index_photos: number; popularity: number }[];
+  films: { id: number; title: string; type: string; year: number | null }[];
+}
+const isWorkList = (x: unknown) =>
+  isObject(x) && Array.isArray((x as WorkList).thin) && Array.isArray((x as WorkList).films);
+export const getWorkList = (city = "Mumbai") => forPage<WorkList>("work_list", { p_city: city }, isWorkList);
+
 /** Totals of real searches per model version (migration 0022): never single searches. */
 export interface ModelStats {
   model_version: string;
