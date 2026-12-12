@@ -46,6 +46,8 @@ Chosen on a 600-photo dev set, then measured once on the Mumbai test set (ADR-03
 | Centre + mirror query (dev's pick within the speed budget) | 92.0% | No: within noise, doubles embedding time |
 | Left, centre and right crops | 93.5% | No: gains on test only, not on dev |
 | int8 query against the full-precision index | 91.3%, 2.2× faster embedding | Ready |
+| Mumbai fine-tune (A) | 92.0%, but right answers 92.4% (from 93.9%) and unknowns caught 97.2% (from 98.9%) | No: lowers two gates |
+| Same plus 580 extra Mumbai photos (B) | 92.0%, right answers 91.7%, unknowns caught 97.0% | No: lowers three gates |
 
 ## Recognising a place
 

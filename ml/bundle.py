@@ -124,6 +124,29 @@ def build_catalog() -> dict:
     return catalog
 
 
+LIVE_EXTRA_MODEL = "dinov2-small-ft-people"  # made index_extra.npz before files named a model
+
+
+def mumbai_extra(model_name: str) -> Path:
+    """The verified Mumbai photos' vectors for this model (evals.mumbai_eval
+    --export-index --model). Vectors from another model would sit in a
+    different space and silently spoil the index, so that is refused."""
+    import numpy as np
+
+    mumbai = PROCESSED_DIR / "mumbai"
+    own = mumbai / f"index_extra-{model_name}.npz"
+    path = own if own.exists() else mumbai / "index_extra.npz"
+    if path.exists():
+        with np.load(path) as z:
+            made_by = str(z["model"]) if "model" in z.files else LIVE_EXTRA_MODEL
+        if made_by != model_name:
+            raise SystemExit(
+                f"{path.name} holds {made_by} vectors, not {model_name}'s. Run: uv run "
+                f"--group ml python -m evals.mumbai_eval --export-index --model {model_name}"
+            )
+    return path
+
+
 def build(model_name: str, version: str | None = None, all_photos: bool = False) -> Path:
     """Pack a bundle. all_photos=True indexes every photo (for production):
     the evaluation index holds test photos back only to measure honestly."""
@@ -140,9 +163,7 @@ def build(model_name: str, version: str | None = None, all_photos: bool = False)
 
         # The verified Mumbai collection (ADR-022) and self-labelled visitor
         # photos (ADR-023, ml/self_label.py), when they have been exported.
-        extras = [
-            p for p in (PROCESSED_DIR / "mumbai" / "index_extra.npz", KEPT_EXTRA) if p.exists()
-        ]
+        extras = [p for p in (mumbai_extra(model_name), KEPT_EXTRA) if p.exists()]
         index = build_from_embeddings(
             model_dir,
             version=version,

@@ -77,9 +77,44 @@ faster. ADR-007 measured a point lost when *both* sides were int8.
 - Multi-crop waits for a dev set that looks more like the test set, to settle
   whether the side crops really help.
 
+## 4. Training on Mumbai photos (same day, second round)
+
+The live model was trained on the earlier 9-city photos only; Mumbai photos
+were only searched against. The 10 December Mumbai run added look-alike
+batches and lost a point, and its plain control was never run. Both runs here
+start from the live model with its settings (Multi-Similarity loss, "people"
+augmentation), plain batches, 4 epochs, best epoch by Mumbai val:
+
+- **A**: Mumbai training photos (1,234, 138 spots) plus the 9-city photos.
+- **B**: A plus 580 verified extra Mumbai photos from the index.
+
+Neither holds a test or val photo, nor any photo by their photographers
+(checked by id and by author). Each got a full production bundle and the
+release evaluation; the live bundle was re-run on the same test set (v1.3).
+
+| Test v1.3 | Live | A | B |
+|---|---|---|---|
+| Recall@1 | 91.3% | 92.0% | 92.0% |
+| Recall@5 | 97.8% | 97.8% | 98.6% |
+| Answers that are right | **93.9%** | 92.4% | 91.7% |
+| Known photos answered | 81.9% | 86.6% | 88.0% |
+| Unknown photos caught | **98.9%** | 97.2% | 97.0% |
+| Film look, Recall@1 | 88.4% | 88.4% | 86.6% |
+
+**Not promoted.** Recall@1 moves 2 photos (inside the 95% interval, 87.7–94.6%),
+and answering more costs precision and unknown photos caught, which must never
+drop. At a stricter threshold A catches as many unknown photos as live (98.9%)
+but answers fewer (80.8%); no threshold beats the live model on every number.
+
+Found on the way: the verified Mumbai photos' vectors (`index_extra.npz`) were
+always the live model's, so a bundle for any new model would have mixed two
+models' vectors. Each model now exports its own file, which records its model,
+and `ml/bundle.py` refuses a mismatch.
+
 ## Next for M16
 
-Training-side ideas (neighbour hard negatives for the 12 close calls, stronger
-film-look augmentation, distillation from dinov2-base) need multi-hour runs on
-an 8 GB laptop. Look-alike batches were tried on 10 December and lost a point
+Plain Mumbai fine-tuning moves Recall@1 by noise and trades away caution, so
+the next training ideas must target the close calls themselves (neighbour
+hard negatives with a new recipe, distillation from dinov2-base), each a
+multi-hour run on an 8 GB laptop. Look-alike batches were tried on 10 December and lost a point
 (`train: look-alike batches…`), so neighbour negatives need a different recipe.
