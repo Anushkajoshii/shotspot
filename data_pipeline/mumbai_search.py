@@ -141,7 +141,9 @@ def shrink(path: Path) -> None:
     img.save(path, "JPEG", quality=88)
 
 
-def run(per_spot: int = PER_SPOT, max_openverse: int = MAX_OPENVERSE_REQUESTS) -> dict:
+def run(
+    per_spot: int = PER_SPOT, max_openverse: int = MAX_OPENVERSE_REQUESTS, text: bool = True
+) -> dict:
     spots = thin_spots()
     known = {f"s{r['commons_id']}" for r in read_jsonl(MUMBAI / "photos.jsonl")}
     # Earlier finds stay: a released bundle may index them, and their licence
@@ -158,7 +160,7 @@ def run(per_spot: int = PER_SPOT, max_openverse: int = MAX_OPENVERSE_REQUESTS) -
         for n, spot in enumerate(spots, 1):
             key, name = spot["wikidata_qid"], spot["name"].split(",")[0]
             q = f'"{name}" Mumbai'
-            pages = busy_safe_query(
+            pages = [] if not text else busy_safe_query(
                 commons,
                 {"generator": "search", "gsrsearch": q, "gsrnamespace": "6",
                  "gsrlimit": str(per_spot)},
@@ -231,8 +233,9 @@ def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--per-spot", type=int, default=PER_SPOT)
     p.add_argument("--max-openverse", type=int, default=MAX_OPENVERSE_REQUESTS)
+    p.add_argument("--no-text", action="store_true", help="skip Commons text search (done before)")
     a = p.parse_args(argv)
-    print(run(a.per_spot, a.max_openverse))
+    print(run(a.per_spot, a.max_openverse, text=not a.no_text))
 
 
 if __name__ == "__main__":
