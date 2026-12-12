@@ -279,7 +279,7 @@
   },
   "signin": {
     "title": "Sign in",
-    "subtitle": "Save spots to your bucket list and follow films, stars and cities.",
+    "subtitle": "Optional. Keep your bucket list on every device and follow films, stars and cities.",
     "email": "Email",
     "sendLink": "Email me a sign-in link",
     "sending": "Sending…",
@@ -296,7 +296,7 @@
   "me": {
     "title": "My ShotSpot",
     "signedInAs": "Signed in as {email}",
-    "signInPrompt": "Sign in to keep a bucket list of filming spots and follow films, stars and cities.",
+    "signInPrompt": "Sign in to follow films, stars and cities and keep your bucket list on every device.",
     "signIn": "Sign in",
     "bucket": "Bucket list",
     "bucketEmpty": "Nothing saved yet. Tap “Save” on any place to add it.",
@@ -310,14 +310,17 @@
     "removeAll": "Remove my saves and follows",
     "removeAllConfirm": "Remove everything you've saved and followed? This can't be undone.",
     "removed": "Done: your saves and follows have been removed.",
-    "failed": "That didn't work. Please try again."
+    "failed": "That didn't work. Please try again.",
+    "localNote": "Kept in this browser only. Nothing is sent to us.",
+    "syncTitle": "Optional: keep it on every device",
+    "syncNote": "Sign in with an email link to keep your bucket list across devices and follow films, stars and cities. What you saved here comes with you."
   },
   "mine": {
     "save": "Save",
     "saved": "Saved",
     "follow": "Follow",
     "following": "Following",
-    "signInToSave": "Sign in to save",
+    "signInToSave": "Sign in to follow",
     "failed": "Couldn't save that."
   },
   "scene": {

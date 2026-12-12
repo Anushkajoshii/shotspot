@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { ListLink } from "./ListLink";
 import { useUser } from "@/lib/auth/useUser";
-import { follow, followId, isSaved, save, unfollow, unsave, type FollowTarget } from "@/lib/auth/mine";
+import { follow, followId, isSaved, mergeLocalSaves, save, unfollow, unsave, type FollowTarget } from "@/lib/auth/mine";
+import { isSavedLocally, onLocalSaves, saveLocally, unsaveLocally } from "@/lib/localSaves";
 
 export interface MineText {
   save: string;
@@ -15,9 +16,9 @@ export interface MineText {
   failed: string;
 }
 
-const base = "inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-medium disabled:opacity-60";
+const base = "inline-flex items-center gap-1.5 border px-4 py-2 text-[12px] font-semibold uppercase tracking-[0.12em] disabled:opacity-60";
 const on = "border-accent bg-accent-soft text-text";
-const off = "border-line hover:border-accent";
+const off = "border-text/40 hover:border-accent";
 
 function SignInFirst({ label, lang }: { label: string; lang: string }) {
   const here = usePathname() ?? `/${lang}`;
@@ -28,30 +29,48 @@ function SignInFirst({ label, lang }: { label: string; lang: string }) {
   );
 }
 
-/** "Save to bucket list" on a place page. */
-export function SaveButton({ placeId, text, lang }: { placeId: number; text: MineText; lang: string }) {
+/**
+ * "Save to bucket list" on a place page. Works without an account: the list
+ * stays in this browser until the person chooses to sign in, when it moves
+ * into their account.
+ */
+export function SaveButton({ place, text }: { place: { id: number; name: string; city: string }; text: MineText }) {
   const user = useUser();
   const [saved, setSaved] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    if (!user) return;
+    if (user === undefined) return;
     let alive = true;
-    isSaved(placeId).then((s) => alive && setSaved(s), () => alive && setSaved(false));
+    if (user === null) {
+      const read = () => alive && setSaved(isSavedLocally(place.id));
+      read();
+      const off = onLocalSaves(read);
+      return () => {
+        alive = false;
+        off();
+      };
+    }
+    mergeLocalSaves()
+      .catch(() => 0)
+      .then(() => isSaved(place.id))
+      .then((s) => alive && setSaved(s), () => alive && setSaved(false));
     return () => {
       alive = false;
     };
-  }, [user, placeId]);
+  }, [user, place.id]);
 
   if (user === undefined) return null;
-  if (user === null) return <SignInFirst label={`☆ ${text.save}`} lang={lang} />;
   async function toggle() {
     setBusy(true);
     setFailed(false);
     try {
-      if (saved) await unsave(placeId);
-      else await save(placeId);
+      if (!user) {
+        if (saved) unsaveLocally(place.id);
+        else saveLocally(place);
+      } else if (saved) await unsave(place.id);
+      else await save(place.id);
       setSaved(!saved);
     } catch {
       setFailed(true);

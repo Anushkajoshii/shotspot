@@ -18,6 +18,7 @@ const mine = vi.hoisted(() => ({
   listFollows: vi.fn(),
   setVisited: vi.fn(),
   removeAll: vi.fn(),
+  mergeLocalSaves: vi.fn(),
 }));
 vi.mock("@/lib/auth/mine", () => mine);
 vi.mock("@/lib/auth/browser", () => ({
@@ -29,25 +30,46 @@ import { FollowButton, SaveButton } from "@/components/MineButtons";
 import { MyShotSpot, forYou } from "@/components/MyShotSpot";
 import { PlayTheScene } from "@/components/PlayTheScene";
 
+const gateway = { id: 3, name: "Gateway of India", city: "Mumbai" };
+
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  window.localStorage.clear();
   currentUser = null;
 });
 
 describe("save and follow", () => {
-  it("signed out: the button leads to sign-in and back here", () => {
-    render(<SaveButton placeId={3} text={en.mine} lang="en" />);
-    const link = screen.getByRole("link", { name: /Save/ });
-    expect(link.getAttribute("href")).toBe("/en/signin?next=%2Fen%2Fplace%2F3-gateway");
+  it("signed out: saves to this browser only, no sign-in asked", async () => {
+    render(<SaveButton place={gateway} text={en.mine} />);
+    expect(screen.queryByRole("link")).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: /☆ Save/ }));
+    expect(await screen.findByRole("button", { name: /★ Saved/ })).toBeTruthy();
+    expect(JSON.parse(window.localStorage.getItem("shotspot.saves.v1")!)).toEqual([
+      expect.objectContaining({ place_id: 3, name: "Gateway of India", city: "Mumbai", visited: false }),
+    ]);
+    expect(mine.save).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /★ Saved/ }));
+    expect(await screen.findByRole("button", { name: /☆ Save/ })).toBeTruthy();
+    expect(window.localStorage.getItem("shotspot.saves.v1")).toBeNull();
+  });
+
+  it("signing in moves this browser's saves into the account first", async () => {
+    currentUser = { id: "u1" };
+    mine.mergeLocalSaves.mockResolvedValue(1);
+    mine.isSaved.mockResolvedValue(true);
+    render(<SaveButton place={gateway} text={en.mine} />);
+    expect(await screen.findByRole("button", { name: /★ Saved/ })).toBeTruthy();
+    expect(mine.mergeLocalSaves).toHaveBeenCalled();
   });
 
   it("signed in: saving and un-saving a place", async () => {
     currentUser = { id: "u1" };
+    mine.mergeLocalSaves.mockResolvedValue(0);
     mine.isSaved.mockResolvedValue(false);
     mine.save.mockResolvedValue(undefined);
     mine.unsave.mockResolvedValue(undefined);
-    render(<SaveButton placeId={3} text={en.mine} lang="en" />);
+    render(<SaveButton place={gateway} text={en.mine} />);
     const button = await screen.findByRole("button", { name: /☆ Save/ });
     await vi.waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(button);
@@ -75,13 +97,24 @@ describe("save and follow", () => {
 });
 
 describe("My ShotSpot", () => {
-  it("asks signed-out visitors to sign in", () => {
+  it("signed out: shows this browser's bucket list and offers sign-in as an option", async () => {
+    window.localStorage.setItem("shotspot.saves.v1", JSON.stringify([
+      { place_id: 3, name: "Gateway of India", city: "Mumbai", visited: false, saved_at: "2026-12-12T00:00:00Z" },
+      { place_id: "x", name: "<script>" },
+    ]));
     render(<MyShotSpot text={en.me} lang="en" />);
-    expect(screen.getByText(en.me.signInPrompt)).toBeTruthy();
+    expect((await screen.findByRole("link", { name: "Gateway of India, Mumbai" })).getAttribute("href")).toBe("/en/place/3-gateway-of-india");
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
+    expect(screen.getByRole("link", { name: en.me.signIn }).getAttribute("href")).toBe("/en/signin?next=/en/me");
+    fireEvent.click(screen.getByRole("checkbox"));
+    expect(JSON.parse(window.localStorage.getItem("shotspot.saves.v1")!)[0].visited).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: en.me.remove }));
+    expect(await screen.findByText(en.me.bucketEmpty)).toBeTruthy();
   });
 
   it("lists the bucket list and follows", async () => {
     currentUser = { id: "u1", email: "me@example.com" };
+    mine.mergeLocalSaves.mockResolvedValue(0);
     mine.listSaves.mockResolvedValue([{ place_id: 3, visited: true, created_at: "", places: { id: 3, name: "Gateway of India", city: "Mumbai" } }]);
     mine.listFollows.mockResolvedValue([{ id: 1, production_id: null, person_id: 7, city: null, productions: null, people: { id: 7, name: "Jon Favreau" } }]);
     render(<MyShotSpot text={en.me} lang="en" />);

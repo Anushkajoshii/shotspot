@@ -38,7 +38,7 @@ export default async function Place({ params }: PageProps<"/[lang]/place/[slug]"
         <p className="mt-2 text-muted">{place.city}, {place.country}</p>
         <PrecisionNote precision={place.precision} dict={dict} />
         <div className="mt-4">
-          <SaveButton placeId={place.id} text={dict.mine} lang={lang} />
+          <SaveButton place={{ id: place.id, name: place.name, city: place.city }} text={dict.mine} />
         </div>
       </section>
 
