@@ -30,3 +30,4 @@ Short notes on the big choices behind ShotSpot: what we chose and why.
 | [024](0024-mumbai-only.md) | Mumbai only |
 | [025](0025-no-login-by-default.md) | No login by default: the bucket list works in the browser, accounts only sync |
 | [026](0026-licences-a-business-may-reuse.md) | Only data a business may reuse: licence check, TMDB stills out, poster switch |
+| [027](0027-photos-and-film-frames-apart.md) | Photos and film frames are measured apart, and both gate releases |

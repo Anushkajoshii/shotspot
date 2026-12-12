@@ -69,6 +69,22 @@ def full_eval_gate(candidate: dict, production: dict | None) -> tuple[bool, list
             reasons.append(f"Right answers {got:.1%} miss the {target:.0%} promise by > 3 points")
         else:
             reasons.append(f"Right answers {got:.1%} (promise {target:.0%})")
+    # Photos and film frames are judged apart (build plan M14): neither may
+    # fall more than 3 points of Recall@5 below production.
+    for name, label in (("film_look", "Film-look"), ("film_frames", "Real film frames")):
+        cand = (candidate.get("conditions") or {}).get(name) or {}
+        prod = ((production or {}).get("conditions") or {}).get(name) or {}
+        if not (cand.get("gated") and prod.get("gated")):
+            if cand.get("n"):
+                r5, n = cand["recall@5"], cand["n"]
+                reasons.append(f"{label}: Recall@5 {r5:.1%} on {n} (not gated)")
+            continue
+        floor, r5 = prod["recall@5"] - MAX_RECALL_DROP, cand["recall@5"]
+        if r5 < floor - 1e-9:
+            ok = False
+            reasons.append(f"{label} Recall@5 {r5:.1%} is below the floor {floor:.1%}")
+        else:
+            reasons.append(f"{label} Recall@5 {r5:.1%} >= floor {floor:.1%}")
     return ok, reasons
 
 
