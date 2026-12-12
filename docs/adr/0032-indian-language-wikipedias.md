@@ -32,6 +32,11 @@ a claim verifier with a review queue.
 
 ## Consequences
 
+- The weekly job reads 100 spot articles per language each run (step
+  `place_films_langs`), so its finds reach the review queue without this
+  computer. A first local run found 19 links in Hindi (10 new, all at
+  Dharavi), 4 in Marathi (all new, Madh Island) and none in Gujarati.
+
 - Once a native speaker has checked a language's words and a sample of its
   finds, that language can be switched to live, as English is.
 - The plan's target of 150+ spots and 300+ Hindi/Marathi films linked needs

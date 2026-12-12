@@ -11,6 +11,8 @@ data from the last good run, except the final load, which fails the job:
 3. tmdb      posters, cast and films now in cinemas
 4. extract   filming spots from film articles, the next batch of titles
 5. place_films  films named in the articles of places not read yet
+   place_films_langs  the same in Hindi, Marathi and Gujarati; these finds wait
+             for review (ADR-032)
 6. posters   TMDB again, for the titles those articles found (answers are
              cached, so only the new titles are asked about)
 7. credits   cast and directors of the titles those articles found
@@ -49,12 +51,15 @@ log = logging.getLogger(__name__)
 
 REPORT_DIR = PROCESSED_DIR / "weekly"
 PLACE_ARTICLES_PER_RUN = 200  # about 10 minutes at Wikipedia's polite pace
+INDIC_LANGS = ("hi", "mr", "gu")
+INDIC_ARTICLES_PER_RUN = 100  # per language; places already read are skipped
 STEPS = (
     "wikidata",
     "places",
     "tmdb",
     "extract",
     "place_films",
+    "place_films_langs",
     "posters",
     "credits",
     "load",
@@ -102,6 +107,19 @@ def new_places(catalog_path: Path | None) -> tuple[int, list[str]]:
     return len(missing), missing
 
 
+def indic_place_films(main: Callable[[list[str]], int | None]) -> int:
+    """Each language in turn; one that fails doesn't stop the others."""
+    worst = 0
+    for lang in INDIC_LANGS:
+        try:
+            code = main(["--lang", lang, "--limit", str(INDIC_ARTICLES_PER_RUN)]) or 0
+        except Exception:
+            log.exception("place_films --lang %s failed", lang)
+            code = 1
+        worst = max(worst, code)
+    return worst
+
+
 def run(skip: set[str], extract_limit: int, catalog: Path | None) -> list[StepResult]:
     from data_pipeline import credits, extract, load, merge, place_films, tmdb, wikidata
     from evals import drift
@@ -112,6 +130,7 @@ def run(skip: set[str], extract_limit: int, catalog: Path | None) -> list[StepRe
         "tmdb": lambda: tmdb.main([]),
         "extract": lambda: extract.main(["--limit", str(extract_limit)]),
         "place_films": lambda: place_films.main(["--limit", str(PLACE_ARTICLES_PER_RUN)]),
+        "place_films_langs": lambda: indic_place_films(place_films.main),
         "posters": lambda: tmdb.main(["--no-releases"]),
         "credits": lambda: credits.main([]),
         "load": lambda: load.main([]),
