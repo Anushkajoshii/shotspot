@@ -36,3 +36,25 @@ and text search finds only files whose names mention the spot.
   run the release eval and promote only if no gate fails (ADR-027).
 - The work list shrinks as the index grows: `make coverage` updates the photo
   counts it reads.
+
+## Measured, 12 December 2026
+
+The first full run of the location search found 889 candidates for 157 thin
+spots (339 of them new, by location). The scene filter dropped 240 that don't
+show a place; 649 were keypoint-checked against each spot's own Commons
+category photos. Only **30 pass the 50-inlier gate (14 spots)**, and only
+**5 of those are new** to the index.
+
+| Inliers | Checks |
+|---|---|
+| 0 (no partner photo to check against) | 57 |
+| 1–19 | 452 |
+| 20–34 | 98 |
+| 35–49 | 12 |
+| 50 and more | 30 |
+
+A photo taken within 150 m of a spot usually shows its surroundings, not the
+spot, so the gate is right to refuse it, and isn't lowered. Five photos aren't
+worth a release, so none was made. Photos from visitors ("Help improve
+ShotSpot", ADR-021) and people answering the `/work` list are the better
+source for thin spots.
