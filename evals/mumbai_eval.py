@@ -488,18 +488,25 @@ def evaluate_lopo(model: str, frozen: Path) -> dict:
 INDEX_EXTRA = MUMBAI / "index_extra.npz"
 
 
-def export_index_extra(path: Path = INDEX_EXTRA) -> dict:
+def index_extra_path(model: str = MODEL) -> Path:
+    """The live model's file keeps its old name; other models get their own."""
+    return INDEX_EXTRA if model == MODEL else INDEX_EXTRA.with_name(f"index_extra-{model}.npz")
+
+
+def export_index_extra(path: Path | None = None, model: str = MODEL) -> dict:
     """The Mumbai photos the production index should hold (ml/bundle.py).
 
     The same photos as the leave-one-photographer-out gallery: Commons
     category photos that show a place, plus street and search photos that
     keypoints verified against another photographer's photo of the spot. A
     photo filed under two spots is left out (no single answer). Vectors are
-    the live model's, so they sit in the same space as the rest of the index.
+    the given model's, so they sit in the same space as the rest of its index;
+    the file records which model made them (ml/bundle.py checks).
     """
     refs = json.loads((WORK / "refs.json").read_text())
     scene = json.loads((WORK / "scene.json").read_text())
-    vecs = np.load(WORK / "refs.npy")
+    vecs = model_vectors(model, "refs", refs)
+    path = path or index_extra_path(model)
     ok = verified("street_checks.jsonl") | verified("search_checks.jsonl")
     spots_of = Counter(r["ref_id"] for r in refs)
     keep = [
@@ -511,7 +518,13 @@ def export_index_extra(path: Path = INDEX_EXTRA) -> dict:
     ]
     ids = [refs[i]["ref_id"] for i in keep]
     keys = [refs[i]["place_key"] for i in keep]
-    np.savez(path, photo_ids=np.array(ids), place_keys=np.array(keys), vectors=vecs[keep])
+    np.savez(
+        path,
+        photo_ids=np.array(ids),
+        place_keys=np.array(keys),
+        vectors=vecs[keep],
+        model=np.array(model),
+    )
     return {
         "photos": len(ids),
         "spots": len(set(keys)),
@@ -539,7 +552,7 @@ def main(argv: list[str] | None = None) -> None:
     if a.photos:
         PHOTOS = a.photos
     if a.export_index:
-        print(export_index_extra())
+        print(export_index_extra(model=a.model))
         return
     if a.freeze:
         print(freeze(a.freeze, a.version))

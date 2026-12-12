@@ -1,0 +1,108 @@
+{
+  "bundle": "dinov2-small-ft-m16a-20261212-mumbai",
+  "model": "dinov2-small-ft-m16a",
+  "protocol": "Mumbai test set v1.3, leave one photographer out, against the bundle index",
+  "index_photos": 4057,
+  "index_places": 231,
+  "test_site": {
+    "n_known": 276,
+    "n_unknown": 361,
+    "recall@1": 0.9202898550724637,
+    "recall@1_ci95": [
+      0.8876811594202898,
+      0.9492753623188406
+    ],
+    "recall@5": 0.9782608695652174,
+    "recall@5_ci95": [
+      0.9601449275362319,
+      0.9927536231884058
+    ]
+  },
+  "val": {
+    "n_known": 51,
+    "n_unknown": 364
+  },
+  "abstain": {
+    "threshold": 0.24701777595665747,
+    "precision": 0.9236947791164659,
+    "known_answered": 0.8659420289855072,
+    "known_answered_correctly": 0.8333333333333334,
+    "unknown_caught": 0.9722991689750693,
+    "auroc_known_vs_unknown": 0.9836103416435826
+  },
+  "ece_test": 0.058803250862940006,
+  "targets_on_test": {
+    "80%": {
+      "threshold": 0.05558947259872434,
+      "precision": 0.8996282527881041,
+      "known_answered": 0.9130434782608695,
+      "known_answered_correctly": 0.8768115942028986,
+      "unknown_caught": 0.9529085872576177
+    },
+    "90%": {
+      "threshold": 0.24701777595665747,
+      "precision": 0.9236947791164659,
+      "known_answered": 0.8659420289855072,
+      "known_answered_correctly": 0.8333333333333334,
+      "unknown_caught": 0.9722991689750693
+    },
+    "95%": {
+      "threshold": 0.5902143705085433,
+      "precision": 0.947136563876652,
+      "known_answered": 0.8079710144927537,
+      "known_answered_correctly": 0.7789855072463768,
+      "unknown_caught": 0.9889196675900277
+    }
+  },
+  "calibration": {
+    "calibrator": {
+      "weights": [
+        4.410552240116742,
+        1.6963492454418405,
+        1.4315010639564394
+      ],
+      "bias": -7.512285317194105,
+      "mean": [
+        0.6491929722119527,
+        0.039367600593222196,
+        0.16563855421686768
+      ],
+      "std": [
+        0.08522337005458154,
+        0.06563164049739481,
+        0.18820141696545944
+      ],
+      "threshold": 0.24701777595665747,
+      "target_precision": 0.9,
+      "features": [
+        "similarity",
+        "margin",
+        "votes"
+      ],
+      "same_site_km": 0.25
+    }
+  },
+  "val_threshold": 0.24701777595665747,
+  "queries_of_spots_not_in_catalogue": 0,
+  "conditions": {
+    "photo": {
+      "n": 276,
+      "recall@1": 0.9202898550724637,
+      "recall@5": 0.9782608695652174,
+      "answered": 0.8659420289855072,
+      "right_answers": 0.9623430962343096,
+      "gated": true
+    },
+    "film_look": {
+      "n": 276,
+      "recall@1": 0.8840579710144928,
+      "recall@5": 0.9637681159420289,
+      "answered": 0.7427536231884058,
+      "right_answers": 0.9512195121951219,
+      "gated": true
+    },
+    "film_frames": {
+      "n": 0
+    }
+  }
+}
