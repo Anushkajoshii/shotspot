@@ -20,7 +20,7 @@ export function ExploreFrame({ lang, dict, path, back, children }: {
       <Header lang={lang} dict={dict} path={path} />
       <main className="mx-auto w-full max-w-6xl px-4 pb-8 sm:px-6">
         {back && (
-          <Link href={back.href} className="text-sm text-muted hover:text-text">
+          <Link href={back.href} className="text-[12px] font-semibold uppercase tracking-[0.12em] text-muted hover:text-text">
             ← {back.label}
           </Link>
         )}
@@ -33,8 +33,8 @@ export function ExploreFrame({ lang, dict, path, back, children }: {
 
 export function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="rounded-3xl border border-line bg-surface p-5 shadow-card sm:p-6">
-      <h2 className="font-semibold">{title}</h2>
+    <section className="border-t border-text pt-4">
+      <h2 className="font-display text-2xl font-semibold italic">{title}</h2>
       <div className="mt-3">{children}</div>
     </section>
   );
@@ -53,7 +53,7 @@ export function ProductionList({ items, lang, dict, empty }: {
       {items.map((p) => (
         <li key={p.id} className="py-2.5">
           <ListLink href={titlePath(lang, p.id, p.title)} className="group block">
-            <span className="block truncate font-medium group-hover:text-accent">{p.title}</span>
+            <span className="block truncate font-display text-lg font-semibold group-hover:text-accent">{p.title}</span>
             <span className="text-xs text-muted">
               {dict.types[p.type] ?? p.type}
               {p.year ? ` · ${p.year}` : ""}
@@ -71,7 +71,7 @@ export function ProductionList({ items, lang, dict, empty }: {
 export function PrecisionNote({ precision, dict }: { precision: string; dict: Dictionary }) {
   if (precision === "spot") return null;
   return (
-    <p className="mt-2 inline-block rounded-full border border-line px-3 py-1 text-xs text-muted">
+    <p className="mt-2 inline-block border border-line px-3 py-1 text-xs text-muted">
       {precision === "city" ? dict.explore.cityLevel : dict.explore.areaLevel}
     </p>
   );
@@ -101,7 +101,7 @@ export function CoverageKey({ counts, text }: {
 }) {
   const total = counts.known + counts.some + counts.few;
   return (
-    <section aria-label={text.title} className="mt-3 rounded-2xl border border-line bg-surface p-4 text-sm">
+    <section aria-label={text.title} className="mt-3 border-y border-line py-4 text-sm">
       <p className="font-semibold">
         {text.title} · <span className="font-normal text-muted">{fill(text.count, { n: counts.known, total })}</span>
       </p>
