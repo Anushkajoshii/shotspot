@@ -155,3 +155,8 @@ export function forgetPhoto(uploadId: string, fetchImpl: typeof fetch = fetch): 
 export function sendPlaceHint(uploadId: string, place: string, fetchImpl: typeof fetch = fetch): Promise<boolean> {
   return postJson("/hint", { upload_id: uploadId, place: place.trim().slice(0, 120) }, fetchImpl);
 }
+
+/** "This frame is from <film>" after a confident answer: a proposal for review (ADR-031). */
+export function sendFrameFilm(uploadId: string, title: string, fetchImpl: typeof fetch = fetch): Promise<boolean> {
+  return postJson("/frame-film", { upload_id: uploadId, title: title.trim().slice(0, 200) }, fetchImpl);
+}

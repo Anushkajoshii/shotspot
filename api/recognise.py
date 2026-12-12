@@ -58,6 +58,9 @@ class Recognition:
     used_gps: bool
     timings_ms: dict[str, float] = field(default_factory=dict)
     in_view: set[str] = field(default_factory=set)  # alternatives likely in the photo too
+    # The whole image's embedding: kept in memory for a few minutes only, for a
+    # frame-to-film proposal the visitor may send (api/frame_links.py).
+    embedding: np.ndarray | None = field(default=None, repr=False)
 
 
 def onnx_embedder(model_path: Path, threads: int | None = None) -> Embedder:
@@ -244,4 +247,5 @@ class Recogniser:
             used_gps=used_gps,
             timings_ms={"embed": 1000 * (t1 - t0), "search": 1000 * (t2 - t1)},
             in_view={h.place_key for h in alts if top and self.in_view(top, h)},
+            embedding=np.asarray(vec[0], dtype=np.float32) if matched else None,
         )

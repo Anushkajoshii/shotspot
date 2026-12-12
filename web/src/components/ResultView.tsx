@@ -11,6 +11,7 @@ import type { Dictionary } from "@/i18n/dictionaries";
 import type { Locale } from "@/i18n/config";
 import { placePath, titlePath } from "@/lib/explore";
 import type { ProductionType } from "@/lib/feed";
+import { FrameFilmNote } from "./FrameFilmNote";
 
 // The map library is large; load it only when there's a result to show.
 const SpotMap = dynamic(() => import("./SpotMap").then((m) => m.SpotMap), {
@@ -95,6 +96,7 @@ export function ResultView({ dict, result, preview, onReset }: {
           </div>
           {result.used_gps && <p className="mt-2 text-xs text-teal">{dict.result.usedGps}</p>}
           <FeedbackButtons uploadId={result.upload_id} text={dict.feedback} />
+          <FrameFilmNote uploadId={result.upload_id} text={dict.frameFilm} />
         </div>
 
         <div className="mt-6 grid gap-4 sm:grid-cols-2">

@@ -6,7 +6,10 @@
 What waits for review:
 - visitor suggestions from the "Add a spot" page (POST /submit);
 - filming spots found in articles that don't match a place we know;
-- spots found in articles with less than 80% confidence (pending shots).
+- spots found in articles with less than 80% confidence (pending shots);
+- frame-to-film proposals: a visitor said which film a frame is from, after
+  the model named its spot with confidence (ADR-031). Accept one by picking
+  the title; the spot is the one the model named.
 
 Approving a suggestion needs a known title and a place. If the place is new,
 create it right there with its coordinates (from OpenStreetMap or Google
@@ -23,6 +26,7 @@ Scriptable commands (for one-off fixes):
     accept SUBMISSION_ID --production ID --new-place "Name" --lat 34.1 --lon -118.2
     reject SUBMISSION_ID [--note TEXT]
     approve-shot SHOT_ID / reject-shot SHOT_ID
+    accept-frame FRAME_ID --production ID / reject-frame FRAME_ID [--note TEXT]
 """
 
 from __future__ import annotations
@@ -57,7 +61,7 @@ def safe(text: object, max_len: int = 300) -> str:
 
 @dataclass
 class Item:
-    kind: str  # "submission" or "shot"
+    kind: str  # "submission", "shot" or "frame"
     id: int
     title: str
     place: str
@@ -80,7 +84,19 @@ def pending(conn) -> list[Item]:
            join places p on p.id = s.place_id
            where s.status = 'pending_review' order by s.added_at, s.id"""
     ).fetchall()
-    return [Item("submission", *r) for r in subs] + [Item("shot", *r) for r in shots]
+    frames = conn.execute(
+        """select f.id, f.title_text, coalesce(p.name, f.place_key), p.city,
+                  'visitor frame, model ' || round(f.confidence * 100) || '% sure ('
+                    || f.model_version || ')',
+                  null, null, f.created_at::date::text
+           from frame_links f left join places p on p.wikidata_qid = f.place_key
+           where f.status = 'pending' order by f.created_at, f.id"""
+    ).fetchall()
+    return (
+        [Item("submission", *r) for r in subs]
+        + [Item("shot", *r) for r in shots]
+        + [Item("frame", *r) for r in frames]
+    )
 
 
 def like(text: str) -> str:
@@ -173,6 +189,50 @@ def set_shot(conn, shot_id: int, status: str) -> None:
         raise ValueError(f"no pending shot {shot_id}")
 
 
+def accept_frame(conn, frame_id: int, production_id: int, note: str | None = None) -> int:
+    """A frame-to-film proposal is right: the film goes live at the spot the
+    model named. Returns the shot id."""
+    row = conn.execute(
+        """select f.place_key, f.confidence, p.id from frame_links f
+           left join places p on p.wikidata_qid = f.place_key
+           where f.id = %s and f.status = 'pending'""",
+        (frame_id,),
+    ).fetchone()
+    if row is None:
+        raise ValueError(f"no pending frame proposal {frame_id}")
+    place_key, confidence, place_id = row
+    if place_id is None:
+        raise ValueError(f"spot {place_key} isn't in the catalogue any more")
+    if not conn.execute("select 1 from productions where id = %s", (production_id,)).fetchone():
+        raise ValueError(f"no production {production_id}")
+    shot = conn.execute(
+        """insert into shots (production_id, place_id, scene_note, confidence, status, source)
+           values (%s, %s, 'Matched from a visitor''s film frame, checked by a person',
+                   %s, 'live', 'frame-match')
+           on conflict (production_id, place_id, episode, timestamp_s)
+           do update set status = 'live'
+           returning id""",
+        (production_id, place_id, round(float(confidence), 3)),
+    ).fetchone()[0]
+    conn.execute(
+        """update frame_links set status = 'accepted', production_id = %s, shot_id = %s,
+                  reviewed_at = now(), note = %s where id = %s""",
+        (production_id, shot, note, frame_id),
+    )
+    return shot
+
+
+def reject_frame(conn, frame_id: int, note: str | None = None) -> None:
+    """Wrong film or wrong spot. The embedding goes: nothing more to learn from it."""
+    done = conn.execute(
+        """update frame_links set status = 'rejected', embedding = null, reviewed_at = now(),
+                  note = %s where id = %s and status = 'pending' returning id""",
+        (note, frame_id),
+    ).fetchone()
+    if done is None:
+        raise ValueError(f"no pending frame proposal {frame_id}")
+
+
 # ---- Terminal ---------------------------------------------------------------------------
 
 
@@ -210,6 +270,29 @@ def walk(
                     set_shot(conn, item.id, "live" if answer == "a" else "rejected")
                 counts["accepted" if answer == "a" else "rejected"] += 1
             else:
+                counts["skipped"] += 1
+            continue
+        if item.kind == "frame":
+            titles, _ = candidates(conn, item)
+            for i, t in enumerate(titles, 1):
+                say(f"   title {i}: {safe(t[1], 100)} ({t[2] or '?'}, {t[3]}) #{t[0]}")
+            answer = ask("   accept as title number, [r]eject, [s]kip, [q]uit? ").strip().lower()
+            if answer == "q":
+                break
+            try:
+                if answer == "r":
+                    with conn.transaction():
+                        reject_frame(conn, item.id, ask("   note (optional): ").strip() or None)
+                    counts["rejected"] += 1
+                elif answer.isdigit() and titles:
+                    with conn.transaction():
+                        accept_frame(conn, item.id, titles[int(answer) - 1][0])
+                    counts["accepted"] += 1
+                    say("   live.")
+                else:
+                    counts["skipped"] += 1
+            except (ValueError, IndexError) as err:
+                say(f"   not saved: {safe(err)}")
                 counts["skipped"] += 1
             continue
         titles, places = candidates(conn, item)
@@ -276,6 +359,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     r.add_argument("--note")
     for name in ("approve-shot", "reject-shot"):
         sub.add_parser(name).add_argument("id", type=int)
+    af = sub.add_parser("accept-frame")
+    af.add_argument("id", type=int)
+    af.add_argument("--production", type=int, required=True)
+    af.add_argument("--note")
+    rf = sub.add_parser("reject-frame")
+    rf.add_argument("id", type=int)
+    rf.add_argument("--note")
     args = parser.parse_args(argv)
 
     import psycopg
@@ -304,6 +394,14 @@ def main(argv: Sequence[str] | None = None) -> int:
                         )
                     shot = accept(conn, args.id, args.production, place, args.note)
                 print(f"Accepted: spot {shot} is live.")
+            elif args.cmd == "accept-frame":
+                with conn.transaction():
+                    shot = accept_frame(conn, args.id, args.production, args.note)
+                print(f"Accepted: link {shot} is live.")
+            elif args.cmd == "reject-frame":
+                with conn.transaction():
+                    reject_frame(conn, args.id, args.note)
+                print("Rejected.")
             elif args.cmd == "reject":
                 with conn.transaction():
                     reject(conn, args.id, args.note)
