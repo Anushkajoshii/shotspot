@@ -35,3 +35,4 @@ Short notes on the big choices behind ShotSpot: what we chose and why.
 | [029](0029-shotguessr.md) | ShotGuessr: a daily game played in the browser |
 | [030](0030-day-trips-filters-feed.md) | Day trips, map filters and an Atom changelog |
 | [031](0031-frame-to-film-proposals.md) | Frame-to-film links are proposals until a person checks them |
+| [032](0032-indian-language-wikipedias.md) | Filming spots from Hindi, Marathi and Gujarati Wikipedia, reviewed before going live |

@@ -1,3 +1,5 @@
+from data_pipeline import place_films as pf
+from data_pipeline.models import Production
 from data_pipeline.place_films import filming_sentences, parse_entity, plain, split_sentences
 
 GATEWAY = (
@@ -76,7 +78,7 @@ def test_progress_is_saved_and_finished_places_are_skipped(tmp_path, monkeypatch
     monkeypatch.setattr(pf, "SAVE_EVERY", 1)
     seen = []
 
-    def fake(client, place):
+    def fake(client, place, lang="en"):
         seen.append(place["name"])
         if seen == ["P1", "P2"]:  # P2 fails the first time only
             raise TimeoutError
@@ -117,9 +119,9 @@ def test_a_list_sentence_is_not_a_scene_note(monkeypatch):
         "Films such as ''[[Don (1978 film)|Don]]'' and ''[[Phantom (2015 film)]]'' were shot here. "
         "The 2013 film ''[[Jobs (film)|Jobs]]'' was shot in the tomb."
     )
-    monkeypatch.setattr(pf, "article_wikitext", lambda c, q: ("Place", text))
+    monkeypatch.setattr(pf, "article_wikitext", lambda c, q, lang="en": ("Place", text))
     monkeypatch.setattr(
-        pf, "resolve_titles", lambda c, ts: {t: f"Q{i + 1}" for i, t in enumerate(ts)}
+        pf, "resolve_titles", lambda c, ts, lang="en": {t: f"Q{i + 1}" for i, t in enumerate(ts)}
     )
     monkeypatch.setattr(
         pf,
@@ -132,3 +134,49 @@ def test_a_list_sentence_is_not_a_scene_note(monkeypatch):
     jobs = f"Q{titles.index('Jobs (film)') + 1}"
     assert notes.pop(jobs) == "The 2013 film Jobs was shot in the tomb."
     assert set(notes.values()) == {None}
+
+
+# ---- Hindi, Marathi, Gujarati (build plan M17, ADR-032) ---------------------------
+
+
+def test_hindi_sentences_split_at_the_danda_and_any_link_is_a_candidate():
+    text = (
+        "गेटवे ऑफ़ इंडिया मुंबई का प्रसिद्ध स्मारक है। "
+        "यहाँ [[दीवार (1975 फ़िल्म)|दीवार]] और [[डॉन (1978 फ़िल्म)|डॉन]] की शूटिंग हुई थी। "
+        "[[चित्र:Gateway.jpg|thumb]] [[मुंबई]] में पर्यटक आते हैं।"
+    )
+    found = pf.filming_sentences(text, "hi")
+    assert len(found) == 1
+    sentence, titles = found[0]
+    assert titles == ["दीवार (1975 फ़िल्म)", "डॉन (1978 फ़िल्म)"]
+    assert "मुंबई में पर्यटक" not in sentence  # the next sentence isn't part of it
+
+
+def test_indic_filming_words_and_what_rules_a_sentence_out():
+    assert pf.filming_sentences("येथे [[शोले]] चित्रपटाचे चित्रीकरण झाले।", "mr")
+    assert pf.filming_sentences("અહીં [[દેવદાસ (2002 ફિલ્મ)|દેવદાસ]]નું શૂટિંગ થયું હતું।", "gu")
+    assert pf.filming_sentences("यहाँ [[दीवार]] फ़िल्माया गया।", "hi")
+    # Gunfire, and filming that was refused, are not filming here.
+    assert not pf.filming_sentences("यहाँ [[किसी]] को गोली मारी गई, शूटिंग नहीं।", "hi")
+    assert not pf.filming_sentences("[[दीवार]] की शूटिंग की अनुमति नहीं मिली।", "hi")
+    # A sentence with no filming word at all.
+    assert not pf.filming_sentences("[[दीवार]] एक प्रसिद्ध फ़िल्म है।", "hi")
+
+
+def test_indic_spots_wait_for_review_and_name_their_language(monkeypatch):
+    text = "यहाँ [[दीवार (1975 फ़िल्म)|दीवार]] की शूटिंग हुई थी।"
+    monkeypatch.setattr(pf, "article_wikitext", lambda c, q, lang="en": ("गेटवे", text))
+    monkeypatch.setattr(pf, "resolve_titles", lambda c, ts, lang="en": {t: "Q1" for t in ts})
+    monkeypatch.setattr(
+        pf,
+        "productions_for",
+        lambda c, qs: {
+            q: Production(title="Deewaar", type="film", wikidata_qid=q, source="w") for q in qs
+        },
+    )
+    shots, _ = pf.shots_for_place(None, {"wikidata_qid": "Q999"}, "hi")
+    assert [(s.status, s.source, s.production_qid) for s in shots] == [
+        ("pending_review", "wikipedia-hi", "Q1")
+    ]
+    assert shots[0].source_url.startswith("https://hi.wikipedia.org/wiki/")
+    assert pf.out_dir("hi").name == "place_films_hi" and pf.out_dir("en").name == "place_films"

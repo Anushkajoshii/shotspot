@@ -14,8 +14,15 @@ India". This step reads those sentences, with no LLM:
 
 Each spot is quoted and tied to a known place, so it goes live (ADR-009).
 
-Run it:  uv run python -m data_pipeline.place_films --limit 700
-Output:  data/processed/place_films/{shots,productions,done}.jsonl
+Hindi, Marathi and Gujarati articles (build plan M17, ADR-032) are read the
+same way, with each language's own filming words and sentence ends. Titles
+there are rarely in italics, so any link in a filming sentence counts, but
+only if Wikidata says it's a film or series: that also matches names across
+scripts. Those spots wait for review ("pending_review") until the keyword
+lists have been checked by native speakers.
+
+Run it:  uv run python -m data_pipeline.place_films --limit 700 [--lang hi]
+Output:  data/processed/place_films[_<lang>]/{shots,productions,done}.jsonl
 """
 
 from __future__ import annotations
@@ -24,6 +31,7 @@ import argparse
 import logging
 import re
 from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
 
 from data_pipeline.config import PROCESSED_DIR
 from data_pipeline.http import PoliteClient
@@ -33,7 +41,6 @@ from data_pipeline.models import Production, Shot
 log = logging.getLogger(__name__)
 
 OUT_DIR = PROCESSED_DIR / "place_films"
-WIKIPEDIA_API = "https://en.wikipedia.org/w/api.php"
 WIKIDATA_API = "https://www.wikidata.org/w/api.php"
 SOURCE = "wikipedia"
 CONFIDENCE = 0.9
@@ -73,7 +80,50 @@ LINK = re.compile(r"\[\[[^\[\]]*\]\]")
 ABBREVIATION = re.compile(r"\b(Mr|Mrs|Ms|Dr|St|Mt|Jr|Sr|Lt|Col|Gen|Prof|No|vs|ca|c)\.$")
 
 
-def split_sentences(para: str) -> list[str]:
+@dataclass(frozen=True)
+class Lang:
+    code: str
+    filmed: re.Pattern
+    not_here: re.Pattern
+    live: bool  # English spots go live (ADR-009); the others wait for review
+
+
+# Hindi and Marathi share Devanagari; Gujarati has its own script. Sentences end
+# with the danda (।) or a full stop. Words: filmed / filming / shooting / pictured.
+LANGS: dict[str, Lang] = {
+    "en": Lang("en", FILMED, NOT_HERE, live=True),
+    "hi": Lang(
+        "hi",
+        re.compile(
+            r"फ़िल्मा(या|ए|ई|ने|ंकन)|फिल्मा(या|ए|ई|ने|ंकन)|शूटिंग|शूट (किया|की|किए|हुई|हुआ)|"
+            r"चित्रित|चित्रांकन|लोकेशन"
+        ),
+        re.compile(r"गोली|हत्या|रद्द|अनुमति नहीं|मना कर|सेट बनाया|प्रतिकृति"),
+        live=False,
+    ),
+    "mr": Lang(
+        "mr",
+        re.compile(r"चित्रीकरण|चित्रिकरण|चित्रित|शूटिंग|शुटिंग|चित्रण"),
+        re.compile(r"गोळी|हत्या|रद्द|परवानगी नाकार|सेट उभार|प्रतिकृती"),
+        live=False,
+    ),
+    "gu": Lang(
+        "gu",
+        re.compile(r"ફિલ્માંકન|ફિલ્માવ|શૂટિંગ|શુટિંગ|ચિત્રીકરણ|ચિત્રાંકન"),
+        re.compile(r"ગોળી|હત્યા|રદ|પરવાનગી નકાર|સેટ બનાવ|પ્રતિકૃતિ"),
+        live=False,
+    ),
+}
+INDIC_SENTENCE_END = re.compile(r"(?<=[।॥.!?])\s+")
+ANY_LINK = re.compile(r"\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]")
+NOT_AN_ARTICLE = re.compile(r"^\s*(file|image|category|चित्र|श्रेणी|वर्ग|ચિત્ર|શ્રેણી)\s*:", re.I)
+
+
+def wikipedia_api(lang: str) -> str:
+    return f"https://{lang}.wikipedia.org/w/api.php"
+
+
+def split_sentences(para: str, end: re.Pattern = SENTENCE_END) -> list[str]:
     """Sentences of a paragraph, never split inside a [[link]] or after "Mr."."""
     links: list[str] = []
 
@@ -82,7 +132,7 @@ def split_sentences(para: str) -> list[str]:
         return f"\x00{len(links) - 1}\x00"
 
     pieces: list[str] = []
-    for piece in SENTENCE_END.split(LINK.sub(hide, para)):
+    for piece in end.split(LINK.sub(hide, para)):
         if pieces and ABBREVIATION.search(pieces[-1]):
             pieces[-1] += " " + piece
         else:
@@ -109,19 +159,29 @@ def plain(sentence: str) -> str:
     return s if len(s) <= MAX_NOTE else s[: MAX_NOTE - 1].rsplit(" ", 1)[0] + "…"
 
 
-def filming_sentences(wikitext: str) -> list[tuple[str, list[str]]]:
-    """(sentence, linked italic titles) for sentences that say something was shot here."""
+def filming_sentences(wikitext: str, lang: str = "en") -> list[tuple[str, list[str]]]:
+    """(sentence, linked titles) for sentences that say something was shot here.
+
+    English: italic links only (films are written in italics). Other languages:
+    any article link; Wikidata decides later whether it is a film or series."""
+    rules = LANGS[lang]
+    end = SENTENCE_END if lang == "en" else INDIC_SENTENCE_END
     out = []
     for para in clean_wikitext(wikitext).split("\n"):
         para = para.strip().lstrip("*#:; ")
         if not para or para.startswith(("==", "[[File:", "[[Image:", "|", "!")):
             continue
-        for sentence in (c for s in split_sentences(para) for c in s.split(";")):
+        for sentence in (c for s in split_sentences(para, end) for c in s.split(";")):
             # Clause by clause: "filmed here for X; represented in Y, though
             # permission to film was denied" keeps X and drops Y.
-            if not FILMED.search(sentence) or NOT_HERE.search(sentence):
+            if not rules.filmed.search(sentence) or rules.not_here.search(sentence):
                 continue
-            titles = [(a or b).strip() for a, b in ITALIC_LINK.findall(sentence)]
+            if lang == "en":
+                titles = [(a or b).strip() for a, b in ITALIC_LINK.findall(sentence)]
+            else:
+                titles = [
+                    t.strip() for t in ANY_LINK.findall(sentence) if not NOT_AN_ARTICLE.match(t)
+                ]
             if titles:
                 out.append((sentence, list(dict.fromkeys(titles))))
     return out
@@ -132,12 +192,12 @@ def _chunks(items: Sequence[str], n: int) -> Iterable[Sequence[str]]:
         yield items[i : i + n]
 
 
-def resolve_titles(client: PoliteClient, titles: Sequence[str]) -> dict[str, str]:
+def resolve_titles(client: PoliteClient, titles: Sequence[str], lang: str = "en") -> dict[str, str]:
     """Wikipedia title -> Wikidata QID (following redirects)."""
     out: dict[str, str] = {}
     for chunk in _chunks(list(titles), 50):
         answer = client.get_json(
-            WIKIPEDIA_API,
+            wikipedia_api(lang),
             {"action": "query", "titles": "|".join(chunk), "prop": "pageprops",
              "ppprop": "wikibase_item", "redirects": 1, "format": "json", "formatversion": 2},
         )  # fmt: skip
@@ -164,7 +224,7 @@ def productions_for(client: PoliteClient, qids: Sequence[str]) -> dict[str, Prod
         answer = client.get_json(
             WIKIDATA_API,
             {"action": "wbgetentities", "ids": "|".join(chunk), "props": "labels|claims",
-             "languages": "en|mul", "format": "json"},
+             "languages": "en|mul|hi|mr|gu", "format": "json"},
         )  # fmt: skip
         for qid, ent in (answer.get("entities") or {}).items():
             production = parse_entity(qid, ent)
@@ -204,18 +264,19 @@ def parse_entity(qid: str, ent: dict) -> Production | None:
     )
 
 
-def article_wikitext(client: PoliteClient, qid: str) -> tuple[str, str] | None:
-    """(article title, wikitext) of a Wikidata item's English article."""
+def article_wikitext(client: PoliteClient, qid: str, lang: str = "en") -> tuple[str, str] | None:
+    """(article title, wikitext) of a Wikidata item's article in one language."""
+    site = f"{lang}wiki"
     answer = client.get_json(
         WIKIDATA_API,
-        {"action": "wbgetentities", "ids": qid, "props": "sitelinks", "sitefilter": "enwiki",
+        {"action": "wbgetentities", "ids": qid, "props": "sitelinks", "sitefilter": site,
          "format": "json"},
     )  # fmt: skip
-    link = (answer.get("entities", {}).get(qid, {}).get("sitelinks") or {}).get("enwiki")
+    link = (answer.get("entities", {}).get(qid, {}).get("sitelinks") or {}).get(site)
     if not link:
         return None
     page = client.get_json(
-        WIKIPEDIA_API,
+        wikipedia_api(lang),
         {"action": "parse", "page": link["title"], "prop": "wikitext", "redirects": 1,
          "format": "json", "formatversion": 2},
     )  # fmt: skip
@@ -223,17 +284,20 @@ def article_wikitext(client: PoliteClient, qid: str) -> tuple[str, str] | None:
     return link["title"], text
 
 
-def shots_for_place(client: PoliteClient, place: dict) -> tuple[list[Shot], dict[str, Production]]:
-    got = article_wikitext(client, place["wikidata_qid"])
+def shots_for_place(
+    client: PoliteClient, place: dict, lang: str = "en"
+) -> tuple[list[Shot], dict[str, Production]]:
+    rules = LANGS[lang]
+    got = article_wikitext(client, place["wikidata_qid"], lang)
     if not got:
         return [], {}
     title, text = got
-    found = filming_sentences(text)
+    found = filming_sentences(text, lang)
     if not found:
         return [], {}
-    links = resolve_titles(client, sorted({t for _, ts in found for t in ts}))
+    links = resolve_titles(client, sorted({t for _, ts in found for t in ts}), lang)
     prods = productions_for(client, list(links.values()))
-    url = "https://en.wikipedia.org/wiki/" + title.replace(" ", "_")
+    url = f"https://{lang}.wikipedia.org/wiki/" + title.replace(" ", "_")
     shots: dict[str, Shot] = {}
     for sentence, titles in found:
         for t in titles:
@@ -244,16 +308,21 @@ def shots_for_place(client: PoliteClient, place: dict) -> tuple[list[Shot], dict
                     place_key=place["wikidata_qid"],
                     # A sentence naming several titles is the source, not a scene.
                     scene_note=plain(sentence) if len(titles) == 1 else None,
-                    confidence=CONFIDENCE,
-                    status="live",
-                    source=SOURCE,
+                    confidence=CONFIDENCE if rules.live else 0.7,
+                    status="live" if rules.live else "pending_review",
+                    source=SOURCE if lang == "en" else f"{SOURCE}-{lang}",
                     source_url=url,
                 )
     return list(shots.values()), {q: prods[q] for q in shots}
 
 
-def run(limit: int, countries: Sequence[str] = ("India",)) -> tuple[int, int]:
-    done_path = OUT_DIR / "done.jsonl"
+def out_dir(lang: str = "en"):
+    return OUT_DIR if lang == "en" else OUT_DIR.with_name(f"place_films_{lang}")
+
+
+def run(limit: int, countries: Sequence[str] = ("India",), lang: str = "en") -> tuple[int, int]:
+    folder = out_dir(lang)
+    done_path = folder / "done.jsonl"
     done = {r["place_key"] for r in read_jsonl(done_path)} if done_path.exists() else set()
     places = [
         p for p in read_jsonl(PROCESSED_DIR / "places_merged.jsonl")
@@ -270,7 +339,7 @@ def run(limit: int, countries: Sequence[str] = ("India",)) -> tuple[int, int]:
     with PoliteClient(min_interval_s=1.0) as client:
         for i, place in enumerate(batch, 1):
             try:
-                got, titles = shots_for_place(client, place)
+                got, titles = shots_for_place(client, place, lang)
             except Exception as err:  # one bad article must not stop the batch
                 log.warning("Skipped %s: %s", place["name"], type(err).__name__)
                 continue
@@ -281,35 +350,36 @@ def run(limit: int, countries: Sequence[str] = ("India",)) -> tuple[int, int]:
             if got:
                 log.info("  %d/%d %s: %d titles", i, len(batch), place["name"], len(got))
             if len(finished) >= SAVE_EVERY:  # a long run can stop without losing work
-                save(shots, prods, finished)
+                save(shots, prods, finished, folder)
                 shots, prods, finished = [], {}, []
-    save(shots, prods, finished)
+    save(shots, prods, finished, folder)
     return i if batch else 0, found
 
 
-def save(shots: list[dict], prods: dict[str, dict], finished: list[dict]) -> None:
+def save(shots: list[dict], prods: dict[str, dict], finished: list[dict], folder=OUT_DIR) -> None:
     """Add this run's finds to the output files, then mark the places done."""
     if not finished:
         return
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    folder.mkdir(parents=True, exist_ok=True)
 
     def old(name: str) -> list[dict]:
-        path = OUT_DIR / name
+        path = folder / name
         return list(read_jsonl(path)) if path.exists() else []
 
-    write_jsonl(OUT_DIR / "shots.jsonl", [*old("shots.jsonl"), *shots])
+    write_jsonl(folder / "shots.jsonl", [*old("shots.jsonl"), *shots])
     known = {p["wikidata_qid"]: p for p in old("productions.jsonl")}
-    write_jsonl(OUT_DIR / "productions.jsonl", list({**prods, **known}.values()))
-    write_jsonl(OUT_DIR / "done.jsonl", [*old("done.jsonl"), *finished])
+    write_jsonl(folder / "productions.jsonl", list({**prods, **known}.values()))
+    write_jsonl(folder / "done.jsonl", [*old("done.jsonl"), *finished])
 
 
 def main(argv: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--limit", type=int, default=700, help="places to read this run")
+    parser.add_argument("--lang", choices=sorted(LANGS), default="en")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    read, found = run(args.limit)
-    print(f"Read {read} place articles: {found} filming spots found.")
+    read, found = run(args.limit, lang=args.lang)
+    print(f"Read {read} {args.lang} place articles: {found} filming spots found.")
 
 
 if __name__ == "__main__":

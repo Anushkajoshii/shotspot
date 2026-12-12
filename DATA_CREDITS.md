@@ -5,6 +5,7 @@ ShotSpot's code is © Anushka Joshi under the MIT licence (see LICENSE). The dat
 | Source | What we use | Licence | How we credit it |
 |---|---|---|---|
 | [Wikidata](https://www.wikidata.org) | Filming locations (P915), coordinates (P625), cast (P161), singers (P175), directors (P57) | CC0 | Link to the Wikidata item on every record |
+| [Wikipedia](https://www.wikipedia.org) in English, Hindi, Marathi and Gujarati | Filming spots read from place and film articles; at most one sentence quoted as a scene note. Hindi, Marathi and Gujarati finds wait for review (ADR-032) | CC BY-SA 4.0 | Link to the article on every record (`source_url`) |
 | [Movie Scene Map](https://moviescenemap.com) | Extra filming locations | CC0 | Listed here; `source = moviescenemap` on each record |
 | [Wikimedia Commons](https://commons.wikimedia.org) | Reference photos of places | Per photo: CC0, public domain, CC BY or CC BY-SA only | Author and licence shown next to every photo |
 | [Google Landmarks Dataset v2](https://github.com/cvdfoundation/google-landmark) (Weyand et al., CVPR 2020) | Extra training photos: the "clean" images of 19 of the 500 training archives, shrunk to 512 px, landmarks that are our places left out | Labels CC BY 4.0 (Google); images CC BY or freer, never ND | Training only, never shown in the app; each image's author and licence are kept with it (`data/raw/gldv2/attribution.csv`) |
