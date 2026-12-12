@@ -26,12 +26,13 @@ from __future__ import annotations
 
 import argparse
 import logging
+import time
 from collections import Counter
 from pathlib import Path
 
 from pydantic import BaseModel
 
-from data_pipeline.commons import _query, licence_allowed, parse_pages, safe_dir_name
+from data_pipeline.commons import licence_allowed, parse_pages, safe_dir_name
 from data_pipeline.config import PROCESSED_DIR, RAW_DIR, ROOT
 from data_pipeline.http import PoliteClient, RateLimitedError
 from data_pipeline.io import read_jsonl, write_jsonl
@@ -98,6 +99,31 @@ def parse_openverse(results: list[dict], place_key: str, query: str) -> list[Fou
     return out
 
 
+def busy_safe_query(
+    client: PoliteClient, extra: dict, tries: int = 4, wait_s: float = 20.0
+) -> list[dict]:
+    """Commons search answers "too busy" as an error inside a normal reply,
+    which _query reads as no results. Wait and ask again instead."""
+    from data_pipeline.commons import API_URL, THUMB_WIDTH
+
+    params = {
+        "action": "query", "format": "json", "formatversion": "2", "prop": "imageinfo",
+        "iiprop": "url|size|mime|extmetadata", "iiurlwidth": str(THUMB_WIDTH),
+        "iiextmetadatafilter": "LicenseShortName|LicenseUrl|Artist", **extra,
+    }  # fmt: skip
+    for attempt in range(tries):
+        data = client.get_json(API_URL, params=params)
+        err = (data.get("error") or {}).get("code", "")
+        if not err:
+            return (data.get("query") or {}).get("pages", [])
+        if "busy" not in err:
+            log.warning("Commons said %s", err)
+            return []
+        time.sleep(wait_s * (attempt + 1))
+    log.warning("Commons search stayed busy; skipped one query")
+    return []
+
+
 def thin_spots(min_photos: int = THIN) -> list[dict]:
     have = Counter(r["place_key"] for r in read_jsonl(MUMBAI / "photos.jsonl"))
     spots = list(read_jsonl(MUMBAI / "places.jsonl"))
@@ -132,7 +158,7 @@ def run(per_spot: int = PER_SPOT, max_openverse: int = MAX_OPENVERSE_REQUESTS) -
         for n, spot in enumerate(spots, 1):
             key, name = spot["wikidata_qid"], spot["name"].split(",")[0]
             q = f'"{name}" Mumbai'
-            pages = _query(
+            pages = busy_safe_query(
                 commons,
                 {"generator": "search", "gsrsearch": q, "gsrnamespace": "6",
                  "gsrlimit": str(per_spot)},
@@ -147,9 +173,10 @@ def run(per_spot: int = PER_SPOT, max_openverse: int = MAX_OPENVERSE_REQUESTS) -
                     landing_url=f"https://commons.wikimedia.org/wiki/File:{p.file_name}",
                 )  # fmt: skip
             if spot.get("lat") is not None and spot.get("lon") is not None:
-                pages = _query(
+                pages = busy_safe_query(
                     commons,
-                    {"generator": "geosearch", "ggscoord": f"{spot['lat']}|{spot['lon']}",
+                    {"generator": "geosearch", "ggsprimary": "all",
+                     "ggscoord": f"{spot['lat']}|{spot['lon']}",
                      "ggsradius": str(GEO_RADIUS_M), "ggsnamespace": "6",
                      "ggslimit": str(GEO_LIMIT)},
                 )  # fmt: skip
