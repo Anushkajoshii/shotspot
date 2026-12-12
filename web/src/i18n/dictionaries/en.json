@@ -12,7 +12,8 @@
     "ask": "Ask",
     "model": "How well it works",
     "work": "Help wanted",
-    "play": "Play"
+    "play": "Play",
+    "trips": "Day trips"
   },
   "hero": {
     "eyebrow": "Mumbai, spot by spot",
@@ -468,5 +469,35 @@
     "send": "Suggest",
     "thanks": "Thanks. A person checks it before the film is added to this spot.",
     "privacy": "We keep your answer and the model’s numbers for this frame, never the image, until it’s checked."
+  },
+  "trips": {
+    "kicker": "Filmy day trips",
+    "title": "A walk through the movies",
+    "subtitle": "Pick where you start and how long you have. ShotSpot plans a walk through the filmed and famous spots nearby, closest good one next.",
+    "start": "Start at",
+    "hours": "Time you have",
+    "hour": "{n} h",
+    "stop": "Stop {n}",
+    "walk": "{min} min walk · {distance}",
+    "start0": "Start here",
+    "films": "{n} titles filmed here",
+    "total": "{stops} spots · about {time} with 20 minutes at each",
+    "open": "Walk it in Google Maps",
+    "short": "Not much is walkable from here in that time. Try more hours or another start.",
+    "mapLabel": "Map of the walk",
+    "metaTitle": "Filmy day trips in Mumbai",
+    "metaDescription": "Walking routes through Mumbai's filming spots, planned from where you start and the time you have."
+  },
+  "filters": {
+    "label": "Filter the map",
+    "kind": "Kind",
+    "decade": "{d}s",
+    "tone": "Photo search",
+    "all": "All",
+    "older": "Before 1990",
+    "showing": "{n} of {total} spots",
+    "clear": "Clear filters",
+    "none": "No spot matches all of these. Try fewer filters.",
+    "decadeLabel": "Decade"
   }
 }

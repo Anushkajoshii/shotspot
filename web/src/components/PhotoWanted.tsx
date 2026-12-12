@@ -1,5 +1,5 @@
 import { ListLink } from "./ListLink";
-import { fill } from "./ExploreParts";
+import { fill } from "@/lib/fill";
 import type { Dictionary } from "@/i18n/dictionaries";
 
 /** On a thin spot's page: ask for a photo (build plan M15). */

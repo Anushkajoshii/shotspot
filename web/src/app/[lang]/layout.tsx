@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
     title: { default: dict.meta.title, template: `%s · ShotSpot` },
     description: dict.meta.description,
     applicationName: "ShotSpot",
-    alternates: { canonical: `/${lang}` },
+    alternates: { canonical: `/${lang}`, types: { "application/atom+xml": "/feed.xml" } },
     openGraph: {
       type: "website",
       siteName: "ShotSpot",
