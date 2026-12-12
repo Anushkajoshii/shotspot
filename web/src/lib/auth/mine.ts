@@ -1,6 +1,7 @@
 "use client";
 
 import { supabaseBrowser } from "./browser";
+import { clearLocalSaves, readLocalSaves } from "@/lib/localSaves";
 
 /**
  * A signed-in person's own bucket list (saves) and follows. Every call runs
@@ -100,4 +101,23 @@ export async function removeAll(): Promise<void> {
   const id = await userId();
   check(await supabaseBrowser().from("saves").delete().eq("user_id", id));
   check(await supabaseBrowser().from("follows").delete().eq("user_id", id));
+}
+
+/**
+ * Move what this browser saved while signed out into the account, once,
+ * keeping "visited". The browser's copy is cleared only after it's stored.
+ */
+export async function mergeLocalSaves(): Promise<number> {
+  const local = readLocalSaves();
+  if (local.length === 0) return 0;
+  const id = await userId();
+  const rows = local.map((s) => ({ user_id: id, place_id: s.place_id, visited: s.visited }));
+  const saves = () => supabaseBrowser().from("saves");
+  const all = await saves().upsert(rows, { onConflict: "user_id,place_id" });
+  if (all.error) {
+    // One bad row (a place since removed) fails the batch: store the rest one by one.
+    for (const row of rows) await saves().upsert(row, { onConflict: "user_id,place_id" });
+  }
+  clearLocalSaves();
+  return local.length;
 }

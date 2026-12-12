@@ -28,3 +28,4 @@ Short notes on the big choices behind ShotSpot: what we chose and why.
 | [022](0022-one-city-in-depth.md) | One city in depth (Mumbai), not nine cities thinly |
 | [023](0023-self-labelling-loop.md) | Visitor photos grow the search, once keypoints confirm the spot |
 | [024](0024-mumbai-only.md) | Mumbai only |
+| [025](0025-no-login-by-default.md) | No login by default: the bucket list works in the browser, accounts only sync |
