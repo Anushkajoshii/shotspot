@@ -128,7 +128,7 @@ describe("search engine files", () => {
 
   it("the sitemap lists every page (database unreachable: fixed pages only)", async () => {
     const urls = (await sitemap()).map((e) => new URL(e.url).pathname);
-    expect(urls.sort()).toEqual(["/en", "/en/add", "/en/camera", "/en/explore", "/en/model", "/en/near", "/en/privacy"]);
+    expect(urls.sort()).toEqual(["/en", "/en/add", "/en/camera", "/en/explore", "/en/model", "/en/near", "/en/privacy", "/en/work"]);
   });
 });
 

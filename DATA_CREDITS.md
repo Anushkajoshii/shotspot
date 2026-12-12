@@ -11,7 +11,7 @@ ShotSpot's code is © Anushka Joshi under the MIT licence (see LICENSE). The dat
 | [TMDB](https://www.themoviedb.org) | Posters, cast, release dates. No TMDB images are used to train or measure the model (ADR-026) | TMDB API terms: non-commercial with this notice; posters switch off (`NEXT_PUBLIC_TMDB_IMAGES=off`) before the site earns, unless TMDB grants a commercial licence | "This product uses the TMDB API but is not endorsed or certified by TMDB." |
 | [YouTube](https://www.youtube.com) | Official clips | YouTube API terms | Played only through the official embed; nothing downloaded |
 | [Mapillary](https://www.mapillary.com) | Street-level imagery in Explore; street photos of Mumbai spots for training and evaluation | CC BY-SA | Shown with Mapillary attribution |
-| [Openverse](https://openverse.org) (Flickr and other CC sources) | Extra reference photos for thin Mumbai spots, kept only when keypoints confirm the spot (`data_pipeline/mumbai_search.py`) | CC0, public domain, CC BY, CC BY-SA only (no NC, no ND) | Photographer, licence and source page stored per photo in `search.jsonl` |
+| [Openverse](https://openverse.org) (Flickr and other CC sources), and Commons files taken within 150 m of a spot | Extra reference photos for thin Mumbai spots, kept only when keypoints confirm the spot (`data_pipeline/mumbai_search.py`) | CC0, public domain, CC BY, CC BY-SA only (no NC, no ND) | Photographer, licence and source page stored per photo in `search.jsonl` |
 | [OpenStreetMap](https://www.openstreetmap.org) | Map tiles and geocoding (Nominatim) | ODbL | "© OpenStreetMap contributors" on the map |
 
 ## How it's enforced

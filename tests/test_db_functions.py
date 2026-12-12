@@ -572,3 +572,26 @@ def test_model_stats_shows_visitors_totals_only(db):
     assert s["p50_latency_ms"] == 900
     with pytest.raises(psycopg.errors.InsufficientPrivilege):
         db.execute("select * from upload_log")
+
+
+def test_work_list_names_thin_spots_and_films_with_no_spot(db):
+    db.execute("reset role")
+    db.execute(
+        "insert into places (name, city, country, geom, precision, popularity, source)"
+        " values ('Mumbai', 'Mumbai', 'India', 'SRID=4326;POINT(72.87 19.07)', 'city', 1, 't')"
+    )
+    db.execute("update places set index_photos = 3 where name = 'Gateway of India'")
+    db.execute("update places set index_photos = 40 where name = 'Marine Drive'")
+    db.execute(
+        "insert into shots (production_id, place_id, status, source)"
+        " select pr.id, p.id, s, 't' from productions pr, places p,"
+        " (values ('Series B', 'live'), ('Secret C', 'pending_review')) v(t, s)"
+        " where pr.title = v.t and p.name = 'Mumbai'"
+    )
+    db.execute("set local role anon")
+    out = call(db, "select work_list('Mumbai') as w")[0]["w"]
+    # Gateway (3 photos) is thin; Marine Drive (40) isn't; the city itself isn't a spot.
+    assert [t["name"] for t in out["thin"]] == ["Gateway of India"]
+    assert out["thin"][0]["index_photos"] == 3
+    # Series B is "shot in Mumbai" only; Film A has spots; pending Secret C never shows.
+    assert [f["title"] for f in out["films"]] == ["Series B"]

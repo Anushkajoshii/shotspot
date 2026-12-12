@@ -7,6 +7,8 @@ this searches two more free sources:
 
   commons-search  Wikimedia Commons full-text search, "<name>" Mumbai: files
                   filed somewhere other than the spot's category
+  commons-geo     Commons files whose camera stood within GEO_RADIUS_M of the
+                  spot, whatever category they're in (build plan M15)
   openverse       Openverse (WordPress.org), the open-licence image index,
                   which covers Flickr's CC photos. No key: about 200 requests
                   a day are allowed, so MAX_OPENVERSE_REQUESTS stays under that.
@@ -44,12 +46,14 @@ OPENVERSE_URL = "https://api.openverse.org/v1/images/"
 OPENVERSE_LICENCES = "by,by-sa,cc0,pdm"  # what our licence rule allows
 MAX_OPENVERSE_REQUESTS = 180
 LONG_SIDE = 960
+GEO_RADIUS_M = 150
+GEO_LIMIT = 50
 
 
 class Found(BaseModel):
     ref_id: str  # "s<commons page id>" or "o<openverse id>"
     place_key: str
-    source: str  # commons-search | openverse:<provider>
+    source: str  # commons-search | commons-geo | openverse:<provider>
     query: str
     url: str
     author: str
@@ -114,7 +118,11 @@ def shrink(path: Path) -> None:
 def run(per_spot: int = PER_SPOT, max_openverse: int = MAX_OPENVERSE_REQUESTS) -> dict:
     spots = thin_spots()
     known = {f"s{r['commons_id']}" for r in read_jsonl(MUMBAI / "photos.jsonl")}
-    found: dict[str, Found] = {}
+    # Earlier finds stay: a released bundle may index them, and their licence
+    # records must outlive a search that no longer returns them.
+    found: dict[str, Found] = (
+        {r["ref_id"]: Found(**r) for r in read_jsonl(OUT)} if OUT.exists() else {}
+    )
     openverse_calls = 0
     with (
         PoliteClient(min_interval_s=0.2) as commons,
@@ -138,6 +146,24 @@ def run(per_spot: int = PER_SPOT, max_openverse: int = MAX_OPENVERSE_REQUESTS) -
                     author=p.author, licence=p.licence, licence_url=p.licence_url,
                     landing_url=f"https://commons.wikimedia.org/wiki/File:{p.file_name}",
                 )  # fmt: skip
+            if spot.get("lat") is not None and spot.get("lon") is not None:
+                pages = _query(
+                    commons,
+                    {"generator": "geosearch", "ggscoord": f"{spot['lat']}|{spot['lon']}",
+                     "ggsradius": str(GEO_RADIUS_M), "ggsnamespace": "6",
+                     "ggslimit": str(GEO_LIMIT)},
+                )  # fmt: skip
+                for p in parse_pages(pages, key):
+                    rid = f"s{p.commons_id}"
+                    if rid in known or rid in found:
+                        continue
+                    found[rid] = Found(
+                        ref_id=rid, place_key=key, source="commons-geo",
+                        query=f"{GEO_RADIUS_M} m of {spot['lat']:.5f},{spot['lon']:.5f}",
+                        url=p.url, author=p.author, licence=p.licence,
+                        licence_url=p.licence_url,
+                        landing_url=f"https://commons.wikimedia.org/wiki/File:{p.file_name}",
+                    )  # fmt: skip
             if openverse_calls < max_openverse:
                 q = f"{name} Mumbai"
                 try:

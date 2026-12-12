@@ -19,6 +19,7 @@ export function Footer({ lang, dict }: { lang: Locale; dict: Dictionary }) {
           <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2 text-[12px] font-semibold uppercase tracking-[0.12em]">
             <Link href={`/${lang}/model`} className="hover:text-text">{dict.nav.model}</Link>
             <Link href={`/${lang}/add`} className="hover:text-text">{dict.nav.add}</Link>
+            <Link href={`/${lang}/work`} className="hover:text-text">{dict.nav.work}</Link>
             <Link href={`/${lang}/privacy`} className="hover:text-text">{dict.nav.privacy}</Link>
           </nav>
         </div>
