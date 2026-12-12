@@ -10,6 +10,9 @@ import { PlayTheScene } from "@/components/PlayTheScene";
 import { idFromSlug, placePath, posterUrl, safeUrl, starPath, titlePath, trailPoints, cityPath, HOME_CITY } from "@/lib/explore";
 import { pageMeta } from "@/lib/meta";
 import { getProduction, getProductionTrail } from "@/lib/supabase";
+import { JsonLd } from "@/components/JsonLd";
+import { titleJsonLd } from "@/lib/structuredData";
+import { SITE_URL } from "@/lib/site";
 
 const IMDB_ID = /^tt\d{5,10}$/;
 
@@ -37,6 +40,9 @@ export default async function Title({ params }: PageProps<"/[lang]/title/[slug]"
 
   return (
     <ExploreFrame lang={lang} dict={dict} path={path} back={{ href: cityPath(lang, HOME_CITY), label: e.allCities }}>
+      <JsonLd
+        data={titleJsonLd(prod, `${SITE_URL}/${lang}${path}`, stops, (st) => `${SITE_URL}${placePath(lang, st.place_id, st.place_name)}`)}
+      />
       <section className="flex gap-5 pt-4 pb-6">
         {poster && (
           // eslint-disable-next-line @next/next/no-img-element -- TMDB poster, linked not copied (ADR-011)
