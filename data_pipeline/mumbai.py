@@ -11,8 +11,13 @@ and again, such as Dhobi Ghat, Banganga Tank or Carter Road, because they have
 few Wikipedia articles or an unusual type. EXTRA_SPOTS lists them by Wikidata
 id; each is kept only if its coordinates are inside Mumbai.
 
-Run it:  uv run python -m data_pipeline.mumbai
-Output:  data/processed/mumbai/places.jsonl (Place rows, most-known first)
+Wave-2 cities (ADR-035) use the same rules: `--city hyderabad` reads the
+landmarks and filming places that `make city` saved in data/processed/<city>/
+and keeps the public spots inside the city's box. Only Mumbai has a
+hand-checked EXTRA_SPOTS list.
+
+Run it:  uv run python -m data_pipeline.mumbai [--city SLUG]
+Output:  data/processed/<city>/places.jsonl (Place rows, most-known first)
 """
 
 from __future__ import annotations
@@ -22,7 +27,7 @@ import logging
 import re
 from collections.abc import Iterable, Sequence
 
-from data_pipeline.config import PROCESSED_DIR
+from data_pipeline.config import PROCESSED_DIR, City, city_by_slug, city_dir
 from data_pipeline.http import PoliteClient
 from data_pipeline.io import read_jsonl, write_jsonl
 from data_pipeline.models import Place
@@ -97,18 +102,22 @@ PRIVATE = re.compile(
 )
 
 
-def keep(place: Place) -> bool:
+def keep(place: Place, city: str = CITY) -> bool:
     return (
-        place.city == CITY
+        place.city == city
         and place.precision == "spot"
         and not STUDIO.search(place.name)
         and not PRIVATE.search(place.name)
     )
 
 
-def in_mumbai(lat: float, lon: float) -> bool:
-    south, west, north, east = BBOX
+def in_box(lat: float, lon: float, box: tuple[float, float, float, float] = BBOX) -> bool:
+    south, west, north, east = box
     return south <= lat <= north and west <= lon <= east
+
+
+def in_mumbai(lat: float, lon: float) -> bool:
+    return in_box(lat, lon, BBOX)
 
 
 def entity_to_place(entity: dict, fallback: tuple[float, float] | None = None) -> Place | None:
@@ -171,28 +180,46 @@ def fetch_extra(client: PoliteClient) -> list[Place]:
     return out
 
 
-def spot_list(places: Iterable[Place]) -> list[Place]:
-    """Public Mumbai spots, most-known first (Wikipedia language count)."""
+def spot_list(places: Iterable[Place], city: City | None = None) -> list[Place]:
+    """A city's public spots (Mumbai by default), most-known first (Wikipedia
+    language count). For a city with a box, a spot outside it is dropped."""
+    name = city.name if city else CITY
+    box = city.bbox if city else None
     kept: dict[str, Place] = {}
     for p in places:
-        if keep(p):
+        if keep(p, name) and (box is None or in_box(p.lat, p.lon, box)):
             kept.setdefault(p.key, p)
     return sorted(kept.values(), key=lambda p: (-(p.popularity or 0), p.name))
 
 
-def run() -> int:
-    places = [Place.model_validate(r) for r in read_jsonl(PROCESSED_DIR / "places_merged.jsonl")]
-    with PoliteClient(min_interval_s=1.0) as client:
-        places += fetch_extra(client)
-    spots = spot_list(places)
-    log.info("%d public Mumbai spots", len(spots))
-    return write_jsonl(OUT, spots)
+def run(slug: str = "mumbai") -> int:
+    if slug == "mumbai":
+        merged = PROCESSED_DIR / "places_merged.jsonl"
+        places = [Place.model_validate(r) for r in read_jsonl(merged)]
+        with PoliteClient(min_interval_s=1.0) as client:
+            places += fetch_extra(client)
+        spots = spot_list(places)
+    else:
+        city = city_by_slug(slug)
+        folder = city_dir(slug)
+        places = [
+            Place.model_validate(r)
+            for name in ("landmarks.jsonl", "wikidata/places.jsonl")
+            if (folder / name).exists()
+            for r in read_jsonl(folder / name)
+        ]
+        spots = spot_list(places, city)
+    out = city_dir(slug) / "places.jsonl"
+    log.info("%d public spots in %s", len(spots), slug)
+    return write_jsonl(out, spots)
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    argparse.ArgumentParser(description=__doc__.split("\n")[0]).parse_args(argv)
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--city", default="mumbai", help="city slug (default mumbai)")
+    args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    print(f"Wrote {run()} spots to {OUT}")
+    print(f"Wrote {run(args.city)} spots to {city_dir(args.city) / 'places.jsonl'}")
 
 
 if __name__ == "__main__":

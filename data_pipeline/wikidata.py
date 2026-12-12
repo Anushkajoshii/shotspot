@@ -15,6 +15,7 @@ import argparse
 import logging
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
+from pathlib import Path
 from urllib.parse import unquote
 
 from data_pipeline.config import CACHE_DIR, CITIES, PROCESSED_DIR, City, city_by_slug
@@ -285,7 +286,9 @@ def fetch_credits(
     return list(people.values()), credits
 
 
-def run(cities: Sequence[City], with_credits: bool = True, fresh: bool = False) -> dict[str, int]:
+def run(
+    cities: Sequence[City], with_credits: bool = True, fresh: bool = False, out: Path | None = None
+) -> dict[str, int]:
     places: dict[str, Place] = {}
     productions: dict[str, Production] = {}
     shots: dict[tuple[str, str], Shot] = {}
@@ -311,7 +314,7 @@ def run(cities: Sequence[City], with_credits: bool = True, fresh: bool = False) 
         if with_credits and productions:
             people, credits = fetch_credits(client, sorted(productions))
 
-    out = PROCESSED_DIR / "wikidata"
+    out = out or PROCESSED_DIR / "wikidata"
     return {
         "places": write_jsonl(out / "places.jsonl", places.values()),
         "productions": write_jsonl(out / "productions.jsonl", productions.values()),
@@ -330,10 +333,11 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument(
         "--fresh", action="store_true", help="Ask Wikidata again; ignore saved answers."
     )
+    parser.add_argument("--out", type=Path, help="write here (a wave-2 city's own folder)")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     cities = [city_by_slug(s) for s in args.city] if args.city else CITIES
-    counts = run(cities, with_credits=not args.no_credits, fresh=args.fresh)
+    counts = run(cities, with_credits=not args.no_credits, fresh=args.fresh, out=args.out)
     print("Saved:", ", ".join(f"{v} {k}" for k, v in counts.items()))
 
 

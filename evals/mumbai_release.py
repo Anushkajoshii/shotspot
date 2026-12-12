@@ -34,12 +34,15 @@ import numpy as np
 
 from evals import metrics as M
 from evals.mumbai_eval import bucket, model_vectors
-from evals.mumbai_labels import MUMBAI, ROOT, WORK, read_jsonl
+from evals.mumbai_labels import CITY, MUMBAI, ROOT, WORK, read_jsonl, street_rows
 from ml import calibrate as C
 from ml.index import PlaceHit
 
 RESULTS = ROOT / "evals" / "results"
-FROZEN = ROOT / "evals" / "testset" / "mumbai-v1.3.json"
+# Each city's frozen test set; Mumbai's keeps its version (ADR-035).
+FROZEN = (
+    ROOT / "evals" / "testset" / ("mumbai-v1.3.json" if CITY == "mumbai" else f"{CITY}-v1.json")
+)
 TARGET_PRECISION = 0.9
 UNKNOWN_PER_SPLIT = 400  # photos of other cities, per split
 SPLITS = ("val", "test")
@@ -69,7 +72,7 @@ def authors() -> dict[str, str]:
     photos = read_jsonl(ROOT / "data" / "processed" / "photos.jsonl")
     out = {str(r["commons_id"]): r["author"] for r in photos}
     out |= {str(r["commons_id"]): r["author"] for r in read_jsonl(MUMBAI / "photos.jsonl")}
-    out |= {f"m{r['photo_id']}": r["sequence"] for r in read_jsonl(MUMBAI / "mapillary.jsonl")}
+    out |= {f"m{r['photo_id']}": r["sequence"] for r in street_rows()}
     search = MUMBAI / "search.jsonl"
     out |= {r["ref_id"]: r["author"] for r in (read_jsonl(search) if search.exists() else [])}
     return out
@@ -203,12 +206,13 @@ def evaluate(bundle: Path, model: str, frozen: Path = FROZEN, target: float = TA
     return {
         "bundle": bundle.name,
         "model": model,
-        "protocol": f"Mumbai test set {json.loads(frozen.read_text())['version']}, "
+        "protocol": f"{CITY.capitalize()} test set {json.loads(frozen.read_text())['version']}, "
         "leave one photographer out, against the bundle index",
         "index_photos": index.size,
         "index_places": index.n_places,
         "test_site": {
             "n_known": len(known_test),
+            "n_spots": len({c["truth"] for c in cases if c["truth"]}),
             "n_unknown": int((~kt).sum()),
             "recall@1": float(np.mean(h1)),
             "recall@1_ci95": M.bootstrap_ci(h1),
@@ -289,6 +293,34 @@ def film_frames_condition(model, catalog, V, keys, ids, coords, cal) -> dict:
     return condition(pairs, coords, cal)
 
 
+# A wave-2 city joins the product only when its own test set says so
+# (ADR-035). Fixed on 12 December, before either city was measured.
+CITY_GATE = {
+    "test_photos": 100,
+    "test_spots": 30,
+    "recall@1": 0.80,
+    "right_answers": 0.90,
+    "unknown_caught": 0.95,
+    # Added 13 December after Chennai answered 4 of 72 at 100% right: a city
+    # that hardly answers can't pass on precision alone. Stricter only.
+    "known_answered": 0.50,
+}
+
+
+def city_gate(result: dict, gate: dict = CITY_GATE) -> list[str]:
+    """What a city's release result misses of the gate (empty: it passes)."""
+    s, a = result["test_site"], result["abstain"]
+    got = {
+        "test_photos": s["n_known"],
+        "test_spots": s.get("n_spots", 0),
+        "recall@1": s["recall@1"],
+        "right_answers": a["precision"],
+        "unknown_caught": a["unknown_caught"],
+        "known_answered": a["known_answered"],
+    }
+    return [f"{k} {got[k]:.3g} < {v}" for k, v in gate.items() if got[k] < v]
+
+
 def write_into_bundle(bundle: Path, result: dict) -> None:
     """The API reads its calibration and threshold from the manifest."""
     path = bundle / "manifest.json"
@@ -312,13 +344,31 @@ def write_into_bundle(bundle: Path, result: dict) -> None:
     path.write_text(json.dumps(manifest, indent=2) + "\n")
 
 
+def prepare(model: str, frozen: Path = FROZEN) -> int:
+    """Embed what the evaluation needs with torch, before faiss is loaded: on
+    macOS the two clash over OpenMP in one process (OMP Error #15). Run as its
+    own step for a model whose vectors aren't cached yet."""
+    from evals.mumbai_eval import film_look_vectors
+
+    refs = json.loads((WORK / "refs.json").read_text())
+    model_vectors(model, "refs", refs)
+    at = {f"{r['ref_id']}@{r['place_key']}": i for i, r in enumerate(refs)}
+    photos = sorted({at[q["id"]] for q in known_queries(frozen) if q["id"] in at})
+    film_look_vectors(refs, photos, model)
+    return len(photos)
+
+
 def main(argv: list[str] | None = None) -> None:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--bundle", type=Path, required=True)
     p.add_argument("--target", type=float, default=TARGET_PRECISION)
+    p.add_argument("--prepare", action="store_true", help="only embed (torch, no faiss), then stop")
     a = p.parse_args(argv)
     manifest = json.loads((a.bundle / "manifest.json").read_text())
+    if a.prepare:
+        print(f"{prepare(manifest['model'])} test photos ready for {manifest['model']}")
+        return
     r = evaluate(a.bundle, manifest["model"], target=a.target)
     cases = r.pop("cases")
     (RESULTS / f"release-{manifest['version']}-cases.json").write_text(
@@ -328,6 +378,9 @@ def main(argv: list[str] | None = None) -> None:
     out.write_text(json.dumps(r, indent=2) + "\n")
     write_into_bundle(a.bundle, r)
     print(json.dumps({k: r[k] for k in ("test_site", "abstain", "targets_on_test")}, indent=2))
+    if CITY != "mumbai":
+        misses = city_gate(r)
+        print(f"{CITY} gate: " + ("PASS" if not misses else "FAIL: " + "; ".join(misses)))
 
 
 if __name__ == "__main__":

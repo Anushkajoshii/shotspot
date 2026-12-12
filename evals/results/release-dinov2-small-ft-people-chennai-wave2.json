@@ -1,0 +1,109 @@
+{
+  "bundle": "dinov2-small-ft-people-chennai-wave2",
+  "model": "dinov2-small-ft-people",
+  "protocol": "Chennai test set chennai-v1, leave one photographer out, against the bundle index",
+  "index_photos": 1007,
+  "index_places": 86,
+  "test_site": {
+    "n_known": 72,
+    "n_spots": 23,
+    "n_unknown": 400,
+    "recall@1": 0.9583333333333334,
+    "recall@1_ci95": [
+      0.9027777777777778,
+      1.0
+    ],
+    "recall@5": 0.9861111111111112,
+    "recall@5_ci95": [
+      0.9583333333333334,
+      1.0
+    ]
+  },
+  "val": {
+    "n_known": 10,
+    "n_unknown": 400
+  },
+  "abstain": {
+    "threshold": 0.9606532688680421,
+    "precision": 1.0,
+    "known_answered": 0.05555555555555555,
+    "known_answered_correctly": 0.05555555555555555,
+    "unknown_caught": 1.0,
+    "auroc_known_vs_unknown": 0.9660416666666667
+  },
+  "ece_test": 0.06982378608867236,
+  "targets_on_test": {
+    "80%": {
+      "threshold": 0.9606532688680421,
+      "precision": 1.0,
+      "known_answered": 0.05555555555555555,
+      "known_answered_correctly": 0.05555555555555555,
+      "unknown_caught": 1.0
+    },
+    "90%": {
+      "threshold": 0.9606532688680421,
+      "precision": 1.0,
+      "known_answered": 0.05555555555555555,
+      "known_answered_correctly": 0.05555555555555555,
+      "unknown_caught": 1.0
+    },
+    "95%": {
+      "threshold": 0.9606532688680421,
+      "precision": 1.0,
+      "known_answered": 0.05555555555555555,
+      "known_answered_correctly": 0.05555555555555555,
+      "unknown_caught": 1.0
+    }
+  },
+  "calibration": {
+    "calibrator": {
+      "weights": [
+        1.7686223426765544,
+        0.2592194617161937,
+        -0.8172956685037162
+      ],
+      "bias": -6.431945090570497,
+      "mean": [
+        0.5938746759804284,
+        0.028350156182196082,
+        0.12921951219512204
+      ],
+      "std": [
+        0.060350617170844674,
+        0.0323191893619487,
+        0.10916926143604172
+      ],
+      "threshold": 0.9606532688680421,
+      "target_precision": 0.9,
+      "features": [
+        "similarity",
+        "margin",
+        "votes"
+      ],
+      "same_site_km": 0.25
+    }
+  },
+  "val_threshold": 0.9606532688680421,
+  "queries_of_spots_not_in_catalogue": 0,
+  "conditions": {
+    "photo": {
+      "n": 72,
+      "recall@1": 0.9583333333333334,
+      "recall@5": 0.9861111111111112,
+      "answered": 0.05555555555555555,
+      "right_answers": 1.0,
+      "gated": true
+    },
+    "film_look": {
+      "n": 72,
+      "recall@1": 0.875,
+      "recall@5": 0.9583333333333334,
+      "answered": 0.013888888888888888,
+      "right_answers": 1.0,
+      "gated": true
+    },
+    "film_frames": {
+      "n": 0
+    }
+  }
+}

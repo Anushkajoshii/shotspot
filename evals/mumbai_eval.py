@@ -48,6 +48,7 @@ from evals.metrics import (
     recall_at_k,
 )
 from evals.mumbai_labels import (
+    CITY,
     MODEL,
     MUMBAI,
     ROOT,
@@ -55,6 +56,7 @@ from evals.mumbai_labels import (
     WORK,
     is_place,
     read_jsonl,
+    street_rows,
 )
 
 FILM_LOOK = WORK / "film_look"
@@ -136,7 +138,7 @@ def build() -> dict:
     ok = verified("commons_checks.jsonl") | verified("street_checks.jsonl")
     seen = seen_before()
     group = {f"c{r['commons_id']}": r["author"] or "" for r in read_jsonl(PHOTOS)}
-    group |= {f"m{r['photo_id']}": r["sequence"] for r in read_jsonl(MUMBAI / "mapillary.jsonl")}
+    group |= {f"m{r['photo_id']}": r["sequence"] for r in street_rows()}
     # A photo filed under two spots (86 Commons files, and street photos near
     # two spots) has no single right answer: gallery yes, query never.
     spots_of = Counter(r["ref_id"] for r in refs)
@@ -447,7 +449,7 @@ def evaluate_lopo(model: str, frozen: Path) -> dict:
     at = {f"{r['ref_id']}@{r['place_key']}": i for i, r in enumerate(refs)}
     v = model_vectors(model, "refs", refs)
     author = {f"c{r['commons_id']}": r["author"] for r in read_jsonl(MUMBAI / "photos.jsonl")}
-    author |= {f"m{r['photo_id']}": r["sequence"] for r in read_jsonl(MUMBAI / "mapillary.jsonl")}
+    author |= {f"m{r['photo_id']}": r["sequence"] for r in street_rows()}
     search = MUMBAI / "search.jsonl"
     author |= {r["ref_id"]: r["author"] for r in (read_jsonl(search) if search.exists() else [])}
     ok = verified("street_checks.jsonl") | verified("search_checks.jsonl")
@@ -559,7 +561,7 @@ def main(argv: list[str] | None = None) -> None:
         return
     if a.frozen and a.lopo:
         r = evaluate_lopo(a.model, a.frozen)
-        (a.out or RESULTS / f"mumbai-{a.model}-{r['test_set']}-lopo.json").write_text(
+        (a.out or RESULTS / f"{CITY}-{a.model}-{r['test_set']}-lopo.json").write_text(
             json.dumps(r, indent=2) + "\n"
         )
         print(json.dumps(r, indent=2))
@@ -567,7 +569,7 @@ def main(argv: list[str] | None = None) -> None:
     if a.frozen:
         r = evaluate_frozen(a.model, a.frozen, a.grow)
         tag = "grown" if a.grow else "frozen"
-        (a.out or RESULTS / f"mumbai-{a.model}-{r['test_set']}-{tag}.json").write_text(
+        (a.out or RESULTS / f"{CITY}-{a.model}-{r['test_set']}-{tag}.json").write_text(
             json.dumps(r, indent=2) + "\n"
         )
         print(json.dumps(r, indent=2))
@@ -576,7 +578,7 @@ def main(argv: list[str] | None = None) -> None:
         write_training_splits(a.write_training_splits)
         return
     r = evaluate(a.model)
-    a.out = a.out or RESULTS / f"mumbai-{a.model}.json"
+    a.out = a.out or RESULTS / f"{CITY}-{a.model}.json"
     a.out.write_text(json.dumps(r, indent=2))
     print(json.dumps(r, indent=2))
 
