@@ -5,7 +5,7 @@ script that made it is named next to it.
 
 ## Live model: Mumbai only (10 December 2026)
 
-Release `dinov2-small-ft-people-20261210-mumbai-only` ([ADR-024](adr/0024-mumbai-only.md)): the same embedding model, with an index of Mumbai's 238 catalogue places (4,052 photos of 231 places). It is scored on the frozen Mumbai test set v1.2: 276 photos, each searched with its photographer's photos and near-duplicates left out of the index, plus 361 Commons photos of other cities that should get "not a known spot". The calibrator is fitted on the validation half. Source: `evals/results/release-dinov2-small-ft-people-20261210-mumbai-only.json` (`make release-eval`).
+Release `dinov2-small-ft-people-20261210-mumbai-only` ([ADR-024](adr/0024-mumbai-only.md)): the same embedding model, with an index of Mumbai's 238 catalogue places (4,052 photos of 231 places). It is scored on the frozen Mumbai test set v1.3 (v1.2 without one TMDB still the release never read; [ADR-026](adr/0026-licences-a-business-may-reuse.md)): 276 photos, each searched with its photographer's photos and near-duplicates left out of the index, plus 361 Commons photos of other cities that should get "not a known spot". The calibrator is fitted on the validation half. Source: `evals/results/release-dinov2-small-ft-people-20261210-mumbai-only.json` (`make release-eval`).
 
 | | Before (9-city index) | Mumbai only |
 |---|---|---|
@@ -18,7 +18,19 @@ Release `dinov2-small-ft-people-20261210-mumbai-only` ([ADR-024](adr/0024-mumbai
 
 Before, 86 of the 276 test photos showed 15 spots missing from the catalogue (34 such spots in all). Adding them, not dropping other cities, is what moved Recall@1. Searching only Mumbai's photos changed no answers.
 
-The CI smoke set is now 60 Mumbai test photos: Recall@1 91.7%, Recall@5 96.7%, answers right 97.4%.
+### Photos and film frames, apart (build plan M14)
+
+A film frame is harder than a photo: colour grade, black bars, night. Every release now reports three kinds of query separately, and `make promote` and the CI smoke check block a drop of more than 3 points of Recall@5 in any of them ([ADR-027](adr/0027-photos-and-film-frames-apart.md)).
+
+| Same 276 test photos, same leave-out | Recall@1 | Recall@5 | Answered | Right when it answers |
+|---|---|---|---|---|
+| Photos | **91.3%** | 97.8% | 81.9% | 95.6% |
+| Film look (fixed grade, letterbox, grain; [film_look.py](../evals/film_look.py)) | **88.4%** | 96.0% | 65.9% | 95.1% |
+| Real film frames (private set) | not measured yet: 0 frames | | | |
+
+"Right when it answers" here counts Mumbai photos only; the 93.9% above also counts other cities' photos it wrongly answered. The film look costs 3 points of Recall@1 and makes the model hold back far more often (66% answered against 82%), but what it does say stays right. Real frames come only from the owner's own screenshots or ones visitors chose to give, kept on one computer and never committed or shown (`make film-frames`); they're reported, and gate releases once there are 20.
+
+The CI smoke set is 60 Mumbai test photos: Recall@1 91.7%, Recall@5 96.7%, answers right 97.4%; their film-look copies: Recall@1 81.7%, Recall@5 96.7%.
 
 The sections below describe the earlier nine-city model and test set.
 

@@ -36,5 +36,6 @@ web/dist/
 .idea/
 .vscode/
 data/logs/
+data/private/
 bundles/
 build/

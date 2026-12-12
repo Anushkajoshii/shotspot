@@ -5,7 +5,7 @@ MODEL ?= dinov2-small
 # project's dependency tree free of DVC's transitive packages).
 DVC := uvx --from "dvc[s3]==3.67.1" dvc
 BUNDLE ?= bundles/$(shell cat api/BUNDLE_VERSION)
-.PHONY: licence-check drift release-eval self-label self-label-sim coverage promote smoke-check smoke-baseline quantize bundle-release rerank-eval data-push data-pull web scan-staged export-onnx bundle api-image api-run weekly-secrets weekly-seed upload-bundle baseline help setup dev test lint format scan db-migrate db-load tmdb extract review live-report wikidata landmarks places commons data splits embed index eval train pipeline deploy
+.PHONY: film-frames licence-check drift release-eval self-label self-label-sim coverage promote smoke-check smoke-baseline quantize bundle-release rerank-eval data-push data-pull web scan-staged export-onnx bundle api-image api-run weekly-secrets weekly-seed upload-bundle baseline help setup dev test lint format scan db-migrate db-load tmdb extract review live-report wikidata landmarks places commons data splits embed index eval train pipeline deploy
 
 help: ## Show this list
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -51,6 +51,9 @@ self-label-sim: ## Measure the self-labelling loop on held-out Mumbai test photo
 
 db-load: ## Load or refresh the catalogue in Supabase (safe to run any time; ARGS=--dry-run to check)
 	uv run --group db python -m data_pipeline.load $(ARGS)
+
+film-frames: ## Score the private real film-frame set (data/private/film_frames/) on the live bundle
+	uv run --group api --group release python -m evals.film_frames $(ARGS)
 
 licence-check: ## Fail on any photo or record without a licence a business may reuse (ARGS=--committed for CI)
 	uv run python -m data_pipeline.licence_check $(ARGS)

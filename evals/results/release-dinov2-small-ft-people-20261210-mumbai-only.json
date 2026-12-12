@@ -1,7 +1,7 @@
 {
   "bundle": "dinov2-small-ft-people-20261210-mumbai-only",
   "model": "dinov2-small-ft-people",
-  "protocol": "Mumbai test set v1.2, leave one photographer out, against the bundle index",
+  "protocol": "Mumbai test set v1.3, leave one photographer out, against the bundle index",
   "index_photos": 4052,
   "index_places": 231,
   "test_site": {
@@ -83,5 +83,26 @@
     }
   },
   "val_threshold": 0.339590696970454,
-  "queries_of_spots_not_in_catalogue": 0
+  "queries_of_spots_not_in_catalogue": 0,
+  "conditions": {
+    "photo": {
+      "n": 276,
+      "recall@1": 0.9130434782608695,
+      "recall@5": 0.9782608695652174,
+      "answered": 0.8188405797101449,
+      "right_answers": 0.9557522123893806,
+      "gated": true
+    },
+    "film_look": {
+      "n": 276,
+      "recall@1": 0.8840579710144928,
+      "recall@5": 0.9601449275362319,
+      "answered": 0.6594202898550725,
+      "right_answers": 0.9505494505494505,
+      "gated": true
+    },
+    "film_frames": {
+      "n": 0
+    }
+  }
 }

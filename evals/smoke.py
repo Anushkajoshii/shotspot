@@ -108,43 +108,60 @@ def read_labels() -> list[dict]:
 
 
 def score(bundle_dir: Path, images_dir: Path, labels: Sequence[dict]) -> dict:
-    """Recall@1/5 and calibrated answers, leave-one-out, through the API's own code."""
+    """Recall@1/5 and calibrated answers, leave-one-out, through the API's own code:
+    for the photos, and for film-look copies of them (evals/film_look.py), which
+    stand in for film frames in CI (build plan M14)."""
     from api.recognise import Recogniser
+    from evals.film_look import apply_film_look, look_for
+    from ml.datasets import stable_fraction
     from ml.preprocess import open_image
 
     r = Recogniser.from_bundle(bundle_dir, threads=2)
-    hits1 = hits5 = answered = answered_right = 0
-    per_city: dict[str, list[int]] = {}
+    runs: dict[str, list[tuple[bool, bool, bool, str]]] = {"photo": [], "film_look": []}
     for lab in labels:
         img = open_image((images_dir / f"{lab['photo_id']}.jpg").read_bytes())
-        hits = r.index.search(
-            r.embed([img]), exclude_photo_ids={lab["photo_id"], *lab.get("exclude", ())}
-        )[0]
-        ranked = [h.place_key for h in hits]
-        top1 = bool(ranked) and ranked[0] == lab["place_key"]
-        hits1 += top1
-        hits5 += lab["place_key"] in ranked[:5]
-        if r.confidence(hits) >= r.threshold:
-            answered += 1
-            answered_right += top1
-        per_city.setdefault(lab["city"], []).append(int(top1))
-    n = len(labels)
+        pid = str(lab["photo_id"])
+        seed = int(stable_fraction(pid, salt="grain") * 2**31)
+        for name, im in (("photo", img), ("film_look", apply_film_look(img, look_for(pid), seed))):
+            hits = r.index.search(
+                r.embed([im]), exclude_photo_ids={lab["photo_id"], *lab.get("exclude", ())}
+            )[0]
+            ranked = [h.place_key for h in hits]
+            top1 = bool(ranked) and ranked[0] == lab["place_key"]
+            answered = r.confidence(hits) >= r.threshold
+            runs[name].append((top1, lab["place_key"] in ranked[:5], answered, lab["city"]))
+
+    def numbers(rows: list[tuple[bool, bool, bool, str]]) -> dict:
+        n, said = len(rows), [x for x in rows if x[2]]
+        return {
+            "recall@1": sum(x[0] for x in rows) / n,
+            "recall@5": sum(x[1] for x in rows) / n,
+            "answered": len(said) / n,
+            "right_answers": sum(x[0] for x in said) / len(said) if said else None,
+        }
+
+    per_city: dict[str, list[int]] = {}
+    for top1, _, _, city in runs["photo"]:
+        per_city.setdefault(city, []).append(int(top1))
     return {
         "bundle": bundle_dir.name,
-        "n": n,
-        "recall@1": hits1 / n,
-        "recall@5": hits5 / n,
-        "answered": answered / n,
-        "right_answers": answered_right / answered if answered else None,
+        "n": len(labels),
+        **numbers(runs["photo"]),
         "recall@1_by_city": {c: sum(v) / len(v) for c, v in sorted(per_city.items())},
+        "film_look": numbers(runs["film_look"]),
     }
 
 
 def check(result: dict, baseline: dict, max_drop: float = MAX_DROP) -> tuple[bool, str]:
-    """Pass unless Recall@5 fell more than max_drop below the baseline."""
-    floor = baseline["recall@5"] - max_drop
-    ok = result["recall@5"] >= floor - 1e-9
+    """Pass unless Recall@5 fell more than max_drop below the baseline, on the
+    photos or on their film-look copies (once the baseline has those)."""
     pct = lambda x: "-" if x is None else f"{100 * x:.1f}%"  # noqa: E731
+    floor = baseline["recall@5"] - max_drop
+    ok_photo = result["recall@5"] >= floor - 1e-9
+    base_film, film = baseline.get("film_look"), result.get("film_look")
+    film_floor = base_film["recall@5"] - max_drop if base_film else None
+    ok_film = not (base_film and film) or film["recall@5"] >= film_floor - 1e-9
+    ok = ok_photo and ok_film
     lines = [
         f"### Smoke eval: {'passed ✅' if ok else 'FAILED ❌'}",
         "",
@@ -159,11 +176,20 @@ def check(result: dict, baseline: dict, max_drop: float = MAX_DROP) -> tuple[boo
         f"| Answered | {pct(baseline['answered'])} | {pct(result['answered'])} |",
         f"| Right answers | {pct(baseline['right_answers'])} | {pct(result['right_answers'])} |",
     ]
+    if film:
+        gate = f" (gate: at least {pct(film_floor)})" if film_floor is not None else ""
+        lines += [
+            f"| Film look: Recall@5{gate} | {pct((base_film or {}).get('recall@5'))} "
+            f"| {pct(film['recall@5'])} |",
+            f"| Film look: Recall@1 | {pct((base_film or {}).get('recall@1'))} "
+            f"| {pct(film['recall@1'])} |",
+        ]
     if not ok:
+        what = "photos" if not ok_photo else "film-look copies"
         lines += [
             "",
-            f"Recall@5 dropped by more than {100 * max_drop:.0f} points. If this is "
-            "intended, run `make smoke-baseline` and commit the new baseline in this PR.",
+            f"Recall@5 on the {what} dropped by more than {100 * max_drop:.0f} points. If this "
+            "is intended, run `make smoke-baseline` and commit the new baseline in this PR.",
         ]
     return ok, "\n".join(lines)
 

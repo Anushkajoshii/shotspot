@@ -147,6 +147,7 @@ def evaluate(bundle: Path, model: str, frozen: Path = FROZEN, target: float = TA
         return {"photo": photo, "truth": truth, "top": top}
 
     missing = Counter()
+    film_queue: list[tuple[int, np.ndarray, str]] = []  # test photos for the film look
     for q in known_queries(frozen):
         if q["truth"] not in catalog:
             missing[q["truth"]] += 1
@@ -167,6 +168,7 @@ def evaluate(bundle: Path, model: str, frozen: Path = FROZEN, target: float = TA
                                  q["truth"] in ranked[:1], q["truth"] in ranked[:5]))  # fmt: skip
         if q["split"] == "test":
             cases.append(case(pid, q["truth"], hits))
+            film_queue.append((i, keep, q["truth"]))
     uv, usplit, uids = unknown_queries(model, set(catalog))
     everything = np.ones(len(ids), bool)
     for v, s, u in zip(uv, usplit, uids, strict=True):
@@ -201,7 +203,8 @@ def evaluate(bundle: Path, model: str, frozen: Path = FROZEN, target: float = TA
     return {
         "bundle": bundle.name,
         "model": model,
-        "protocol": "Mumbai test set v1.2, leave one photographer out, against the bundle index",
+        "protocol": f"Mumbai test set {json.loads(frozen.read_text())['version']}, "
+        "leave one photographer out, against the bundle index",
         "index_photos": index.size,
         "index_places": index.n_places,
         "test_site": {
@@ -224,8 +227,66 @@ def evaluate(bundle: Path, model: str, frozen: Path = FROZEN, target: float = TA
         "calibration": {"calibrator": cal.to_dict()},
         "val_threshold": cal.threshold,
         "queries_of_spots_not_in_catalogue": sum(missing.values()),
+        "conditions": {
+            "photo": photo_condition(known_test, pt[kt] >= cal.threshold),
+            "film_look": film_look_condition(model, refs, film_queue, V, keys, ids, coords, cal),
+            "film_frames": film_frames_condition(model, catalog, V, keys, ids, coords, cal),
+        },
         "cases": cases,
     }
+
+
+def photo_condition(known_test: list, answered: np.ndarray) -> dict:
+    """The test photos themselves, in the same shape as the other conditions."""
+    from evals import film_frames
+
+    return film_frames.summarise(
+        [(bool(r[3]), bool(r[4]), bool(a)) for r, a in zip(known_test, answered, strict=True)]
+    )
+
+
+def condition(hits_and_truth: list[tuple[list[PlaceHit], str]], coords: dict, cal) -> dict:
+    """Recall and calibrated answers for one kind of query (photos, film look, frames)."""
+    from evals import film_frames
+
+    rows = []
+    for hits, truth in hits_and_truth:
+        ranked = [h.place_key for h in hits]
+        x = C.features(hits, coords=coords, same_site_km=C.SAME_SITE_KM)
+        prob = float(cal.proba(np.array([x]))[0])
+        right = bool(ranked) and ranked[0] == truth
+        rows.append((right, truth in ranked[:5], prob >= cal.threshold))
+    return film_frames.summarise(rows)
+
+
+def film_look_condition(model, refs, queue, V, keys, ids, coords, cal) -> dict:
+    """The same test photos with a fixed film grade, letterbox and grain
+    (evals/film_look.py), each searched with the same photos left out."""
+    from evals.mumbai_eval import film_look_vectors
+
+    fl = film_look_vectors(refs, [i for i, _, _ in queue], model)
+    return condition(
+        [(ranked_hits(V @ fl[i], keys, keep, ids), truth) for i, keep, truth in queue], coords, cal
+    )
+
+
+def film_frames_condition(model, catalog, V, keys, ids, coords, cal) -> dict:
+    """Real film frames from the private set (evals/film_frames.py), if this
+    computer has it. Against the whole index: no photographer to leave out."""
+    from evals import film_frames
+
+    rows, _ = film_frames.load(catalog)
+    if not rows:
+        return {"n": 0}
+    from ml.embedders import load_embedder
+
+    vecs = load_embedder(model).embed_paths([r["path"] for r in rows])
+    everything = np.ones(len(ids), bool)
+    pairs = [
+        (ranked_hits(V @ v, keys, everything, ids), r["place_key"])
+        for v, r in zip(vecs, rows, strict=True)
+    ]
+    return condition(pairs, coords, cal)
 
 
 def write_into_bundle(bundle: Path, result: dict) -> None:
