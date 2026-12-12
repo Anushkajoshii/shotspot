@@ -33,4 +33,5 @@ Short notes on the big choices behind ShotSpot: what we chose and why.
 | [027](0027-photos-and-film-frames-apart.md) | Photos and film frames are measured apart, and both gate releases |
 | [028](0028-fill-thin-spots.md) | Fill thin spots: photos found by location, and a public work list |
 | [029](0029-shotguessr.md) | ShotGuessr: a daily game played in the browser |
+| [030](0030-day-trips-filters-feed.md) | Day trips, map filters and an Atom changelog |
 | [031](0031-frame-to-film-proposals.md) | Frame-to-film links are proposals until a person checks them |

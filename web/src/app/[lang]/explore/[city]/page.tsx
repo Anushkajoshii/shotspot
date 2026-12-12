@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
-import { ListLink } from "@/components/ListLink";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
-import { CoverageKey, ExploreFrame, fill } from "@/components/ExploreParts";
-import { TrailMapLazy } from "@/components/TrailMapLazy";
+import { ExploreFrame, fill } from "@/components/ExploreParts";
+import { CityExplorer } from "@/components/CityExplorer";
 import { FollowButton } from "@/components/MineButtons";
 import { AskBox } from "@/components/AskBox";
-import { coverage, placePath, slugify, type CitySummary, type Coverage } from "@/lib/explore";
+import { coverage, slugify, type CitySummary } from "@/lib/explore";
 import { pageMeta } from "@/lib/meta";
 import { getCities, getCityPlaces } from "@/lib/supabase";
 
@@ -39,9 +38,6 @@ export default async function City({ params }: PageProps<"/[lang]/explore/[city]
   // once the city has been counted. City- and area-level places have no
   // single view to photograph, so they get no verdict.
   const sorted = byFilmed.map((p) => ({ ...p, tone: p.precision === "spot" ? coverage(p.index_photos) : null }));
-  const counts: Record<Coverage, number> = { known: 0, some: 0, few: 0 };
-  for (const p of sorted) if (p.tone) counts[p.tone] += 1;
-  const counted = counts.known + counts.some + counts.few > 0;
 
   return (
     <ExploreFrame lang={lang} dict={dict} path={`/explore/${city}`}>
@@ -59,42 +55,7 @@ export default async function City({ params }: PageProps<"/[lang]/explore/[city]
       {sorted.length === 0 ? (
         <p className="rounded-xl border border-line p-5 text-sm text-muted">{e.noPlaces}</p>
       ) : (
-        <>
-          <TrailMapLazy
-            label={fill(e.mapOf, { name: found.city })}
-            points={sorted.slice(0, 300).map((p) => ({
-              id: p.place_id,
-              name: p.name,
-              lat: p.lat,
-              lon: p.lon,
-              href: placePath(lang, p.place_id, p.name),
-              label:
-                [p.productions.length ? fill(e.scenes, { n: p.productions.length }) : null, p.tone && e.coverage[p.tone]]
-                  .filter(Boolean)
-                  .join(" · ") || undefined,
-              tone: p.tone ?? undefined,
-            }))}
-          />
-          {counted && <CoverageKey counts={counts} text={e.coverage} />}
-          <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {sorted.map((p) => (
-              <li key={p.place_id}>
-                <ListLink
-                  href={placePath(lang, p.place_id, p.name)}
-                  className="block h-full rounded-2xl border border-line bg-surface p-4 shadow-card hover:border-accent"
-                >
-                  <h2 className="truncate font-semibold">{p.name}</h2>
-                  {p.tone && <p className="mt-0.5 text-xs font-medium text-muted">{e.coverage[p.tone]}</p>}
-                  <p className="mt-1 line-clamp-2 text-sm text-muted">
-                    {p.productions.length
-                      ? p.productions.slice(0, 3).map((x) => x.title).join(" · ")
-                      : e.nothingFilmed}
-                  </p>
-                </ListLink>
-              </li>
-            ))}
-          </ul>
-        </>
+        <CityExplorer places={sorted} city={found.city} lang={lang} dict={dict} />
       )}
     </ExploreFrame>
   );

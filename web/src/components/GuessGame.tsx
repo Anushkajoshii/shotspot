@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { MAX_POINTS, metres, points, shareText, square, type Round } from "@/lib/guessr";
 import { formatDistance } from "@/lib/explore";
-import { fill } from "./ExploreParts";
+import { fill } from "@/lib/fill";
 
 const GuessMap = dynamic(() => import("./GuessMap").then((m) => m.GuessMap), {
   ssr: false,
