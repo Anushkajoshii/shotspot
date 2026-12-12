@@ -1,9 +1,9 @@
 """Does a photo show a place, or mostly people, posters, rooms and signs?
 
 Matching keypoints between two close-ups of faces finds "consistent geometry"
-just as happily as two photos of one building. Film backdrops are mostly
-close-ups, and Commons spot categories hold portraits and event photos (a
-judge's portrait under "Bombay High Court"). So before matching, every image
+just as happily as two photos of one building, and Commons spot categories
+hold portraits and event photos (a judge's portrait under "Bombay High
+Court"). So before matching, every image
 gets a zero-shot score from CLIP (OpenAI, MIT licence): the probability that
 it matches a "place" prompt rather than a "not a place" prompt.
 
@@ -92,17 +92,15 @@ def score(paths: list[str], batch: int = 64) -> list[float]:
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     refs = json.loads((WORK / "refs.json").read_text())
-    stills = json.loads((WORK / "stills.json").read_text())
     scores = json.loads(OUT.read_text()) if OUT.exists() else {}
-    paths = [r["path"] for r in refs] + [s["path"] for s in stills]
+    paths = [r["path"] for r in refs]
     todo = [p for p in dict.fromkeys(paths) if p not in scores]  # only new photos
     log.info("%d photos to score (%d scored before)", len(todo), len(scores))
     if todo:
         scores |= dict(zip(todo, score(todo), strict=True))
     OUT.write_text(json.dumps(scores))
-    for name, rows in (("refs", refs), ("stills", stills)):
-        kept = sum(is_place(scores, r["path"]) for r in rows)
-        log.info("%s: %d of %d show a place", name, kept, len(rows))
+    kept = sum(is_place(scores, r["path"]) for r in refs)
+    log.info("refs: %d of %d show a place", kept, len(refs))
 
 
 if __name__ == "__main__":

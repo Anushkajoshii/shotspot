@@ -10,8 +10,6 @@ Queries
              (evals/film_look.py): the film condition we can measure at scale
   street     Mapillary photos, split BY SEQUENCE, verified against Commons
              (GPS and heading alone rarely put the spot in frame)
-  film       real film frames, eye-checked (still_labels.jsonl); very few,
-             because TMDB backdrops are mostly promo close-ups
   unknown    verified photos of spots held out entirely (UNKNOWN_SHARE)
 
 At most MAX_PER_GROUP queries per photographer (or sequence) per spot, so one
@@ -59,7 +57,6 @@ from evals.mumbai_labels import (
     read_jsonl,
 )
 
-LABELS = MUMBAI / "still_labels.jsonl"  # eye-checked film frames: still_id, place_key
 FILM_LOOK = WORK / "film_look"
 RESULTS = ROOT / "evals" / "results"
 PHOTOS = MUMBAI / "photos.jsonl"  # whose photographer decides the split
@@ -135,7 +132,6 @@ def cap_per_group(cands: list[tuple], group_of, limit: int = MAX_PER_GROUP) -> l
 def build() -> dict:
     """Gallery and queries, as (split, kind, truth or None, source, index)."""
     refs = json.loads((WORK / "refs.json").read_text())
-    stills = json.loads((WORK / "stills.json").read_text())
     scene = json.loads((WORK / "scene.json").read_text())
     ok = verified("commons_checks.jsonl") | verified("street_checks.jsonl")
     seen = seen_before()
@@ -166,19 +162,13 @@ def build() -> dict:
         queries.append((split, kind, truth, "refs", i))
         if kind == "photo":
             queries.append((split, "film_look", truth, "film_look", i))
-    row_of = {s["still_id"]: i for i, s in enumerate(stills)}
-    for lab in read_jsonl(LABELS) if LABELS.exists() else []:
-        if is_unknown_spot(lab["place_key"]):
-            continue
-        i = row_of[lab["still_id"]]
-        split = split_of(stills[i]["production_qid"])
-        if split != "train":
-            queries.append((split, "film", lab["place_key"], "stills", i))
+    # No real film frames: TMDB stills were removed (ADR-026). The private
+    # film-frame set is measured on its own (build plan M14).
     return {"gallery": gallery, "queries": queries}
 
 
 def model_vectors(model: str, name: str, rows: list[dict]) -> np.ndarray:
-    """Embeddings of refs or stills under `model`, cached per model."""
+    """Embeddings of the reference photos under `model`, cached per model."""
     if model == MODEL:
         return np.load(WORK / f"{name}.npy")  # made by evals.mumbai_labels embed
     from ml.embedders import load_embedder
@@ -264,11 +254,7 @@ def film_look_vectors(
 def evaluate(model: str = MODEL) -> dict:
     refs = json.loads((WORK / "refs.json").read_text())
     data = build()
-    stills = json.loads((WORK / "stills.json").read_text())
-    vecs = {
-        "refs": model_vectors(model, "refs", refs),
-        "stills": model_vectors(model, "stills", stills),
-    }
+    vecs = {"refs": model_vectors(model, "refs", refs)}
     fl = film_look_vectors(
         refs, [i for _, k, _, _, i in data["queries"] if k == "film_look"], model
     )
@@ -346,12 +332,9 @@ def evaluate(model: str = MODEL) -> dict:
 def freeze(path: Path, version: str) -> dict:
     """Write today's test set as photo ids, so later data can't move it."""
     refs = json.loads((WORK / "refs.json").read_text())
-    stills = json.loads((WORK / "stills.json").read_text())
     d = build()
 
     def ident(src: str, i: int) -> str:
-        if src == "stills":
-            return "t" + stills[i]["still_id"]
         return f"{refs[i]['ref_id']}@{refs[i]['place_key']}"
 
     frozen = {
@@ -375,10 +358,8 @@ def evaluate_frozen(model: str, frozen: Path, grow: bool) -> dict:
 
     fz = json.loads(frozen.read_text())
     refs = json.loads((WORK / "refs.json").read_text())
-    stills = json.loads((WORK / "stills.json").read_text())
     scene = json.loads((WORK / "scene.json").read_text())
     at = {f"{r['ref_id']}@{r['place_key']}": i for i, r in enumerate(refs)}
-    at_still = {"t" + s["still_id"]: i for i, s in enumerate(stills)}
     vecs = {"refs": model_vectors(model, "refs", refs)}
     gallery = [at[g] for g in fz["gallery"] if g in at]
     missing = len(fz["gallery"]) - len(gallery)
@@ -419,11 +400,6 @@ def evaluate_frozen(model: str, frozen: Path, grow: bool) -> dict:
     gkeys = np.array([refs[i]["place_key"] for i in gallery])
     fl_idx = [at[q["id"]] for q in fz["queries"] if q["source"] == "film_look"]
     fl = film_look_vectors(refs, fl_idx, model)
-    sv = (
-        model_vectors(model, "stills", stills)
-        if any(q["source"] == "stills" for q in fz["queries"])
-        else None
-    )
     counts = Counter(gkeys.tolist())
     out = {
         "model": model,
@@ -437,12 +413,7 @@ def evaluate_frozen(model: str, frozen: Path, grow: bool) -> dict:
     for q in fz["queries"]:
         if q["split"] != "test" or q["truth"] is None:
             continue
-        if q["source"] == "stills":
-            v = sv[at_still[q["id"]]]
-        elif q["source"] == "film_look":
-            v = fl[at[q["id"]]]
-        else:
-            v = vecs["refs"][at[q["id"]]]
+        v = fl[at[q["id"]]] if q["source"] == "film_look" else vecs["refs"][at[q["id"]]]
         top = spot_ranking(v, g, gkeys)[0][0]
         rows.append((q["kind"], q["truth"], top == q["truth"]))
     for kind in ("photo", "film_look", "street"):

@@ -5,7 +5,7 @@ MODEL ?= dinov2-small
 # project's dependency tree free of DVC's transitive packages).
 DVC := uvx --from "dvc[s3]==3.67.1" dvc
 BUNDLE ?= bundles/$(shell cat api/BUNDLE_VERSION)
-.PHONY: drift release-eval self-label self-label-sim coverage promote smoke-check smoke-baseline quantize bundle-release rerank-eval data-push data-pull web scan-staged export-onnx bundle api-image api-run weekly-secrets weekly-seed upload-bundle baseline help setup dev test lint format scan db-migrate db-load tmdb extract review live-report wikidata landmarks places commons data splits embed index eval train pipeline deploy
+.PHONY: licence-check drift release-eval self-label self-label-sim coverage promote smoke-check smoke-baseline quantize bundle-release rerank-eval data-push data-pull web scan-staged export-onnx bundle api-image api-run weekly-secrets weekly-seed upload-bundle baseline help setup dev test lint format scan db-migrate db-load tmdb extract review live-report wikidata landmarks places commons data splits embed index eval train pipeline deploy
 
 help: ## Show this list
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -51,6 +51,9 @@ self-label-sim: ## Measure the self-labelling loop on held-out Mumbai test photo
 
 db-load: ## Load or refresh the catalogue in Supabase (safe to run any time; ARGS=--dry-run to check)
 	uv run --group db python -m data_pipeline.load $(ARGS)
+
+licence-check: ## Fail on any photo or record without a licence a business may reuse (ARGS=--committed for CI)
+	uv run python -m data_pipeline.licence_check $(ARGS)
 
 drift: ## Is the live model getting worse on this week's photos? (last 7 days vs the 4 weeks before)
 	uv run --group db python -m evals.drift
@@ -110,7 +113,8 @@ export-onnx: ## Export the model to ONNX and check it matches PyTorch
 release-eval: ## Judge a Mumbai bundle on the Mumbai test set, fit its "not a known spot" threshold (BUNDLE=)
 	uv run --group ml python -m evals.mumbai_release --bundle $(BUNDLE)
 
-promote: ## Full-eval + smoke gates, then register in MLflow and set api/BUNDLE_VERSION
+promote: ## Licence, full-eval and smoke gates, then register in MLflow and set api/BUNDLE_VERSION
+	uv run python -m data_pipeline.licence_check --bundle $(BUNDLE)
 	uv run --group ml python -m ml.registry --bundle $(BUNDLE)
 
 smoke-check: ## Quick quality gate on 60 held-out photos (what CI runs)

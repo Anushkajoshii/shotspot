@@ -56,8 +56,17 @@ export function safeUrl(url: unknown): string | null {
   return typeof url === "string" && /^https:\/\/[^\s"'<>]+$/.test(url) ? url : null;
 }
 
+/**
+ * Whether TMDB's posters may be shown. TMDB's free API terms cover
+ * non-commercial use only (ADR-026): set NEXT_PUBLIC_TMDB_IMAGES=off before
+ * the site earns money without a TMDB commercial licence, and every poster
+ * falls back to the lettered tile.
+ */
+export const tmdbImages = () => process.env.NEXT_PUBLIC_TMDB_IMAGES !== "off";
+
 /** A TMDB poster at the size wanted, or null if it isn't one of TMDB's image links. */
 export function posterUrl(url: unknown, size: "w154" | "w342" = "w342"): string | null {
+  if (!tmdbImages()) return null;
   const safe = safeUrl(url);
   const m = safe && /^https:\/\/image\.tmdb\.org\/t\/p\/w\d+(\/[A-Za-z0-9_-]+\.(?:jpg|png|webp))$/.exec(safe);
   return m ? `https://image.tmdb.org/t/p/${size}${m[1]}` : null;

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   cityPath,
   coverage,
@@ -102,5 +102,20 @@ describe("coverage", () => {
     expect(coverage(null)).toBeNull();
     expect(coverage(undefined)).toBeNull();
     expect(coverage(Number.NaN)).toBeNull();
+  });
+});
+
+describe("TMDB poster switch (ADR-026)", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("shows TMDB posters by default, and none when switched off", async () => {
+    const { posterUrl } = await import("@/lib/explore");
+    const { contentSecurityPolicy } = await import("@/proxy");
+    const url = "https://image.tmdb.org/t/p/w500/abc.jpg";
+    expect(posterUrl(url)).toBe("https://image.tmdb.org/t/p/w342/abc.jpg");
+    expect(contentSecurityPolicy("n")).toContain("https://image.tmdb.org");
+    vi.stubEnv("NEXT_PUBLIC_TMDB_IMAGES", "off");
+    expect(posterUrl(url)).toBeNull();
+    expect(contentSecurityPolicy("n")).not.toContain("image.tmdb.org");
   });
 });

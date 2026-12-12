@@ -3,7 +3,7 @@
 ShotSpot knows Mumbai only, so a release is judged on Mumbai, against the
 bundle's own index, the way a visitor meets it:
 
-  known     the frozen Mumbai test set (evals/testset/mumbai-v1.2.json):
+  known     the frozen Mumbai test set (evals/testset/mumbai-v1.3.json):
             Commons photos whose spot keypoints confirmed. Each is searched
             with every photo by its photographer, and every near-duplicate of
             it, left out of the index (leave one photographer out), so it
@@ -39,7 +39,7 @@ from ml import calibrate as C
 from ml.index import PlaceHit
 
 RESULTS = ROOT / "evals" / "results"
-FROZEN = ROOT / "evals" / "testset" / "mumbai-v1.2.json"
+FROZEN = ROOT / "evals" / "testset" / "mumbai-v1.3.json"
 TARGET_PRECISION = 0.9
 UNKNOWN_PER_SPLIT = 400  # photos of other cities, per split
 SPLITS = ("val", "test")

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { defaultLocale, isLocale } from "@/i18n/config";
+import { tmdbImages } from "@/lib/explore";
 
 /**
  * Runs before every page:
@@ -45,7 +46,7 @@ export function contentSecurityPolicy(nonce: string, isDev = false): string {
     "script-src": ["'self'", `'nonce-${nonce}'`, "'strict-dynamic'", ...(isDev ? ["'unsafe-eval'"] : [])],
     // Inline style attributes are set by the map library; no inline <style> needs to run code.
     "style-src": ["'self'", "'unsafe-inline'"],
-    "img-src": ["'self'", "blob:", "data:", "https://upload.wikimedia.org", "https://thumb.wikimedia.org", "https://tiles.openfreemap.org", "https://image.tmdb.org", "https://i.ytimg.com"],
+    "img-src": ["'self'", "blob:", "data:", "https://upload.wikimedia.org", "https://thumb.wikimedia.org", "https://tiles.openfreemap.org", ...(tmdbImages() ? ["https://image.tmdb.org"] : []), "https://i.ytimg.com"],
     "font-src": ["'self'"],
     "connect-src": ["'self'", apiOrigin, supabaseOrigin, "https://tiles.openfreemap.org", ...(isDev ? ["ws:"] : [])],
     "worker-src": ["'self'", "blob:"],
