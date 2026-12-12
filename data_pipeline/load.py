@@ -49,7 +49,13 @@ from data_pipeline.models import (
 
 WIKIDATA_DIR = PROCESSED_DIR / "wikidata"
 TMDB_DIR = PROCESSED_DIR / "tmdb"
-ARTICLE_DIRS = ("extract", "place_films")  # spots read from Wikipedia articles
+ARTICLE_DIRS = (
+    "extract",
+    "place_films",
+    "place_films_hi",
+    "place_films_mr",
+    "place_films_gu",
+)  # spots read from Wikipedia articles
 CITY_NAMES = {c.name for c in CITIES}
 MIN_PLACE = 0.5  # CLIP "shows a place" score, as evals/mumbai_labels.py
 

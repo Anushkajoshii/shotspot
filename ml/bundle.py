@@ -27,7 +27,13 @@ from data_pipeline.config import PROCESSED_DIR, ROOT
 from data_pipeline.io import read_jsonl
 
 BUNDLES_DIR = ROOT / "bundles"
-ARTICLE_DIRS = ("extract", "place_films")  # as in data_pipeline/load.py
+ARTICLE_DIRS = (
+    "extract",
+    "place_films",
+    "place_films_hi",
+    "place_films_mr",
+    "place_films_gu",
+)  # as load.py
 MAX_PRODUCTIONS_PER_PLACE = 25
 BUNDLE_FILES = ("model.onnx", "index.faiss", "index_ids.json")
 KEPT_EXTRA = ROOT / "data" / "kept" / "index_extra.npz"  # ml/self_label.py
