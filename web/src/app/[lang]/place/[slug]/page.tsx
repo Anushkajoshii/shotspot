@@ -7,10 +7,13 @@ import { getDictionary } from "@/i18n/dictionaries";
 import { ExploreFrame, Panel, PrecisionNote, ProductionList, fill } from "@/components/ExploreParts";
 import { TrailMapLazy } from "@/components/TrailMapLazy";
 import { SaveButton } from "@/components/MineButtons";
-import { cityPath, formatDistance, idFromSlug, placePath, safeUrl } from "@/lib/explore";
+import { cityPath, formatDistance, idFromSlug, placePath, safeUrl, titlePath } from "@/lib/explore";
 import { pageMeta } from "@/lib/meta";
 import { getPlace, getWorkList } from "@/lib/supabase";
 import { PhotoWanted } from "@/components/PhotoWanted";
+import { JsonLd } from "@/components/JsonLd";
+import { placeJsonLd } from "@/lib/structuredData";
+import { SITE_URL } from "@/lib/site";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/place/[slug]">): Promise<Metadata> {
   const { lang, slug } = await params;
@@ -35,6 +38,13 @@ export default async function Place({ params }: PageProps<"/[lang]/place/[slug]"
 
   return (
     <ExploreFrame lang={lang} dict={dict} path={path} back={{ href: cityPath(lang, place.city), label: place.city }}>
+      <JsonLd
+        data={placeJsonLd(
+          place,
+          `${SITE_URL}/${lang}${path}`,
+          place.productions.map((p) => ({ title: p.title, url: `${SITE_URL}${titlePath(lang, p.id, p.title)}` })),
+        )}
+      />
       <section className="pt-4 pb-6">
         <h1 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl">{place.name}</h1>
         <p className="mt-2 text-muted">{place.city}, {place.country}</p>
