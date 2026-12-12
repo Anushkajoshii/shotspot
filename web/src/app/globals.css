@@ -1,40 +1,41 @@
 @import "tailwindcss";
 
-/* ShotSpot design tokens. Dark is the default (it's a cinema app);
-   light follows the device setting. */
+/* ShotSpot design tokens: an editorial travel magazine. Newsprint paper,
+   ink, one oxblood accent, square corners and hairline rules. A darker
+   "night edition" follows the device setting. */
 :root {
-  --bg: #faf8f4;
-  --surface: #ffffff;
-  --surface-2: #f1ede6;
-  --text: #1b1815;
-  --muted: #6a625a;
-  --border: rgb(27 24 21 / 0.1);
-  /* #9a5800: 5.6:1 with white text and on the page (WCAG AA needs 4.5:1). */
-  --accent: #9a5800;
-  --accent-strong: #7a4500;
+  --bg: #f5f0e6;
+  --surface: #fffcf5;
+  --surface-2: #ebe4d6;
+  --text: #17130e;
+  --muted: #5d554b;
+  --border: rgb(23 19 14 / 0.14);
+  /* #9b2a1c: 6.9:1 on the paper and 7.3:1 with white text (WCAG AA 4.5:1). */
+  --accent: #9b2a1c;
+  --accent-strong: #7a1f14;
   --accent-ink: #ffffff;
-  --accent-soft: rgb(154 88 0 / 0.12);
-  --teal: #0f766e;
+  --accent-soft: rgb(155 42 28 / 0.09);
+  --teal: #0f6b63;
   --danger: #b42318;
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px rgb(0 0 0 / 0.06);
+  --shadow: none;
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0d0c10;
-    --surface: #16141b;
-    --surface-2: #201d27;
-    --text: #f3efe8;
-    --muted: #a39dad;
-    --border: rgb(255 255 255 / 0.08);
-    --accent: #f5a524;
-    --accent-strong: #ffbd4a;
-    --accent-ink: #1d1300;
-    --accent-soft: rgb(245 165 36 / 0.14);
-    --teal: #2dd4bf;
+    --bg: #14120f;
+    --surface: #1c1a16;
+    --surface-2: #27241f;
+    --text: #f2ece1;
+    --muted: #b0a698;
+    --border: rgb(242 236 225 / 0.14);
+    --accent: #f08a6c;
+    --accent-strong: #ffa88d;
+    --accent-ink: #1a0b06;
+    --accent-soft: rgb(240 138 108 / 0.12);
+    --teal: #4fd1c1;
     --danger: #ff6b5e;
-    --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px rgb(0 0 0 / 0.35);
+    --shadow: none;
     color-scheme: dark;
   }
 }
@@ -57,6 +58,14 @@
   --shadow-card: var(--shadow);
 }
 
+/* Magazine corners: nearly square everywhere, whatever a component asks for. */
+@theme {
+  --radius-lg: 0.25rem;
+  --radius-xl: 0.25rem;
+  --radius-2xl: 0.375rem;
+  --radius-3xl: 0.5rem;
+}
+
 html {
   background: var(--bg);
   color: var(--text);
@@ -64,10 +73,34 @@ html {
 }
 
 body {
-  background:
-    radial-gradient(1200px 500px at 85% -10%, var(--accent-soft), transparent 60%),
-    var(--bg);
+  background: var(--bg);
   min-height: 100dvh;
+}
+
+/* Small capitals over a headline, as in a magazine. */
+.kicker {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+/* A thick-thin double rule, for section heads. */
+.rule-double {
+  border-top: 3px solid var(--text);
+  box-shadow: 0 4px 0 -3px var(--text);
+  padding-top: 0.9rem;
+}
+
+/* Large first letter on an editorial paragraph. */
+.dropcap::first-letter {
+  float: left;
+  font-family: var(--font-display);
+  font-size: 3.4em;
+  line-height: 0.85;
+  padding: 0.08em 0.1em 0 0;
+  color: var(--accent);
 }
 
 ::selection {

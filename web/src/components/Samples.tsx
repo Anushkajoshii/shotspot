@@ -31,7 +31,7 @@ export function Samples({ text, busy, onPick }: { text: SampleText; busy: boolea
 
   return (
     <section aria-labelledby="samples-title" className="text-center">
-      <h2 id="samples-title" className="text-sm font-semibold">{text.title}</h2>
+      <h2 id="samples-title" className="font-display text-xl font-semibold italic">{text.title}</h2>
       <p className="mt-1 text-xs text-muted">{text.note}</p>
       <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {samples.map((s) => (
@@ -40,14 +40,14 @@ export function Samples({ text, busy, onPick }: { text: SampleText; busy: boolea
               type="button"
               disabled={busy}
               onClick={() => pick(s.slug)}
-              className="group block w-full overflow-hidden rounded-xl border border-line bg-surface text-left transition hover:border-accent disabled:cursor-wait disabled:opacity-60"
+              className="group block w-full text-left disabled:cursor-wait disabled:opacity-60"
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- small static file */}
               <img src={`/samples/thumb/${s.slug}.jpg`} alt="" width={320} height={240} decoding="async"
-                   className="aspect-[4/3] w-full bg-surface-2 object-cover" />
-              <span className="block px-2.5 py-2 text-sm font-medium group-hover:text-accent">
+                   className="aspect-[4/3] w-full bg-surface-2 object-cover transition duration-500 group-hover:opacity-90" />
+              <span className="mt-2 block border-t border-line pt-2 font-display text-base font-semibold leading-snug group-hover:text-accent">
                 {s.place}
-                <span className="block text-xs font-normal text-muted">{s.city}</span>
+                <span className="block font-sans text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{s.city}</span>
               </span>
             </button>
           </li>

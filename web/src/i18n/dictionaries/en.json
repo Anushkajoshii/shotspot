@@ -15,7 +15,14 @@
   "hero": {
     "eyebrow": "Mumbai, spot by spot",
     "title": "Where in Mumbai was this scene shot?",
-    "subtitle": "Drop in a film frame, a reel screenshot or your own photo from Mumbai. ShotSpot finds the exact spot and what was filmed there, and says so when it doesn’t know rather than guess."
+    "subtitle": "Drop in a film frame, a reel screenshot or your own photo from Mumbai. ShotSpot finds the exact spot and what was filmed there, and says so when it doesn’t know rather than guess.",
+    "edition": "Mumbai edition",
+    "cta": "Find a spot",
+    "steps": [
+      "Drop in a film frame, reel screenshot or photo.",
+      "A model trained on 4,000 Mumbai photos finds the spot.",
+      "See what was shot there, and how to get there."
+    ]
   },
   "upload": {
     "drop": "Drop a photo here",
@@ -367,6 +374,32 @@
     ],
     "more": "Every number, how it was measured and the mistakes it makes are in the project's documentation.",
     "docs": "Results and failure gallery on GitHub",
-    "unavailable": "The model server is waking up. Try again in a minute."
+    "unavailable": "The model server is waking up. Try again in a minute.",
+    "kicker": "The model card"
+  },
+  "cover": {
+    "label": "On the cover",
+    "caption": "{place}, from Worli at dusk.",
+    "photoBy": "Photo: {author}, {licence}, via Wikimedia Commons"
+  },
+  "find": {
+    "kicker": "Try it",
+    "title": "Find the spot in your photo",
+    "note": "Your photo is deleted after the search unless you tick the box to donate it."
+  },
+  "issue": {
+    "kicker": "In this issue",
+    "title": "Six Mumbai spots the model knows by sight",
+    "see": "See the spot",
+    "credit": "Photos via Wikimedia Commons:"
+  },
+  "numbers": {
+    "kicker": "By the numbers",
+    "title": "Says “not a known spot” rather than guess",
+    "right": "right spot first time",
+    "answers": "of its answers are right",
+    "unknown": "of other cities’ photos turned away",
+    "places": "Mumbai places it knows",
+    "more": "How it was measured"
   }
 }

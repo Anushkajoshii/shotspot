@@ -59,8 +59,8 @@ export function UploadPanel({ dict, busy, step, preview, useLocation, onUseLocat
       onDragOver={(e) => { e.preventDefault(); if (!busy) setDragging(true); }}
       onDragLeave={() => setDragging(false)}
       onDrop={(e) => { e.preventDefault(); setDragging(false); if (!busy) pick(e.dataTransfer.files); }}
-      className={`relative overflow-hidden rounded-3xl border-2 border-dashed bg-surface p-6 shadow-card transition-colors sm:p-8 ${
-        dragging ? "border-accent bg-accent-soft" : "border-line"
+      className={`relative overflow-hidden border bg-surface p-6 transition-colors sm:p-10 ${
+        dragging ? "border-accent bg-accent-soft outline-2 outline-dashed outline-offset-4 outline-accent" : "border-text/80"
       }`}
     >
       {busy && preview ? (
@@ -75,33 +75,33 @@ export function UploadPanel({ dict, busy, step, preview, useLocation, onUseLocat
         </div>
       ) : (
         <div className="flex flex-col items-center gap-5 py-6 text-center">
-          <div className="grid h-14 w-14 place-items-center rounded-2xl bg-accent-soft text-accent">
+          <div className="grid h-14 w-14 place-items-center rounded-full border border-accent text-accent">
             <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
               <path d="M4 16.5V18a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1.5M12 4v11m0-11 4 4m-4-4L8 8" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </div>
           <div>
-            <p className="text-lg font-semibold">{dict.upload.drop}</p>
+            <p className="font-display text-2xl font-semibold tracking-tight">{dict.upload.drop}</p>
             <p className="mt-1 text-sm text-muted">{dict.upload.formats}</p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3">
             <button
               type="button"
               onClick={() => fileInput.current?.click()}
-              className="rounded-xl bg-accent px-5 py-3 font-semibold text-accent-ink transition hover:bg-accent-strong"
+              className="bg-accent px-6 py-3.5 text-sm font-semibold uppercase tracking-[0.12em] text-accent-ink transition hover:bg-accent-strong"
             >
               {dict.upload.browse}
             </button>
             <button
               type="button"
               onClick={() => cameraInput.current?.click()}
-              className="rounded-xl border border-line px-5 py-3 font-medium hover:bg-surface-2 sm:hidden"
+              className="border border-text px-6 py-3.5 text-sm font-semibold uppercase tracking-[0.12em] hover:bg-surface-2 sm:hidden"
             >
               {dict.upload.camera}
             </button>
           </div>
           <p className="hidden text-xs text-muted sm:block">{dict.upload.paste}</p>
-          <label className="flex max-w-md cursor-pointer items-start gap-3 rounded-xl bg-surface-2 px-4 py-3 text-left text-sm">
+          <label className="flex max-w-md cursor-pointer items-start gap-3 border-t border-line px-1 pt-3 text-left text-sm">
             <input
               type="checkbox"
               checked={useLocation}
@@ -113,7 +113,7 @@ export function UploadPanel({ dict, busy, step, preview, useLocation, onUseLocat
               <span className="block text-muted">{dict.upload.useLocationHelp}</span>
             </span>
           </label>
-          <label className="flex max-w-md cursor-pointer items-start gap-3 rounded-xl bg-surface-2 px-4 py-3 text-left text-sm">
+          <label className="flex max-w-md cursor-pointer items-start gap-3 border-t border-line px-1 pt-3 text-left text-sm">
             <input
               type="checkbox"
               checked={keep}

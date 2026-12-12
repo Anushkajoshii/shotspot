@@ -1,0 +1,74 @@
+[
+  {
+    "slug": "sea-link",
+    "place": "Bandra–Worli Sea Link",
+    "place_id": 8049,
+    "commons_id": 14660520,
+    "author": "Woodysworldtv",
+    "licence": "CC BY 2.0",
+    "licence_url": "https://creativecommons.org/licenses/by/2.0",
+    "width": 960,
+    "height": 618,
+    "source": "https://commons.wikimedia.org/wiki/File:Worli_skyline_with_BSWL.jpg"
+  },
+  {
+    "slug": "marine-drive",
+    "place": "Marine Drive",
+    "place_id": 8043,
+    "commons_id": 24594061,
+    "author": "Pdpics",
+    "licence": "CC BY-SA 3.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "width": 960,
+    "height": 640,
+    "source": "https://commons.wikimedia.org/wiki/File:Marine_Drive_Queens_Necklace_Mumbai.jpg"
+  },
+  {
+    "slug": "gateway-of-india",
+    "place": "Gateway of India",
+    "place_id": 360,
+    "commons_id": 59583315,
+    "author": "Vishnubullet123",
+    "licence": "CC BY-SA 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "width": 960,
+    "height": 540,
+    "source": "https://commons.wikimedia.org/wiki/File:Beauty_of_pigeons_on_gateway_of_India.jpg"
+  },
+  {
+    "slug": "haji-ali",
+    "place": "Haji Ali Dargah",
+    "place_id": 8048,
+    "commons_id": 60059717,
+    "author": "Panwar abhi",
+    "licence": "CC BY-SA 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "width": 960,
+    "height": 670,
+    "source": "https://commons.wikimedia.org/wiki/File:Gate_of_Haji_ali_Mumbai.jpg"
+  },
+  {
+    "slug": "oval-maidan",
+    "place": "Rajabai Clock Tower",
+    "place_id": 13799,
+    "commons_id": 79294746,
+    "author": "Emmanuel Dyan",
+    "licence": "CC BY 2.0",
+    "licence_url": "https://creativecommons.org/licenses/by/2.0",
+    "width": 960,
+    "height": 638,
+    "source": "https://commons.wikimedia.org/wiki/File:Mumbai%2C_India_%E2%A5%81_%2827674523341%29.jpg"
+  },
+  {
+    "slug": "banganga",
+    "place": "Banganga Tank",
+    "place_id": 13806,
+    "commons_id": 110268454,
+    "author": "Pbkrish",
+    "licence": "CC BY-SA 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "width": 960,
+    "height": 540,
+    "source": "https://commons.wikimedia.org/wiki/File:A_view_of_Banganga_Tank_located_in_South_Mumbai.jpg"
+  }
+]

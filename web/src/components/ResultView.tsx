@@ -79,9 +79,9 @@ export function ResultView({ dict, result, preview, onReset }: {
 
   return (
     <article className="flex flex-col gap-6">
-      <div className="rounded-3xl border border-line bg-surface p-5 shadow-card sm:p-8">
-        <p className="text-sm font-medium text-muted">{dict.result.found}</p>
-        <h2 className="mt-1 font-display text-3xl font-semibold leading-tight sm:text-4xl">{place.name}</h2>
+      <div className="border-t-[3px] border-text bg-surface p-5 sm:p-8">
+        <p className="kicker">{dict.result.found}</p>
+        <h2 className="mt-2 font-display text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl">{place.name}</h2>
         <p className="mt-1 text-muted">{place.city}, {place.country}</p>
 
         <div className="mt-5 max-w-sm">
@@ -89,9 +89,9 @@ export function ResultView({ dict, result, preview, onReset }: {
             <span className="font-medium">{dict.result[label]}</span>
             <span className="tabular-nums text-muted">{dict.result.confidence} {pct}%</span>
           </div>
-          <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-2" role="meter"
+          <div className="mt-2 h-1.5 overflow-hidden bg-surface-2" role="meter"
                aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={dict.result.confidence}>
-            <div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
+            <div className="h-full bg-accent" style={{ width: `${pct}%` }} />
           </div>
           {result.used_gps && <p className="mt-2 text-xs text-teal">{dict.result.usedGps}</p>}
           <FeedbackButtons uploadId={result.upload_id} text={dict.feedback} />
@@ -122,14 +122,14 @@ export function ResultView({ dict, result, preview, onReset }: {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-5">
-        <section className="rounded-3xl border border-line bg-surface p-5 shadow-card sm:p-6 lg:col-span-2">
-          <h3 className="font-semibold">{dict.result.productionsTitle}</h3>
+        <section className="border-t border-text pt-4 lg:col-span-2">
+          <h3 className="font-display text-2xl font-semibold italic">{dict.result.productionsTitle}</h3>
           {typeof live === "object" && live.productions.length > 0 ? (
             <ul className="mt-3 divide-y divide-line">
               {live.productions.slice(0, SHOW).map((p) => (
                 <li key={p.id} className="py-2.5">
                   <ListLink href={titlePath(lang, p.id, p.title)} className="block min-w-0 hover:text-accent">
-                    <span className="block truncate font-medium">{p.title}</span>
+                    <span className="block truncate font-display text-lg font-semibold">{p.title}</span>
                     <span className="text-xs text-muted">{dict.types[p.type]}{p.year ? ` · ${p.year}` : ""}</span>
                   </ListLink>
                 </li>
@@ -148,7 +148,7 @@ export function ResultView({ dict, result, preview, onReset }: {
               {result.productions.map((p) => (
                 <li key={`${p.wikidata_qid ?? p.title}-${p.year}`} className="flex items-center justify-between gap-3 py-2.5">
                   <span className="min-w-0">
-                    <span className="block truncate font-medium">{p.title}</span>
+                    <span className="block truncate font-display text-lg font-semibold">{p.title}</span>
                     <span className="text-xs text-muted">{dict.types[p.type]}{p.year ? ` · ${p.year}` : ""}</span>
                   </span>
                   {p.wikidata_qid && (
@@ -185,10 +185,10 @@ export function ResultView({ dict, result, preview, onReset }: {
           ].map(({ title, list }) =>
             list.length > 0 ? (
               <div key={title} className="mt-6">
-                <h4 className="text-sm font-medium text-muted">{title}</h4>
+                <h4 className="kicker !text-muted">{title}</h4>
                 <ul className="mt-2 flex flex-wrap gap-2">
                   {list.map((a) => (
-                    <li key={a.place.key} className="rounded-full border border-line px-3 py-1 text-sm">
+                    <li key={a.place.key} className="border border-line px-3 py-1 text-sm">
                       {a.place.name}
                     </li>
                   ))}
@@ -207,7 +207,7 @@ export function ResultView({ dict, result, preview, onReset }: {
         </section>
       </div>
 
-      <button onClick={onReset} className="self-start rounded-xl border border-line px-5 py-3 font-medium hover:bg-surface-2">
+      <button onClick={onReset} className="self-start border border-text px-6 py-3 text-[12px] font-semibold uppercase tracking-[0.12em] hover:bg-text hover:text-bg">
         {dict.result.tryAnother}
       </button>
     </article>
@@ -216,12 +216,12 @@ export function ResultView({ dict, result, preview, onReset }: {
 
 function Figure({ src, caption, credit }: { src: string; caption: string; credit?: React.ReactNode }) {
   return (
-    <figure className="overflow-hidden rounded-2xl border border-line bg-surface-2">
+    <figure className="overflow-hidden bg-surface-2">
       {/* eslint-disable-next-line @next/next/no-img-element -- local blob or credited Commons thumbnail */}
       <img src={src} alt={caption} className="aspect-[4/3] w-full object-cover" loading="lazy" referrerPolicy="no-referrer"
            crossOrigin={src.startsWith("https:") ? "anonymous" : undefined} />
-      <figcaption className="px-3 py-2 text-xs text-muted">
-        <span className="font-medium text-text">{caption}</span>
+      <figcaption className="bg-bg px-0 py-2 text-xs text-muted">
+        <span className="kicker !text-text">{caption}</span>
         {credit && <span className="block truncate">{credit}</span>}
       </figcaption>
     </figure>

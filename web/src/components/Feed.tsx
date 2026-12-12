@@ -43,10 +43,10 @@ export function Feed({ items, text, lang }: { items: FeedItem[] | null; text: Fe
   );
 
   return (
-    <section aria-labelledby="feed-title" className="mt-16">
+    <section aria-labelledby="feed-title" className="rule-double mt-20">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 id="feed-title" className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">
+          <h2 id="feed-title" className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
             {text.title}
           </h2>
           <p className="mt-1 text-sm text-muted">{text.subtitle}</p>
@@ -58,7 +58,7 @@ export function Feed({ items, text, lang }: { items: FeedItem[] | null; text: Fe
 
       {items && items.length > 0 && (
         <>
-          <div role="group" aria-label={text.filtersLabel} className="mt-5 flex flex-wrap gap-2">
+          <div role="group" aria-label={text.filtersLabel} className="mt-5 flex flex-wrap gap-x-5 gap-y-2 border-b border-line">
             {chips.map((f) => (
               <button
                 key={f}
@@ -68,10 +68,10 @@ export function Feed({ items, text, lang }: { items: FeedItem[] | null; text: Fe
                   setFilter(f);
                   setShown(PAGE);
                 }}
-                className={`rounded-full border px-3.5 py-1.5 text-sm transition-colors ${
+                className={`border-b-2 px-1 py-1 text-[12px] font-semibold uppercase tracking-[0.12em] transition-colors ${
                   filter === f
-                    ? "border-accent bg-accent text-accent-ink"
-                    : "border-line text-muted hover:border-accent hover:text-text"
+                    ? "border-accent text-accent"
+                    : "border-transparent text-muted hover:text-text"
                 }`}
               >
                 {text.filters[f]}
@@ -82,7 +82,7 @@ export function Feed({ items, text, lang }: { items: FeedItem[] | null; text: Fe
           {visible.length === 0 ? (
             <p className="mt-6 text-sm text-muted">{text.noMatches}</p>
           ) : (
-            <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="mt-8 grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
               {visible.slice(0, shown).map((item) => (
                 <FeedCard key={`${item.item_kind}-${item.item_id}`} item={item} text={text} date={date} lang={lang} />
               ))}
@@ -94,7 +94,7 @@ export function Feed({ items, text, lang }: { items: FeedItem[] | null; text: Fe
               <button
                 type="button"
                 onClick={() => setShown((n) => n + PAGE)}
-                className="rounded-xl border border-line px-5 py-2.5 text-sm font-medium hover:border-accent"
+                className="border border-text px-6 py-3 text-[12px] font-semibold uppercase tracking-[0.12em] hover:bg-text hover:text-bg"
               >
                 {text.showMore}
               </button>
@@ -124,36 +124,36 @@ function FeedCard({ item, text, date, lang }: { item: FeedItem; text: FeedText; 
       : null;
   const typeLabel = item.production_type ? text.types[item.production_type] : null;
   return (
-    <li className="flex gap-3 rounded-2xl border border-line bg-surface p-3 shadow-card">
+    <li className="flex gap-4 border-b border-line py-5">
       {poster ? (
         // eslint-disable-next-line @next/next/no-img-element -- TMDB poster, linked not copied (ADR-011)
         <img
           src={poster}
           alt=""
-          width={56}
-          height={80}
+          width={64}
+          height={96}
           loading="lazy"
           referrerPolicy="no-referrer"
-          className="h-20 w-14 shrink-0 rounded-lg bg-surface-2 object-cover"
+          className="h-24 w-16 shrink-0 bg-surface-2 object-cover shadow-[0_1px_0_var(--border)]"
         />
       ) : (
         <div
           aria-hidden="true"
-          className="flex h-20 w-14 shrink-0 items-center justify-center rounded-lg bg-surface-2 font-display text-xl font-semibold text-accent"
+          className="flex h-24 w-16 shrink-0 items-center justify-center bg-surface-2 font-display text-2xl font-semibold italic text-accent"
         >
           {item.title.trim().charAt(0).toUpperCase()}
         </div>
       )}
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-accent">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
             {text.kinds[item.item_kind]}
           </span>
           {typeLabel && (
-            <span className="rounded-full border border-line px-2 py-0.5 text-[11px] text-muted">{typeLabel}</span>
+            <span className="text-[11px] uppercase tracking-[0.14em] text-muted before:mr-1.5 before:content-['·']">{typeLabel}</span>
           )}
         </div>
-        <h3 className="mt-1.5 truncate font-semibold" title={item.title}>
+        <h3 className="mt-1 truncate font-display text-lg font-semibold leading-snug" title={item.title}>
           {titleHref ? (
             <ListLink href={titleHref} className="block truncate py-0.5 hover:text-accent">
               {item.title}

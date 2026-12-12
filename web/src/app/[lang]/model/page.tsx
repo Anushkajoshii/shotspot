@@ -21,8 +21,8 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/model">): 
 
 function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
-    <div className="rounded-2xl border border-line bg-surface p-4">
-      <p className="font-display text-3xl font-semibold">{value}</p>
+    <div className="border-l border-line py-1 pl-4">
+      <p className="font-display text-4xl font-semibold tracking-tight">{value}</p>
       <p className="mt-1 text-sm text-muted">{label}</p>
       {note ? <p className="mt-1 text-xs text-muted">{note}</p> : null}
     </div>
@@ -41,22 +41,23 @@ export default async function ModelCardPage({ params }: PageProps<"/[lang]/model
     <>
       <Header lang={lang} dict={dict} path="/model" />
       <main className="mx-auto w-full max-w-3xl px-4 pb-8 sm:px-6">
-        <h1 className="mt-6 font-display text-4xl font-semibold">{m.title}</h1>
+        <p className="kicker mt-8">{m.kicker}</p>
+        <h1 className="mt-2 font-display text-5xl font-semibold leading-[1.05] tracking-tight">{m.title}</h1>
         <p className="mt-3 text-lg text-muted">{m.subtitle}</p>
         {!card ? (
           <p className="mt-8 rounded-xl border border-line p-5 text-sm text-muted">{m.unavailable}</p>
         ) : (
           <>
             <section className="mt-8">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">{m.version}</p>
+              <p className="kicker">{m.version}</p>
               <p className="mt-1 break-all font-mono text-sm">{card.version}</p>
               <p className="mt-1 text-sm text-muted">{fill(m.index, { photos: card.photos.toLocaleString("en-IN"), places: card.places })}</p>
             </section>
             {ev ? (
-              <section className="mt-8">
+              <section className="rule-double mt-10">
                 <h2 className="font-display text-2xl font-semibold">{m.testTitle}</h2>
                 <p className="mt-2 text-sm text-muted">{fill(m.testNote, { n: ev.test_photos ?? "–" })}</p>
-                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                <div className="mt-6 grid gap-x-6 gap-y-6 sm:grid-cols-2">
                   <Stat label={m.top1} value={pct(ev["recall@1"])} />
                   <Stat label={m.top5} value={pct(ev["recall@5"])} />
                   <Stat
@@ -69,10 +70,10 @@ export default async function ModelCardPage({ params }: PageProps<"/[lang]/model
                 </div>
               </section>
             ) : null}
-            <section className="mt-8">
+            <section className="rule-double mt-10">
               <h2 className="font-display text-2xl font-semibold">{m.liveTitle}</h2>
               {live ? (
-                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                <div className="mt-6 grid gap-x-6 gap-y-6 sm:grid-cols-2">
                   <Stat label={m.searches} value={String(live.searches)} />
                   <Stat label={m.liveAnswered} value={pct(live.answered / live.searches)} />
                   <Stat
@@ -88,11 +89,11 @@ export default async function ModelCardPage({ params }: PageProps<"/[lang]/model
             </section>
           </>
         )}
-        <section className="mt-8">
+        <section className="rule-double mt-10">
           <h2 className="font-display text-2xl font-semibold">{m.limitsTitle}</h2>
           <ul className="mt-4 space-y-3">
             {m.limits.map((l) => (
-              <li key={l} className="flex gap-3 rounded-2xl border border-line bg-surface p-4">
+              <li key={l} className="flex gap-3 border-b border-line pb-3">
                 <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-accent" aria-hidden="true" />
                 <span className="text-sm">{l}</span>
               </li>
