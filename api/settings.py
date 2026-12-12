@@ -50,6 +50,9 @@ class Settings(BaseSettings):
     ask_per_minute: int = Field(default=6, alias="SHOTSPOT_ASK_PER_MINUTE")
     ask_daily_cap: int = Field(default=1000, alias="SHOTSPOT_ASK_DAILY_CAP")
     supabase_service_role_key: str = Field(default="", alias="SUPABASE_SERVICE_ROLE_KEY")
+    # Cloudflare Turnstile secret: with it, /submit, /frame-film and /ask need a
+    # "not a bot" token from the browser. Empty = off (ADR-033).
+    turnstile_secret_key: str = Field(default="", alias="TURNSTILE_SECRET_KEY")
 
     @property
     def origins(self) -> list[str]:

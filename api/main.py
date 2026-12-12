@@ -41,6 +41,8 @@ from api.submissions import (
     SubmissionStore,
     SubmissionsUnavailableError,
 )
+from api.turnstile import HEADER as TURNSTILE_HEADER
+from api.turnstile import Turnstile
 from api.upload_log import UploadLog
 from ml.preprocess import BadImageError, open_image
 
@@ -179,6 +181,7 @@ def create_app(
     submissions: SubmissionStore | None = None,
     kept: KeptPhotos | None = None,
     frame_links: FrameLinkStore | None = None,
+    turnstile: Turnstile | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
 
@@ -210,6 +213,7 @@ def create_app(
             settings.supabase_url, settings.supabase_service_role_key
         )
         app.state.recent_answers = RecentAnswers()
+        app.state.turnstile = turnstile or Turnstile(settings.turnstile_secret_key)
         app.state.frame_links = frame_links or FrameLinkStore(
             settings.supabase_url, settings.supabase_service_role_key
         )
@@ -232,6 +236,7 @@ def create_app(
         await app.state.asker.close()
         await app.state.submissions.close()
         await app.state.frame_links.close()
+        await app.state.turnstile.close()
 
     app = FastAPI(
         title="ShotSpot API",
@@ -244,7 +249,7 @@ def create_app(
         allow_origins=settings.origins,
         allow_origin_regex=settings.allowed_origin_regex or None,
         allow_methods=["GET", "POST"],
-        allow_headers=["Content-Type"],
+        allow_headers=["Content-Type", TURNSTILE_HEADER],
         max_age=600,
     )
 
@@ -302,6 +307,13 @@ def create_app(
             raise HTTPException(
                 status_code=429, detail="too_many_requests", headers={"Retry-After": str(retry)}
             )
+
+    async def enforce_human(request: Request) -> None:
+        """Turnstile, when it's on: 403 unless Cloudflare accepts the token."""
+        if not await request.app.state.turnstile.passes(
+            request.headers.get(TURNSTILE_HEADER), client_id(request)
+        ):
+            raise HTTPException(status_code=403, detail="challenge_failed")
 
     def place_out(r: Recogniser, key: str) -> PlaceOut:
         p = r.catalog[key]
@@ -418,6 +430,7 @@ def create_app(
             raise HTTPException(
                 status_code=429, detail="too_many_requests", headers={"Retry-After": str(retry)}
             )
+        await enforce_human(request)
         try:
             return await request.app.state.asker.ask(body.question)
         except AskUnavailableError as err:
@@ -433,6 +446,7 @@ def create_app(
             raise HTTPException(
                 status_code=429, detail="too_many_requests", headers={"Retry-After": str(retry)}
             )
+        await enforce_human(request)
         try:
             await request.app.state.submissions.add(body)
         except SubmissionsUnavailableError as err:
@@ -476,6 +490,7 @@ def create_app(
             )
         if body.website and body.website.strip():
             return  # a bot filled in the field people never see
+        await enforce_human(request)
         upload_id = str(body.upload_id)
         waiting = request.app.state.recent_answers.take(upload_id)
         if waiting is not None:

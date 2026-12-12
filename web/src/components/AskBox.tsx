@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { ListLink } from "./ListLink";
 import { API_URL } from "@/lib/api";
+import { turnstileHeaders } from "@/lib/turnstile";
 import { placePath, titlePath } from "@/lib/explore";
 import type { Locale } from "@/i18n/config";
 
@@ -44,7 +45,7 @@ type State =
 export async function askShotSpot(question: string, signal?: AbortSignal): Promise<Response> {
   return fetch(`${API_URL}/ask`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...(await turnstileHeaders()) },
     body: JSON.stringify({ question }),
     signal,
   });
