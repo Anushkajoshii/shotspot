@@ -2,11 +2,11 @@
 
 The numbers in the README come from this process. It's built so that they can't be accidentally inflated.
 
-## 0. The live protocol: Mumbai test set v1.2
+## 0. The live protocol: Mumbai test set v1.3
 
 Since ShotSpot became Mumbai only ([ADR-024](adr/0024-mumbai-only.md)), the headline numbers answer one question: *a visitor photographs a Mumbai spot we cover; does ShotSpot name it?* (`make release-eval`, `evals/mumbai_release.py`).
 
-- **Queries:** 276 test photos of 52 spots (and separate val photos), frozen as ids in `evals/testset/mumbai-v1.2.json`. Commons photos are split by **photographer**, with at most 3 queries per photographer per spot, so one burst of near-identical shots can't count 27 times.
+- **Queries:** 276 test photos of 52 spots (and separate val photos), frozen as ids in `evals/testset/mumbai-v1.3.json` (v1.2 without its one TMDB still, which the release never read; ADR-026). Commons photos are split by **photographer**, with at most 3 queries per photographer per spot, so one burst of near-identical shots can't count 27 times.
 - **Leave one photographer out:** each query is searched against the release index with **every photo by the same photographer and every near-duplicate removed**, so it behaves like a stranger's new photo.
 - **Unknowns:** 361 test photos of other cities' places (one per place), which must get "not a known spot".
 - **Calibration:** the logistic-regression calibrator and its threshold are fitted on val for 90% right answers; test is read once.

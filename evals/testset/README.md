@@ -27,6 +27,13 @@ v1 used one photo per place (326 images). More photos per place makes the number
 
 Film frames are used **only to measure the model**. They are never used for training, never committed and never shown in the app (ADR-011).
 
+## Mumbai test set v1.3 (ADR-026)
+
+`mumbai-v1.3.json` is v1.2 with its one TMDB still removed (a val "film" query;
+TMDB's terms don't cover measuring on its images). The release eval reads only
+photo queries, so its numbers are the same on both; `tests/test_licence_check.py`
+checks that. v1.2 stays for the history below.
+
 ## Mumbai test set v1.2 (ADR-022)
 
 `mumbai-v1.2.json` freezes the Mumbai test set as ids: each gallery photo and

@@ -1,25 +1,19 @@
-"""Find which Mumbai spot each film still shows, without a human labelling them all.
+"""Which Mumbai spot does each reference photo really show? Labels for the test set.
 
-Most TMDB backdrops show faces or rooms, not a landmark. To find the ones that
-do, each still is:
+A Commons, Mapillary or search photo is filed under a spot, but may show a
+neighbour or no place at all. Each one is checked with keypoints (ALIKED +
+LightGlue + MAGSAC, see ml/rerank.py) against another photographer's photos
+of the same spot; only verified photos become test queries. Keypoints don't
+depend on the embedding model, so the labels aren't simply "what today's model
+already gets right".
 
-  1. searched against every reference photo of every Mumbai spot (Commons and
-     Mapillary), using today's model, keeping the TOP_SPOTS best spots;
-  2. checked with keypoints (ALIKED + LightGlue + MAGSAC, see ml/rerank.py)
-     against the REFS_PER_SPOT most similar photos of each of those spots.
-
-A still becomes a *candidate* when the best spot has at least MIN_INLIERS
-geometric inliers. Candidates are then checked by eye on contact sheets before
-they enter the test set. Keypoints don't depend on the embedding model, so the
-labels aren't simply "what today's model already gets right". The remaining
-bias (the true spot must be in the top TOP_SPOTS) is recorded in ADR-022.
+TMDB film stills were once labelled here too; they were removed (ADR-026):
+TMDB's terms don't cover measuring or training on its images.
 
     uv run --group ml python -m evals.mumbai_labels embed
-    uv run --group ml python -m evals.mumbai_labels verify
     uv run --group ml python -m evals.mumbai_labels verify-street
     uv run --group ml python -m evals.mumbai_labels verify-commons
     uv run --group ml python -m evals.mumbai_labels verify-search
-    uv run --group ml python -m evals.mumbai_labels sheets
 """
 
 from __future__ import annotations
@@ -38,7 +32,6 @@ WORK = MUMBAI / "labels"
 MODEL = "dinov2-small-ft-people"
 TOP_SPOTS = 10
 REFS_PER_SPOT = 3
-MIN_STILL_PLACE = 0.35  # looser than for references: the eye check follows
 MIN_INLIERS = 30
 MIN_PLACE = 0.5
 # Eye checks on 70 candidates: chance matches reach ~45 inliers, real ones ~100.
@@ -118,80 +111,14 @@ def embed() -> None:
     from ml.embedders import load_embedder
 
     WORK.mkdir(parents=True, exist_ok=True)
-    refs, stills = references(), read_jsonl(MUMBAI / "stills.jsonl")
+    refs = references()
     emb = load_embedder(MODEL)
-    for name, rows in (("refs", refs), ("stills", stills)):
+    for name, rows in (("refs", refs),):
         t0 = time.perf_counter()
         vecs = emb.embed_paths([ROOT / r["path"] for r in rows])
         np.save(WORK / f"{name}.npy", vecs)
         (WORK / f"{name}.json").write_text(json.dumps(rows))
         log.info("%s: %d embedded in %.0fs", name, len(rows), time.perf_counter() - t0)
-
-
-def verify(device: str) -> None:
-    import torch
-
-    from ml.rerank import KeypointVerifier
-
-    torch.set_num_threads(6)
-    refs = json.loads((WORK / "refs.json").read_text())
-    stills = json.loads((WORK / "stills.json").read_text())
-    rvec, svec = np.load(WORK / "refs.npy"), np.load(WORK / "stills.npy")
-    keys = np.array([r["place_key"] for r in refs])
-    # Only photos that show a place take part (evals/scene_filter.py): faces
-    # match faces just as well as buildings match buildings.
-    scene = json.loads((WORK / "scene.json").read_text())
-    keep = np.array([j for j, r in enumerate(refs) if is_place(scene, r["path"])])
-    rvec, keys = rvec[keep], keys[keep]
-    out_path = WORK / "candidates.jsonl"
-    done = (
-        {json.loads(x)["still_id"] for x in out_path.read_text().splitlines()}
-        if (out_path.exists())
-        else set()
-    )
-    verifier = KeypointVerifier(device=device, cache_dir=WORK / "aliked")
-    t0, n_new = time.perf_counter(), 0
-    with out_path.open("a") as f:
-        for i, still in enumerate(stills):
-            if still["still_id"] in done or scene[still["path"]] < MIN_STILL_PLACE:
-                continue
-            qf = verifier.features(ROOT / still["path"])
-            cands = []
-            for spot, sim, js in top_spots(svec[i], rvec, keys, TOP_SPOTS, REFS_PER_SPOT):
-                best = (0, 0, None)
-                for j in (int(keep[x]) for x in js):
-                    m, inl = verifier.match_counts(qf, verifier.features(ROOT / refs[j]["path"]))
-                    if inl > best[1]:
-                        best = (m, inl, refs[j]["ref_id"])
-                cands.append(
-                    {
-                        "place": spot,
-                        "sim": round(sim, 4),
-                        "matches": best[0],
-                        "inliers": best[1],
-                        "ref_id": best[2],
-                    }
-                )
-            row = {
-                "still_id": still["still_id"],
-                "production_qid": still["production_qid"],
-                "title": still["title"],
-                "path": still["path"],
-                "cands": cands,
-            }
-            f.write(json.dumps(row) + "\n")
-            n_new += 1
-            if n_new % 200 == 0:
-                f.flush()
-                rate = (time.perf_counter() - t0) / n_new
-                left = (len(stills) - len(done) - n_new) * rate / 60
-                log.info(
-                    "%d/%d stills (%.2fs each, ~%.0f min left)",
-                    len(done) + n_new,
-                    len(stills),
-                    rate,
-                    left,
-                )
 
 
 def canonical_photos() -> dict[str, str]:
@@ -363,77 +290,24 @@ def verify_search() -> None:
     log.info("search checks written")
 
 
-def sheets(min_inliers: int) -> None:
-    """still | matched reference | the spot's canonical photo, for checking by eye.
-
-    The third column matters: a still can truly match a street photo taken
-    near a spot without showing the spot itself.
-    """
-    from PIL import Image, ImageDraw
-
-    refs = {r["ref_id"]: r for r in json.loads((WORK / "refs.json").read_text())}
-    names = {p["wikidata_qid"]: p["name"] for p in read_jsonl(MUMBAI / "places.jsonl")}
-    canon = canonical_photos()
-    picked = []
-    for row in read_jsonl(WORK / "candidates.jsonl"):
-        best = decide(row["cands"], min_inliers)
-        if best:
-            picked.append((row, best))
-    picked.sort(key=lambda rb: rb[1]["inliers"])  # weakest first: they need the closest look
-    out_dir = WORK / "sheets"
-    out_dir.mkdir(exist_ok=True)
-    w, h, per = 360, 220, 8
-    for s in range(0, len(picked), per):
-        chunk = picked[s : s + per]
-        sheet = Image.new("RGB", (3 * w, len(chunk) * (h + 24)), "white")
-        draw = ImageDraw.Draw(sheet)
-        for n, (row, best) in enumerate(chunk):
-            y = n * (h + 24)
-            paths = (row["path"], refs[best["ref_id"]]["path"], canon.get(best["place"]))
-            for col, path in enumerate(paths):
-                if not path:
-                    continue
-                with Image.open(ROOT / path) as im:
-                    im = im.convert("RGB")
-                    im.thumbnail((w, h))
-                    sheet.paste(im, (col * w, y + 24))
-            label = f"#{s + n} {row['title'][:40]} -> {names.get(best['place'], best['place'])}"
-            draw.text((4, y + 4), f"{label}  inliers={best['inliers']}", fill="black")
-        sheet.save(out_dir / f"sheet_{s // per:03d}.jpg", quality=80)
-    (out_dir / "index.json").write_text(
-        json.dumps(
-            [
-                {"n": i, "still_id": r["still_id"], "place": b["place"], "inliers": b["inliers"]}
-                for i, (r, b) in enumerate(picked)
-            ],
-            indent=1,
-        )
-    )
-    log.info("%d candidates on %d sheets in %s", len(picked), -(-len(picked) // per), out_dir)
-
-
 def main(argv: list[str] | None = None) -> None:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument(
         "step",
-        choices=["embed", "verify", "verify-street", "verify-commons", "verify-search", "sheets"],
+        choices=["embed", "verify-street", "verify-commons", "verify-search"],
     )
     p.add_argument("--device", default="cpu", help="for keypoints")
     p.add_argument("--min-inliers", type=int, default=MIN_INLIERS)
     a = p.parse_args(argv)
     if a.step == "embed":
         embed()
-    elif a.step == "verify":
-        verify(a.device)
     elif a.step == "verify-street":
         verify_street()
     elif a.step == "verify-commons":
         verify_commons()
-    elif a.step == "verify-search":
-        verify_search()
     else:
-        sheets(a.min_inliers)
+        verify_search()
 
 
 if __name__ == "__main__":

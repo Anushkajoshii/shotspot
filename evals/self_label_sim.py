@@ -46,7 +46,7 @@ from evals.mumbai_eval import RESULTS, bucket, model_vectors, spot_ranking
 from evals.mumbai_labels import MODEL, MUMBAI, ROOT, WORK, read_jsonl
 from ml.self_label import Partners, label, summary
 
-FROZEN = ROOT / "evals" / "testset" / "mumbai-v1.2.json"
+FROZEN = ROOT / "evals" / "testset" / "mumbai-v1.3.json"
 VISITOR_SHARE = 0.5
 SCENARIOS = ("naive", "model", "thumbs", "hints")
 BANDS = (("<5", 0, 5), ("5-9", 5, 10), ("10+", 10, 10**9))

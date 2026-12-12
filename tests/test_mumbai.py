@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from data_pipeline import mumbai, mumbai_titles, tmdb_stills
+from data_pipeline import mumbai, mumbai_titles
 from data_pipeline.models import Place
 
 
@@ -65,16 +65,6 @@ def test_titles_one_per_film_and_no_lists():
     prods = mumbai_titles.to_productions(pages, {1: "Q1", 2: "Q2", 3: "Q1"})
     assert [(p.title, p.wikidata_qid) for p in prods] == [("Dhobi Ghat (film)", "Q1")]
     assert prods[0].source_url == "https://en.wikipedia.org/wiki/Dhobi_Ghat_(film)"
-
-
-def test_backdrops_without_text_only_best_voted_first():
-    images = {"backdrops": [
-        {"file_path": "/a.jpg", "iso_639_1": "en", "vote_count": 9},
-        {"file_path": "/b.jpg", "iso_639_1": None, "vote_count": 1},
-        {"file_path": "/c.jpg", "iso_639_1": None, "vote_count": 5},
-    ]}  # fmt: skip
-    assert [b["file_path"] for b in tmdb_stills.pick_backdrops(images)] == ["/c.jpg", "/b.jpg"]
-    assert len(tmdb_stills.pick_backdrops(images, limit=1)) == 1
 
 
 def test_alias_inside_a_longer_mention_matches_the_spot():
