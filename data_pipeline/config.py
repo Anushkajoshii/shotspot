@@ -28,6 +28,10 @@ class City(BaseModel):
     # Landmarks need Wikipedia articles in at least this many languages.
     # Indian spots are well known but less written about, so the bar is lower.
     min_sitelinks: int = 5
+    # (south, west, north, east): a spot must lie inside to belong to the city.
+    bbox: tuple[float, float, float, float] | None = None
+    # The city's own Wikipedia language, read for filming spots (place_films).
+    wiki_lang: str | None = None
 
 
 # Mumbai only (ADR-024): one city known in depth, not nine known thinly.
@@ -43,15 +47,53 @@ CITIES: list[City] = [
         lon=72.8777,
         radius_km=35,
         min_sitelinks=3,
+        bbox=(18.85, 72.75, 19.35, 73.15),
+        wiki_lang="mr",
+    ),
+]
+
+# Wave 2 (ADR-035): built with `make city CITY=<slug>` into data/processed/<slug>/
+# and judged on their own test sets. They join CITIES (and so the weekly job,
+# the catalogue and the website) only once they pass their gates.
+WAVE2: list[City] = [
+    City(
+        slug="hyderabad",
+        name="Hyderabad",
+        country="India",
+        wikidata_qid="Q1361",
+        lat=17.3850,
+        lon=78.4867,
+        radius_km=30,
+        min_sitelinks=3,
+        bbox=(17.20, 78.20, 17.65, 78.75),
+        wiki_lang="te",
+    ),
+    City(
+        slug="chennai",
+        name="Chennai",
+        country="India",
+        wikidata_qid="Q1352",
+        lat=13.0827,
+        lon=80.2707,
+        radius_km=30,
+        min_sitelinks=3,
+        bbox=(12.80, 79.95, 13.30, 80.35),
+        wiki_lang="ta",
     ),
 ]
 
 
 def city_by_slug(slug: str) -> City:
-    for city in CITIES:
+    for city in [*CITIES, *WAVE2]:
         if city.slug == slug:
             return city
-    raise KeyError(f"Unknown city '{slug}'. Known: {', '.join(c.slug for c in CITIES)}")
+    known = ", ".join(c.slug for c in [*CITIES, *WAVE2])
+    raise KeyError(f"Unknown city '{slug}'. Known: {known}")
+
+
+def city_dir(slug: str) -> Path:
+    """Where one city's spot list, photos and labels live."""
+    return PROCESSED_DIR / slug
 
 
 class Settings(BaseSettings):

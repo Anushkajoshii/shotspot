@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import logging
 from collections.abc import Iterable, Sequence
+from pathlib import Path
 from urllib.parse import unquote
 
 from data_pipeline.config import CITIES, PROCESSED_DIR, City, city_by_slug
@@ -180,7 +181,9 @@ def fetch_city(client: PoliteClient, city: City, min_sitelinks: int) -> list[Pla
     return parse_landmark_rows(sparql(client, query), city)
 
 
-def run(cities: Sequence[City], min_sitelinks: int = MIN_SITELINKS) -> dict[str, int]:
+def run(
+    cities: Sequence[City], min_sitelinks: int = MIN_SITELINKS, out: Path | None = None
+) -> dict[str, int]:
     places: dict[str, Place] = {}
     with PoliteClient(min_interval_s=2.0) as client:
         for city in cities:
@@ -188,7 +191,8 @@ def run(cities: Sequence[City], min_sitelinks: int = MIN_SITELINKS) -> dict[str,
             for p in found:
                 places.setdefault(p.key, p)
             log.info("%s: %d landmarks", city.name, len(found))
-    written = write_jsonl(PROCESSED_DIR / "landmarks" / "places.jsonl", places.values())
+    out = out or PROCESSED_DIR / "landmarks" / "places.jsonl"
+    written = write_jsonl(out, places.values())
     return {"landmarks": written}
 
 
@@ -196,10 +200,11 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--city", action="append", help="City slug; repeat for more.")
     parser.add_argument("--min-sitelinks", type=int, default=MIN_SITELINKS)
+    parser.add_argument("--out", type=Path, help="write here (a wave-2 city's own folder)")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     cities = [city_by_slug(s) for s in args.city] if args.city else CITIES
-    counts = run(cities, args.min_sitelinks)
+    counts = run(cities, args.min_sitelinks, args.out)
     print("Saved:", ", ".join(f"{v} {k}" for k, v in counts.items()))
 
 

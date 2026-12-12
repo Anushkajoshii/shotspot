@@ -5,7 +5,7 @@ MODEL ?= dinov2-small
 # project's dependency tree free of DVC's transitive packages).
 DVC := uvx --from "dvc[s3]==3.67.1" dvc
 BUNDLE ?= bundles/$(shell cat api/BUNDLE_VERSION)
-.PHONY: film-frames licence-check drift release-eval self-label self-label-sim coverage promote smoke-check smoke-baseline quantize bundle-release rerank-eval data-push data-pull web scan-staged export-onnx bundle api-image api-run weekly-secrets weekly-seed upload-bundle baseline help setup dev test lint format scan db-migrate db-load tmdb extract review live-report wikidata landmarks places commons data splits embed index eval train pipeline deploy
+.PHONY: city city-gate film-frames licence-check drift release-eval self-label self-label-sim coverage promote smoke-check smoke-baseline quantize bundle-release rerank-eval data-push data-pull web scan-staged export-onnx bundle api-image api-run weekly-secrets weekly-seed upload-bundle baseline help setup dev test lint format scan db-migrate db-load tmdb extract review live-report wikidata landmarks places commons data splits embed index eval train pipeline deploy
 
 help: ## Show this list
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -112,6 +112,25 @@ pipeline: ## Run the weekly update (Wikidata, TMDB, articles, Supabase load, ind
 
 export-onnx: ## Export the model to ONNX and check it matches PyTorch
 	uv run --group ml python -m ml.export_onnx --model $(MODEL)
+
+city: ## Build a wave-2 city's spots and Commons photos in data/processed/<city>/ (CITY=hyderabad)
+	@test -n "$(CITY)" || (echo "Say which city: make city CITY=hyderabad" && exit 1)
+	uv run python -m data_pipeline.landmarks --city $(CITY) --out data/processed/$(CITY)/landmarks.jsonl
+	uv run python -m data_pipeline.wikidata --city $(CITY) --no-credits --out data/processed/$(CITY)/wikidata
+	uv run python -m data_pipeline.mumbai --city $(CITY)
+	uv run python -m data_pipeline.commons --places data/processed/$(CITY)/places.jsonl --out data/processed/$(CITY)/photos.jsonl
+
+CITY_BUNDLE = bundles/dinov2-small-ft-people-$(CITY)-wave2
+city-gate: ## Label a wave-2 city's photos, freeze its test set, bundle it and judge it on its own gate (CITY=hyderabad)
+	@test -n "$(CITY)" || (echo "Say which city: make city-gate CITY=hyderabad" && exit 1)
+	SHOTSPOT_CITY=$(CITY) uv run --group ml python -m evals.mumbai_labels embed
+	SHOTSPOT_CITY=$(CITY) uv run --group ml python -m evals.scene_filter
+	SHOTSPOT_CITY=$(CITY) uv run --group ml python -m evals.mumbai_labels verify-commons
+	test -f evals/testset/$(CITY)-v1.json || SHOTSPOT_CITY=$(CITY) uv run --group ml python -m evals.mumbai_eval --freeze evals/testset/$(CITY)-v1.json --version $(CITY)-v1
+	SHOTSPOT_CITY=$(CITY) uv run --group ml python -m evals.mumbai_eval --export-index
+	uv run python -m ml.city_bundle --city $(CITY) --version $(notdir $(CITY_BUNDLE))
+	SHOTSPOT_CITY=$(CITY) uv run --group ml python -m evals.mumbai_release --bundle $(CITY_BUNDLE) --prepare
+	SHOTSPOT_CITY=$(CITY) uv run --group ml python -m evals.mumbai_release --bundle $(CITY_BUNDLE)
 
 release-eval: ## Judge a Mumbai bundle on the Mumbai test set, fit its "not a known spot" threshold (BUNDLE=)
 	uv run --group ml python -m evals.mumbai_release --bundle $(BUNDLE)

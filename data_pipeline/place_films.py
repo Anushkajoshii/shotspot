@@ -33,7 +33,7 @@ import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
-from data_pipeline.config import PROCESSED_DIR
+from data_pipeline.config import PROCESSED_DIR, city_dir
 from data_pipeline.http import PoliteClient
 from data_pipeline.io import read_jsonl, write_jsonl
 from data_pipeline.models import Production, Shot
@@ -113,10 +113,26 @@ LANGS: dict[str, Lang] = {
         re.compile(r"ગોળી|હત્યા|રદ|પરવાનગી નકાર|સેટ બનાવ|પ્રતિકૃતિ"),
         live=False,
     ),
+    # Wave-2 cities (ADR-035): Hyderabad's Telugu, Chennai's Tamil.
+    "te": Lang(
+        "te",
+        re.compile(r"చిత్రీకరణ|చిత్రీకరించ|చిత్రీకరిం|షూటింగ్|షూట్ చేశ"),
+        re.compile(r"హత్య|కాల్పు|రద్దు|అనుమతి నిరాకరి|సెట్ వేశ|సెట్ నిర్మి|ప్రతిరూప"),
+        live=False,
+    ),
+    "ta": Lang(
+        "ta",
+        re.compile(r"படமாக்க|படம்பிடிக்க|படப்பிடிப்பு|ஷூட்டிங்"),
+        re.compile(r"கொலை|துப்பாக்கி|ரத்து|அனுமதி மறு|செட் அமை|செட் போட"),
+        live=False,
+    ),
 }
 INDIC_SENTENCE_END = re.compile(r"(?<=[।॥.!?])\s+")
 ANY_LINK = re.compile(r"\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]")
-NOT_AN_ARTICLE = re.compile(r"^\s*(file|image|category|चित्र|श्रेणी|वर्ग|ચિત્ર|શ્રેણી)\s*:", re.I)
+NOT_AN_ARTICLE = re.compile(
+    r"^\s*(file|image|category|चित्र|श्रेणी|वर्ग|ચિત્ર|શ્રેણી|దస్త్రం|వర్గం|బొమ్మ|படிமம்|பகுப்பு)\s*:",
+    re.I,
+)
 
 
 def wikipedia_api(lang: str) -> str:
@@ -316,16 +332,25 @@ def shots_for_place(
     return list(shots.values()), {q: prods[q] for q in shots}
 
 
-def out_dir(lang: str = "en"):
-    return OUT_DIR if lang == "en" else OUT_DIR.with_name(f"place_films_{lang}")
+def out_dir(lang: str = "en", city: str | None = None):
+    """Mumbai's finds sit beside the catalogue; a wave-2 city's in its own folder."""
+    base = OUT_DIR if city in (None, "mumbai") else city_dir(city) / OUT_DIR.name
+    return base if lang == "en" else base.with_name(f"place_films_{lang}")
 
 
-def run(limit: int, countries: Sequence[str] = ("India",), lang: str = "en") -> tuple[int, int]:
-    folder = out_dir(lang)
+def run(
+    limit: int, countries: Sequence[str] = ("India",), lang: str = "en", city: str | None = None
+) -> tuple[int, int]:
+    folder = out_dir(lang, city)
     done_path = folder / "done.jsonl"
     done = {r["place_key"] for r in read_jsonl(done_path)} if done_path.exists() else set()
+    source = (
+        PROCESSED_DIR / "places_merged.jsonl"
+        if city in (None, "mumbai")
+        else city_dir(city) / "places.jsonl"
+    )
     places = [
-        p for p in read_jsonl(PROCESSED_DIR / "places_merged.jsonl")
+        p for p in read_jsonl(source)
         if p.get("country") in countries and p.get("wikidata_qid")
         and p.get("precision") != "city" and p["wikidata_qid"] not in done
     ]  # fmt: skip
@@ -376,9 +401,10 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--limit", type=int, default=700, help="places to read this run")
     parser.add_argument("--lang", choices=sorted(LANGS), default="en")
+    parser.add_argument("--city", help="a wave-2 city's spots (default: the catalogue)")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    read, found = run(args.limit, lang=args.lang)
+    read, found = run(args.limit, lang=args.lang, city=args.city)
     print(f"Read {read} {args.lang} place articles: {found} filming spots found.")
 
 

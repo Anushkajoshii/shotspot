@@ -21,13 +21,17 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import os
 import time
 from pathlib import Path
 
 import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
-MUMBAI = ROOT / "data" / "processed" / "mumbai"
+# The city being labelled and measured (ADR-035). Mumbai unless a wave-2 city
+# is named: SHOTSPOT_CITY=hyderabad uv run ... evals.mumbai_labels embed
+CITY = os.environ.get("SHOTSPOT_CITY", "mumbai")
+MUMBAI = ROOT / "data" / "processed" / CITY
 WORK = MUMBAI / "labels"
 MODEL = "dinov2-small-ft-people"
 TOP_SPOTS = 10
@@ -49,6 +53,12 @@ def read_jsonl(path: Path) -> list[dict]:
     return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
 
 
+def street_rows() -> list[dict]:
+    """Mapillary street photos of the city's spots (a wave-2 city may have none yet)."""
+    path = MUMBAI / "mapillary.jsonl"
+    return read_jsonl(path) if path.exists() else []
+
+
 def references() -> list[dict]:
     """Every reference photo with a spot: Commons, Mapillary, then search hits.
 
@@ -61,7 +71,7 @@ def references() -> list[dict]:
     ]
     refs += [
         {"ref_id": f"m{r['photo_id']}", "place_key": r["place_key"], "path": r["path"]}
-        for r in read_jsonl(MUMBAI / "mapillary.jsonl")
+        for r in street_rows()
     ]
     search = MUMBAI / "search.jsonl"
     refs += [
