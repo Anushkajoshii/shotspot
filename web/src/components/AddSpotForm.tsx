@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { API_URL } from "@/lib/api";
+import { turnstileHeaders } from "@/lib/turnstile";
 
 export interface AddSpotText {
   production: string;
@@ -46,7 +47,7 @@ export function AddSpotForm({ text, defaults }: { text: AddSpotText; defaults?: 
     try {
       const res = await fetch(`${API_URL}/submit`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(await turnstileHeaders()) },
         body: JSON.stringify(body),
         signal: AbortSignal.timeout(15_000),
       });

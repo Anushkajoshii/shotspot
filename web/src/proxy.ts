@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { defaultLocale, isLocale } from "@/i18n/config";
 import { tmdbImages } from "@/lib/explore";
+import { TURNSTILE_ORIGIN, turnstileSiteKey } from "@/lib/turnstile";
 
 /**
  * Runs before every page:
@@ -51,7 +52,8 @@ export function contentSecurityPolicy(nonce: string, isDev = false): string {
     "connect-src": ["'self'", apiOrigin, supabaseOrigin, "https://tiles.openfreemap.org", ...(isDev ? ["ws:"] : [])],
     "worker-src": ["'self'", "blob:"],
     // Only YouTube's privacy-enhanced player may be embedded (Play the scene).
-    "frame-src": ["https://www.youtube-nocookie.com"],
+    // Turnstile's check runs in a Cloudflare frame, only when its site key is set (ADR-033).
+    "frame-src": ["https://www.youtube-nocookie.com", ...(turnstileSiteKey() ? [TURNSTILE_ORIGIN] : [])],
     "object-src": ["'none'"],
     "base-uri": ["'self'"],
     "form-action": ["'self'"],

@@ -13,7 +13,8 @@
     "model": "How well it works",
     "work": "Help wanted",
     "play": "Play",
-    "trips": "Day trips"
+    "trips": "Day trips",
+    "terms": "Terms"
   },
   "hero": {
     "eyebrow": "Mumbai, spot by spot",
@@ -107,7 +108,8 @@
       "We use no advertising and no tracking cookies."
     ],
     "credits": "Place photos come from Wikimedia Commons and are shown with their author and licence. Map data © OpenStreetMap contributors.",
-    "contact": "Questions or requests: open an issue on GitHub."
+    "contact": "Questions, requests or a complaint about your data:",
+    "turnstile": "When you suggest a spot, name a film or ask a question, Cloudflare Turnstile checks that you’re not a bot. Cloudflare sees your browser’s signals and IP address for that check only, under its own privacy policy; we receive only a yes or no."
   },
   "footer": {
     "tagline": "Find where scenes were shot.",
@@ -499,5 +501,56 @@
     "clear": "Clear filters",
     "none": "No spot matches all of these. Try fewer filters.",
     "decadeLabel": "Decade"
+  },
+  "contact": {
+    "email": "Write to",
+    "issues": "Open an issue on GitHub:"
+  },
+  "terms": {
+    "title": "Terms of use",
+    "updated": "Last updated 12 December 2026",
+    "intro": "ShotSpot is a free website that helps you find where films and series were shot in Mumbai. By using it you agree to these terms. They are short on purpose.",
+    "sections": [
+      {
+        "heading": "Using ShotSpot",
+        "body": [
+          "Use ShotSpot for finding and visiting filming spots. Don’t try to break it, overload it, get around its limits, or collect its data in bulk through the website: the code and the data sources are open, so use those instead.",
+          "Only search with photos you’re allowed to use. If you tick “Help improve ShotSpot”, you confirm that you took the photo or have the right to give it to us, and that it shows no one who hasn’t agreed to it. The privacy page says what happens to it."
+        ]
+      },
+      {
+        "heading": "What you send us",
+        "body": [
+          "Suggestions, film names and place hints are facts about filming spots. By sending one you let us check it and, if it’s right, publish it as part of ShotSpot’s data. Don’t send anything personal, private or copied from somewhere that doesn’t allow it."
+        ]
+      },
+      {
+        "heading": "Where things come from",
+        "body": [
+          "ShotSpot’s code is under the MIT licence. Place photos come from Wikimedia Commons and keep their own licences, shown next to each photo. Filming facts come from Wikidata (CC0) and Wikipedia (CC BY-SA), and maps from OpenStreetMap contributors (ODbL). The data credits page on GitHub lists every source."
+        ]
+      },
+      {
+        "heading": "No guarantees",
+        "body": [
+          "ShotSpot’s answers come from a model and from public records, and both can be wrong. A spot may be closed, private, changed or unsafe. Check before you go, follow local rules and signs, respect people’s homes and privacy, and never trespass.",
+          "ShotSpot is provided as it is, without any warranty. To the extent the law allows, we are not responsible for loss or harm that comes from using it. Nothing here limits rights you have under the law that can’t be limited."
+        ]
+      },
+      {
+        "heading": "Removing something",
+        "body": [
+          "If a photo, a quote or a record on ShotSpot is yours and you want it changed or removed, or you think it breaks a licence or the law, write to us with the page’s address and what’s wrong. We’ll look at it promptly and take it down while we check if it’s plausible. Photos from Wikimedia Commons can also be reported on Commons itself."
+        ]
+      },
+      {
+        "heading": "Changes and law",
+        "body": [
+          "We may change these terms; the date above shows the latest version. These terms are governed by the laws of India."
+        ]
+      }
+    ],
+    "contactHeading": "Contact, grievances and takedowns",
+    "contactBody": "For questions about these terms, a grievance about your data, or a takedown request:"
   }
 }

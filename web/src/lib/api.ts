@@ -1,5 +1,7 @@
 /** Typed client for the ShotSpot model API. */
 
+import { turnstileHeaders } from "./turnstile";
+
 export const API_URL = (process.env.NEXT_PUBLIC_SHOTSPOT_API ?? "http://localhost:7860").replace(/\/$/, "");
 // The API runs on a free server that sleeps when idle; waking it takes up to
 // about two minutes, so give the first search that long (ADR-015).
@@ -132,11 +134,16 @@ export async function sendFeedback(uploadId: string, correct: boolean, fetchImpl
   }
 }
 
-async function postJson(path: string, body: unknown, fetchImpl: typeof fetch): Promise<boolean> {
+async function postJson(
+  path: string,
+  body: unknown,
+  fetchImpl: typeof fetch,
+  extraHeaders: () => Promise<Record<string, string>> = async () => ({}),
+): Promise<boolean> {
   try {
     const res = await fetchImpl(`${API_URL}${path}`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...(await extraHeaders()) },
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(10_000),
     });
@@ -158,5 +165,5 @@ export function sendPlaceHint(uploadId: string, place: string, fetchImpl: typeof
 
 /** "This frame is from <film>" after a confident answer: a proposal for review (ADR-031). */
 export function sendFrameFilm(uploadId: string, title: string, fetchImpl: typeof fetch = fetch): Promise<boolean> {
-  return postJson("/frame-film", { upload_id: uploadId, title: title.trim().slice(0, 200) }, fetchImpl);
+  return postJson("/frame-film", { upload_id: uploadId, title: title.trim().slice(0, 200) }, fetchImpl, () => turnstileHeaders());
 }
