@@ -1,0 +1,89 @@
+{
+  "bundle": "dinov2-small-ft-people-20261210-mumbai-only",
+  "protocol": "rule chosen on dev (index photos, leave one photographer out), measured once on the frozen test set",
+  "rule": {
+    "gap": 0.03,
+    "min_inliers": 20,
+    "ratio": 1.5
+  },
+  "dev": {
+    "before": {
+      "right": 260,
+      "fixed": 0,
+      "broken": 0,
+      "n": 600
+    },
+    "after": {
+      "right": 270,
+      "fixed": 11,
+      "broken": 1,
+      "n": 600
+    }
+  },
+  "dev_sweep_top5": [
+    {
+      "rule": {
+        "gap": 0.03,
+        "min_inliers": 20,
+        "ratio": 1.5
+      },
+      "right": 270,
+      "fixed": 11,
+      "broken": 1,
+      "n": 600
+    },
+    {
+      "rule": {
+        "gap": 0.05,
+        "min_inliers": 20,
+        "ratio": 1.5
+      },
+      "right": 270,
+      "fixed": 11,
+      "broken": 1,
+      "n": 600
+    },
+    {
+      "rule": {
+        "gap": 0.03,
+        "min_inliers": 20,
+        "ratio": 2.0
+      },
+      "right": 268,
+      "fixed": 9,
+      "broken": 1,
+      "n": 600
+    },
+    {
+      "rule": {
+        "gap": 0.05,
+        "min_inliers": 20,
+        "ratio": 2.0
+      },
+      "right": 268,
+      "fixed": 9,
+      "broken": 1,
+      "n": 600
+    },
+    {
+      "rule": {
+        "gap": 0.02,
+        "min_inliers": 20,
+        "ratio": 1.5
+      },
+      "right": 266,
+      "fixed": 7,
+      "broken": 1,
+      "n": 600
+    }
+  ],
+  "test": {
+    "before_recall@1": 0.9130434782608695,
+    "after_recall@1": 0.9347826086956522,
+    "fixed": 6,
+    "broken": 0,
+    "n": 276
+  },
+  "test_close_call_share": 0.10507246376811594,
+  "seconds_per_close_call": 0.20853874882647086
+}
