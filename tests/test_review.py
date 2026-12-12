@@ -163,3 +163,48 @@ def test_article_mentions_join_the_queue_once(db, tmp_path: Path):
         "https://en.wikipedia.org/wiki/Cliff_Booth",
     )
     assert "storefronts" in row[4] and "around the Highland Theatre" in row[4]
+
+
+FRAME_SEED = """
+update places set wikidata_qid = 'Q999' where name = 'Chapora Fort';
+insert into frame_links (upload_id, place_key, model_version, confidence, title_text, embedding)
+values ('00000000-0000-4000-8000-000000000001', 'Q999', 'v1', 0.93, 'Dil Chahta Hai',
+        array[0.1, 0.2, 0.3]::real[]),
+       ('00000000-0000-4000-8000-000000000002', 'Q999', 'v1', 0.88, 'Not a film', array[0.5]);
+"""
+
+
+@needs_db
+def test_frame_proposals_wait_in_the_queue_until_a_person_accepts_one(db):
+    db.execute(FRAME_SEED)
+    frames = [i for i in review.pending(db) if i.kind == "frame"]
+    assert [(f.title, f.place) for f in frames] == [
+        ("Dil Chahta Hai", "Chapora Fort"),
+        ("Not a film", "Chapora Fort"),
+    ]
+    assert "93% sure" in frames[0].origin
+    # Nothing is live before review.
+    live = "select count(*) from shots where source = 'frame-match' and status = 'live'"
+    assert db.execute(live).fetchone()[0] == 0
+    film = db.execute("select id from productions where title = 'Dil Chahta Hai'").fetchone()[0]
+    shot = review.accept_frame(db, frames[0].id, film)
+    assert db.execute(live).fetchone()[0] == 1
+    row = db.execute("select status, shot_id from frame_links where id = %s", (frames[0].id,))
+    assert row.fetchone() == ("accepted", shot)
+    review.reject_frame(db, frames[1].id, "not a film")
+    status, emb = db.execute(
+        "select status, embedding from frame_links where id = %s", (frames[1].id,)
+    ).fetchone()
+    assert status == "rejected" and emb is None
+    with pytest.raises(ValueError):
+        review.accept_frame(db, frames[1].id, film)  # decided already
+
+
+@needs_db
+def test_website_visitors_cannot_read_or_write_frame_proposals(db):
+    import psycopg
+
+    db.execute(FRAME_SEED)
+    db.execute("set local role anon")
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        db.execute("select * from frame_links")

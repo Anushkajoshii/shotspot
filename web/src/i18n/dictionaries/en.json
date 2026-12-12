@@ -91,11 +91,12 @@
   },
   "privacy": {
     "title": "Privacy",
-    "updated": "Last updated 10 December 2026",
+    "updated": "Last updated 12 December 2026",
     "intro": "ShotSpot is built so that your photos and your whereabouts stay yours. In short:",
     "points": [
       "Your photo is shrunk in your browser, sent to our server for the search, and dropped from memory straight after. It is not stored or logged unless you tick “Help improve ShotSpot”.",
       "If you tick “Help improve ShotSpot” for a photo, we keep a small copy (no location, camera or date details) in private storage only our server can open, to train the next model, with what ShotSpot answered and any place you tell us. If a keypoint check confirms which spot it shows, its search fingerprint (a list of numbers the photo can’t be rebuilt from, with nothing that links it to you) may join the photo search so that spot is recognised more often; the photo itself is never shown to anyone. You can delete it from the result straight away; otherwise it is deleted automatically after 6 months. Its fingerprint leaves the search with the next model release after that. The box is off by default and applies to that one photo.",
+      "If ShotSpot names a spot and you tell us which film or series the frame is from, we keep your answer with the model’s fingerprint of the frame (a list of numbers the image can’t be rebuilt from) and the spot it named, never the image or anything that links it to you. A person checks it before the film is added to the spot; a rejected answer’s fingerprint is deleted. The fingerprint waits in the server’s memory for 15 minutes after a search, so this only works straight after one.",
       "Resizing in the browser also removes the photo's hidden details (camera, date, location) before anything is sent.",
       "If you choose to use the photo's location, only the coordinates are sent with that one search. They are never stored.",
       "For each search we keep only: which model answered, the top place, how confident it was, how long it took, and your thumbs up or down if you give one. No location and no IP address; no image unless you ticked the box.",
@@ -460,5 +461,12 @@
     "mapLabel": "Map of Mumbai to place your guess",
     "metaTitle": "ShotGuessr: guess where in Mumbai",
     "metaDescription": "A daily game: five photos of Mumbai filming spots, guess each on the map."
+  },
+  "frameFilm": {
+    "label": "From a film or series? Which one?",
+    "placeholder": "e.g. Dil Chahta Hai",
+    "send": "Suggest",
+    "thanks": "Thanks. A person checks it before the film is added to this spot.",
+    "privacy": "We keep your answer and the model’s numbers for this frame, never the image, until it’s checked."
   }
 }

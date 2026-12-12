@@ -30,6 +30,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from api.ask import Asker, AskIn, AskOut, AskUnavailableError
+from api.frame_links import FrameFilmIn, FrameLinkStore, RecentAnswers
 from api.kept import KEEP_TERMS, KeptPhotos, clean_jpeg
 from api.ratelimit import RateLimiter
 from api.recognise import Recogniser
@@ -177,6 +178,7 @@ def create_app(
     asker: Asker | None = None,
     submissions: SubmissionStore | None = None,
     kept: KeptPhotos | None = None,
+    frame_links: FrameLinkStore | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
 
@@ -207,6 +209,10 @@ def create_app(
         app.state.submissions = submissions or SubmissionStore(
             settings.supabase_url, settings.supabase_service_role_key
         )
+        app.state.recent_answers = RecentAnswers()
+        app.state.frame_links = frame_links or FrameLinkStore(
+            settings.supabase_url, settings.supabase_service_role_key
+        )
         app.state.asker = asker or Asker(
             settings.groq_api_key,
             settings.supabase_url,
@@ -225,6 +231,7 @@ def create_app(
         await app.state.upload_log.close()
         await app.state.asker.close()
         await app.state.submissions.close()
+        await app.state.frame_links.close()
 
     app = FastAPI(
         title="ShotSpot API",
@@ -384,6 +391,9 @@ def create_app(
             kept=kept,
         )
         if result.place_key:
+            request.app.state.recent_answers.add(
+                upload_id, result.place_key, result.score, r.version, result.embedding
+            )
             entry = r.catalog[result.place_key]
             out.place = place_out(r, result.place_key)
             out.productions = [ProductionOut(**p) for p in entry.get("productions", [])]
@@ -453,6 +463,23 @@ def create_app(
         text = " ".join("".join(ch for ch in body.place if ch.isprintable()).split())
         if len(text) >= 2:
             await request.app.state.upload_log.hint(str(body.upload_id), text)
+
+    @app.post("/frame-film", status_code=204)
+    async def frame_film(request: Request, body: FrameFilmIn) -> None:
+        """ "This frame is from <film>", after a confident answer. It becomes a
+        proposal for review, never a live link (ADR-031). Always 204."""
+        enforce_rate_limit(request)
+        ok, retry = request.app.state.submit_limiter.check(client_id(request))
+        if not ok:
+            raise HTTPException(
+                status_code=429, detail="too_many_requests", headers={"Retry-After": str(retry)}
+            )
+        if body.website and body.website.strip():
+            return  # a bot filled in the field people never see
+        upload_id = str(body.upload_id)
+        waiting = request.app.state.recent_answers.take(upload_id)
+        if waiting is not None:
+            await request.app.state.frame_links.propose(upload_id, waiting, body.title)
 
     return app
 
