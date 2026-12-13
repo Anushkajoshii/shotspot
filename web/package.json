@@ -10,7 +10,10 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "predev": "node scripts/copy-maplibre-worker.mjs",
-    "prebuild": "node scripts/copy-maplibre-worker.mjs"
+    "prebuild": "node scripts/copy-maplibre-worker.mjs",
+    "cf:build": "opennextjs-cloudflare build",
+    "cf:preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "cf:deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
@@ -23,6 +26,7 @@
     "server-only": "0.0.1"
   },
   "devDependencies": {
+    "@opennextjs/cloudflare": "1.21.0",
     "@tailwindcss/turbopack": "4.3.5",
     "@testing-library/react": "16.3.3",
     "@types/node": "22.20.7",
@@ -34,9 +38,13 @@
     "jsdom": "26.1.0",
     "tailwindcss": "4.3.5",
     "typescript": "^5",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "wrangler": "4.173.1"
   },
   "engines": {
     "node": ">=22"
+  },
+  "overrides": {
+    "terser": "5.51.4"
   }
 }
