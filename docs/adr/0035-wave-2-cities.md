@@ -119,9 +119,10 @@ Mumbai's live bundle, re-run after both changes, scores exactly as before
   Chennai 82, below 100. The free sources are used: Commons in full, street
   photos rarely verify, search hits only join the index.
 
-## Next
+## Decision on the size bar (13 December)
 
-The gate's size bar (100 test photos, 30 spots) is a decision for the
-project owner, not this recipe: keep it and wait for more photos (visitor
-uploads after launch, ADR-032), or set a smaller bar for wave-2 cities with
-the confidence interval reported. Mumbai is unaffected either way.
+The gate stays as it is, 100 test photos of 30 spots included. Hyderabad and
+Chennai stay in `config.WAVE2`, out of the catalogue and the website, until
+they pass it. `make city` and `make city-gate` are ready to re-run when more
+photos exist (visitor uploads after launch, ADR-032, or new Commons uploads).
+Mumbai is unaffected.
