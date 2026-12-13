@@ -57,6 +57,7 @@ from evals.mumbai_labels import (
     is_place,
     read_jsonl,
     street_rows,
+    twin_spots,
 )
 
 FILM_LOOK = WORK / "film_look"
@@ -116,6 +117,9 @@ def spot_ranking(
 def verified(name: str) -> set[str]:
     path = WORK / name
     rows = read_jsonl(path) if path.exists() else []
+    if name == "search_checks.jsonl":  # a search hit can't be trusted at a twin spot
+        twins = twin_spots(read_jsonl(MUMBAI / "places.jsonl"))
+        rows = [r for r in rows if r["place_key"] not in twins]
     return {r["ref_id"] for r in rows if r["inliers"] >= VERIFIED_INLIERS}
 
 

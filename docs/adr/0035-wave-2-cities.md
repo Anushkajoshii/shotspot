@@ -82,9 +82,46 @@ gets a new test set version (`TESTSET=hyderabad-v1.1`); v1 stays as it was.
   the temple. Two spots that close can't be told apart by any photo.
 - **Chennai's threshold is still set by 10 val photos**, so it answers 1 in 9.
 
+## Two method fixes (13 December), test sets v1.1
+
+1. **Twin spots.** Spots closer than 50 m (`TWIN_M`) are twins, and a search
+   hit filed under a twin is never accepted (`evals.mumbai_eval.verified`).
+   Mumbai has 7 twin spots but none of its 30 accepted search hits is at one,
+   so nothing changes there. Hyderabad loses 36 of its 39 (Bhagyalakshmi
+   temple 30, Lumbini Park 5, Spanish Mosque 1), Chennai 3 of 29.
+2. **Mumbai's calibrator.** A city's val half (18 and 10 known photos) is too
+   small to set a threshold. `mumbai_release --calibration-from <bundle>`
+   uses another bundle's calibrator and threshold unchanged, if it is the
+   same model; `make city-gate` borrows the live Mumbai bundle's. Its three
+   features (similarity, margin, votes) don't name a city, and the API
+   already serves one calibrator for every spot.
+
+| | Hyderabad, twin rule | Hyderabad, + Mumbai's calibrator | Chennai, twin rule | Chennai, + Mumbai's calibrator |
+|---|---|---|---|---|
+| Test photos (spots) | 39 (19) | 39 (19) | 72 (23) | 72 (23) |
+| Right spot first | 84.6% | 84.6% | 95.8% | 95.8% |
+| Answers that are right | 86.2% | 80.0% | 100% | **92.9%** |
+| Known photos answered | 69.2% | 66.7% | 11.1% | **73.6%** |
+| Unknown photos turned away | 99.5% | 99.0% | 100% | 99.3% |
+| Misses | size, right answers | size, right answers | size, answered | **size only** |
+
+Mumbai's live bundle, re-run after both changes, scores exactly as before
+(R@1 91.3%, right answers 93.9%, answered 81.9%, unknown caught 98.9%).
+
+- **Chennai now misses on size only.** An unseen city, served by Mumbai's
+  model and Mumbai's threshold, gives right answers 92.9% of the time.
+- **Hyderabad's right answers stay under 90%** with either threshold. Its
+  index holds photos the model trained on (from the earlier 9-city dataset),
+  so its scores run higher than its accuracy; a threshold set elsewhere
+  answers too often.
+- **Size is the wall.** Even with every val photo moved to test (no longer
+  needed once the calibrator is borrowed), Hyderabad would have 57 and
+  Chennai 82, below 100. The free sources are used: Commons in full, street
+  photos rarely verify, search hits only join the index.
+
 ## Next
 
-The gate does not move. What could still reach it is a change of protocol,
-not of data: twin spots (closer than about 50 m) merged or kept out of
-search growth, and a threshold fitted on more than one city's val photos.
-Each would be measured against Mumbai first, which must not drop.
+The gate's size bar (100 test photos, 30 spots) is a decision for the
+project owner, not this recipe: keep it and wait for more photos (visitor
+uploads after launch, ADR-032), or set a smaller bar for wave-2 cities with
+the confidence interval reported. Mumbai is unaffected either way.

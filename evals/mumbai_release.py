@@ -128,7 +128,17 @@ def unknown_queries(model: str, mumbai_keys: set[str]) -> tuple[np.ndarray, list
     return vecs[[row[r["photo_id"]] for r in take]], split, [r["photo_id"] for r in take]
 
 
-def evaluate(bundle: Path, model: str, frozen: Path = FROZEN, target: float = TARGET_PRECISION):
+def evaluate(
+    bundle: Path,
+    model: str,
+    frozen: Path = FROZEN,
+    target: float = TARGET_PRECISION,
+    calibration_from: Path | None = None,
+):
+    """Score a bundle on the frozen test set. The calibrator and threshold are
+    fitted on val, or, with calibration_from, taken unchanged from another
+    bundle of the same model (a wave-2 city borrows Mumbai's: its own val is
+    too small to set a threshold, ADR-035)."""
     from ml.datasets import DHASH_NEAR_DUPLICATE_BITS, dhash
     from ml.index import Index
 
@@ -198,10 +208,13 @@ def evaluate(bundle: Path, model: str, frozen: Path = FROZEN, target: float = TA
 
     xv, yv, kv = arrays("val")
     xt, yt, kt = arrays("test")
-    cal = C.fit(xv, yv)
-    cal.same_site_km = C.SAME_SITE_KM
-    cal.threshold = C.threshold_for_precision(cal.proba(xv), yv, target)
-    cal.target_precision = target
+    if calibration_from is None:
+        cal = C.fit(xv, yv)
+        cal.same_site_km = C.SAME_SITE_KM
+        cal.threshold = C.threshold_for_precision(cal.proba(xv), yv, target)
+        cal.target_precision = target
+    else:
+        cal = borrowed_calibrator(calibration_from, model)
     pt = cal.proba(xt)
     report = C.precision_coverage(pt, yt, kt, cal.threshold)
     report["auroc_known_vs_unknown"] = M.auroc(list(pt[kt]), list(pt[~kt]))
@@ -237,7 +250,10 @@ def evaluate(bundle: Path, model: str, frozen: Path = FROZEN, target: float = TA
             )
             for t in (0.8, 0.9, 0.95)
         },
-        "calibration": {"calibrator": cal.to_dict()},
+        "calibration": {
+            "calibrator": cal.to_dict(),
+            "fitted_on": calibration_from.name if calibration_from else "val",
+        },
         "val_threshold": cal.threshold,
         "queries_of_spots_not_in_catalogue": sum(missing.values()),
         "conditions": {
@@ -330,6 +346,14 @@ def city_gate(result: dict, gate: dict = CITY_GATE) -> list[str]:
     return [f"{k} {got[k]:.3g} < {v}" for k, v in gate.items() if got[k] < v]
 
 
+def borrowed_calibrator(bundle: Path, model: str) -> C.Calibrator:
+    """Another bundle's calibrator and threshold, as its manifest ships them."""
+    manifest = json.loads((bundle / "manifest.json").read_text())
+    if manifest["model"] != model:
+        raise SystemExit(f"{bundle.name} is model {manifest['model']}, not {model}")
+    return C.Calibrator.from_dict(manifest["calibration"])
+
+
 def write_into_bundle(bundle: Path, result: dict) -> None:
     """The API reads its calibration and threshold from the manifest."""
     path = bundle / "manifest.json"
@@ -373,12 +397,15 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--bundle", type=Path, required=True)
     p.add_argument("--target", type=float, default=TARGET_PRECISION)
     p.add_argument("--prepare", action="store_true", help="only embed (torch, no faiss), then stop")
+    p.add_argument(
+        "--calibration-from", type=Path, help="use this bundle's calibrator and threshold"
+    )
     a = p.parse_args(argv)
     manifest = json.loads((a.bundle / "manifest.json").read_text())
     if a.prepare:
         print(f"{prepare(manifest['model'])} test photos ready for {manifest['model']}")
         return
-    r = evaluate(a.bundle, manifest["model"], target=a.target)
+    r = evaluate(a.bundle, manifest["model"], target=a.target, calibration_from=a.calibration_from)
     cases = r.pop("cases")
     (RESULTS / f"release-{manifest['version']}-cases.json").write_text(
         json.dumps(cases, indent=1) + "\n"

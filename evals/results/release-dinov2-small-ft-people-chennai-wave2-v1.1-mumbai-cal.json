@@ -1,0 +1,110 @@
+{
+  "bundle": "dinov2-small-ft-people-chennai-wave2",
+  "model": "dinov2-small-ft-people",
+  "protocol": "Chennai test set chennai-v1.1, leave one photographer out, against the bundle index",
+  "index_photos": 1034,
+  "index_places": 86,
+  "test_site": {
+    "n_known": 72,
+    "n_spots": 23,
+    "n_unknown": 400,
+    "recall@1": 0.9583333333333334,
+    "recall@1_ci95": [
+      0.9027777777777778,
+      1.0
+    ],
+    "recall@5": 0.9861111111111112,
+    "recall@5_ci95": [
+      0.9583333333333334,
+      1.0
+    ]
+  },
+  "val": {
+    "n_known": 10,
+    "n_unknown": 400
+  },
+  "abstain": {
+    "threshold": 0.339590696970454,
+    "precision": 0.9285714285714286,
+    "known_answered": 0.7361111111111112,
+    "known_answered_correctly": 0.7222222222222222,
+    "unknown_caught": 0.9925,
+    "auroc_known_vs_unknown": 0.9604166666666667
+  },
+  "ece_test": 0.03765490496428371,
+  "targets_on_test": {
+    "80%": {
+      "threshold": 0.997583907324936,
+      "precision": 1.0,
+      "known_answered": 0.2638888888888889,
+      "known_answered_correctly": 0.2638888888888889,
+      "unknown_caught": 1.0
+    },
+    "90%": {
+      "threshold": 0.997583907324936,
+      "precision": 1.0,
+      "known_answered": 0.2638888888888889,
+      "known_answered_correctly": 0.2638888888888889,
+      "unknown_caught": 1.0
+    },
+    "95%": {
+      "threshold": 0.997583907324936,
+      "precision": 1.0,
+      "known_answered": 0.2638888888888889,
+      "known_answered_correctly": 0.2638888888888889,
+      "unknown_caught": 1.0
+    }
+  },
+  "calibration": {
+    "calibrator": {
+      "weights": [
+        3.4833617570034923,
+        1.044629951843271,
+        1.2629172801355535
+      ],
+      "bias": -6.584380383120806,
+      "mean": [
+        0.6367188259779689,
+        0.04192346557077155,
+        0.16848192771084386
+      ],
+      "std": [
+        0.08528650182422579,
+        0.06806208972655949,
+        0.18379496018765007
+      ],
+      "threshold": 0.339590696970454,
+      "target_precision": 0.9,
+      "features": [
+        "similarity",
+        "margin",
+        "votes"
+      ],
+      "same_site_km": 0.25
+    },
+    "fitted_on": "dinov2-small-ft-people-20261210-mumbai-only"
+  },
+  "val_threshold": 0.339590696970454,
+  "queries_of_spots_not_in_catalogue": 0,
+  "conditions": {
+    "photo": {
+      "n": 72,
+      "recall@1": 0.9583333333333334,
+      "recall@5": 0.9861111111111112,
+      "answered": 0.7361111111111112,
+      "right_answers": 0.9811320754716981,
+      "gated": true
+    },
+    "film_look": {
+      "n": 72,
+      "recall@1": 0.875,
+      "recall@5": 0.9583333333333334,
+      "answered": 0.5972222222222222,
+      "right_answers": 0.9767441860465116,
+      "gated": true
+    },
+    "film_frames": {
+      "n": 0
+    }
+  }
+}

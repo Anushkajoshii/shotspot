@@ -136,7 +136,7 @@ city-gate: ## Label a wave-2 city's photos, freeze its test set, bundle it and j
 	SHOTSPOT_CITY=$(CITY) uv run --group ml python -m evals.mumbai_eval --export-index
 	uv run python -m ml.city_bundle --city $(CITY) --version $(notdir $(CITY_BUNDLE))
 	SHOTSPOT_CITY=$(CITY) SHOTSPOT_TESTSET=$(TESTSET) uv run --group ml python -m evals.mumbai_release --bundle $(CITY_BUNDLE) --prepare
-	SHOTSPOT_CITY=$(CITY) SHOTSPOT_TESTSET=$(TESTSET) uv run --group ml python -m evals.mumbai_release --bundle $(CITY_BUNDLE)
+	SHOTSPOT_CITY=$(CITY) SHOTSPOT_TESTSET=$(TESTSET) uv run --group ml python -m evals.mumbai_release --bundle $(CITY_BUNDLE) --calibration-from $(BUNDLE)
 
 release-eval: ## Judge a Mumbai bundle on the Mumbai test set, fit its "not a known spot" threshold (BUNDLE=)
 	uv run --group ml python -m evals.mumbai_release --bundle $(BUNDLE)
