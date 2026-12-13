@@ -1,4 +1,4 @@
-"""More reference photos for thin Mumbai spots, found by search (ADR-022).
+"""More reference photos for thin spots, found by search (ADR-022, ADR-035).
 
 Accuracy follows coverage: the live model gets 33% of spots with fewer than 5
 gallery photos right, and 92% with 20 or more. Commons categories are already
@@ -18,8 +18,8 @@ NoDerivatives). A search hit is only a *candidate*: it joins a spot's
 references once keypoints match it to a category photo of that spot
 (evals.mumbai_labels verify-search). Nothing found by text alone is trusted.
 
-    uv run python -m data_pipeline.mumbai_search
-Output: data/raw/search/<spot>/<id>.jpg and data/processed/mumbai/search.jsonl
+    uv run python -m data_pipeline.mumbai_search [--city hyderabad]
+Output: data/raw/search/<spot>/<id>.jpg and data/processed/<city>/search.jsonl
 """
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ from pathlib import Path
 from pydantic import BaseModel
 
 from data_pipeline.commons import licence_allowed, parse_pages, safe_dir_name
-from data_pipeline.config import PROCESSED_DIR, RAW_DIR, ROOT
+from data_pipeline.config import PROCESSED_DIR, RAW_DIR, ROOT, city_by_slug, city_dir
 from data_pipeline.http import PoliteClient, RateLimitedError
 from data_pipeline.io import read_jsonl, write_jsonl
 
@@ -124,9 +124,9 @@ def busy_safe_query(
     return []
 
 
-def thin_spots(min_photos: int = THIN) -> list[dict]:
-    have = Counter(r["place_key"] for r in read_jsonl(MUMBAI / "photos.jsonl"))
-    spots = list(read_jsonl(MUMBAI / "places.jsonl"))
+def thin_spots(min_photos: int = THIN, base: Path = MUMBAI) -> list[dict]:
+    have = Counter(r["place_key"] for r in read_jsonl(base / "photos.jsonl"))
+    spots = list(read_jsonl(base / "places.jsonl"))
     return [p for p in spots if have[p["wikidata_qid"]] < min_photos]
 
 
@@ -142,14 +142,19 @@ def shrink(path: Path) -> None:
 
 
 def run(
-    per_spot: int = PER_SPOT, max_openverse: int = MAX_OPENVERSE_REQUESTS, text: bool = True
+    per_spot: int = PER_SPOT,
+    max_openverse: int = MAX_OPENVERSE_REQUESTS,
+    text: bool = True,
+    city: str = "mumbai",
 ) -> dict:
-    spots = thin_spots()
-    known = {f"s{r['commons_id']}" for r in read_jsonl(MUMBAI / "photos.jsonl")}
+    base, town = city_dir(city), city_by_slug(city).name
+    out = base / "search.jsonl"
+    spots = thin_spots(base=base)
+    known = {f"s{r['commons_id']}" for r in read_jsonl(base / "photos.jsonl")}
     # Earlier finds stay: a released bundle may index them, and their licence
     # records must outlive a search that no longer returns them.
     found: dict[str, Found] = (
-        {r["ref_id"]: Found(**r) for r in read_jsonl(OUT)} if OUT.exists() else {}
+        {r["ref_id"]: Found(**r) for r in read_jsonl(out)} if out.exists() else {}
     )
     openverse_calls = 0
     with (
@@ -159,7 +164,7 @@ def run(
     ):
         for n, spot in enumerate(spots, 1):
             key, name = spot["wikidata_qid"], spot["name"].split(",")[0]
-            q = f'"{name}" Mumbai'
+            q = f'"{name}" {town}'
             pages = [] if not text else busy_safe_query(
                 commons,
                 {"generator": "search", "gsrsearch": q, "gsrnamespace": "6",
@@ -194,7 +199,7 @@ def run(
                         landing_url=f"https://commons.wikimedia.org/wiki/File:{p.file_name}",
                     )  # fmt: skip
             if openverse_calls < max_openverse:
-                q = f"{name} Mumbai"
+                q = f"{name} {town}"
                 try:
                     data = openverse.get_json(
                         OPENVERSE_URL,
@@ -221,7 +226,7 @@ def run(
                 dest.unlink(missing_ok=True)
                 log.warning("Skipped %s: %s", f.ref_id, type(err).__name__)
     rows = [f.model_dump() for f in found.values() if f.local_path]
-    write_jsonl(OUT, rows)
+    write_jsonl(out, rows)
     by_source = Counter(r["source"].split(":")[0] for r in rows)
     return {"spots": len(spots), "photos": len(rows), "failed": failed,
             "openverse_requests": openverse_calls, **by_source}  # fmt: skip
@@ -234,8 +239,9 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--per-spot", type=int, default=PER_SPOT)
     p.add_argument("--max-openverse", type=int, default=MAX_OPENVERSE_REQUESTS)
     p.add_argument("--no-text", action="store_true", help="skip Commons text search (done before)")
+    p.add_argument("--city", default="mumbai", help="a wave-2 city slug (ADR-035)")
     a = p.parse_args(argv)
-    print(run(a.per_spot, a.max_openverse, text=not a.no_text))
+    print(run(a.per_spot, a.max_openverse, text=not a.no_text, city=a.city))
 
 
 if __name__ == "__main__":

@@ -113,24 +113,30 @@ pipeline: ## Run the weekly update (Wikidata, TMDB, articles, Supabase load, ind
 export-onnx: ## Export the model to ONNX and check it matches PyTorch
 	uv run --group ml python -m ml.export_onnx --model $(MODEL)
 
-city: ## Build a wave-2 city's spots and Commons photos in data/processed/<city>/ (CITY=hyderabad)
+city: ## Build a wave-2 city's spots, Commons, street and search photos in data/processed/<city>/ (CITY=hyderabad)
 	@test -n "$(CITY)" || (echo "Say which city: make city CITY=hyderabad" && exit 1)
 	uv run python -m data_pipeline.landmarks --city $(CITY) --out data/processed/$(CITY)/landmarks.jsonl
 	uv run python -m data_pipeline.wikidata --city $(CITY) --no-credits --out data/processed/$(CITY)/wikidata
 	uv run python -m data_pipeline.mumbai --city $(CITY)
 	uv run python -m data_pipeline.commons --places data/processed/$(CITY)/places.jsonl --out data/processed/$(CITY)/photos.jsonl
+	uv run python -m data_pipeline.mapillary --city $(CITY)
+	uv run python -m data_pipeline.mumbai_search --city $(CITY)
 
 CITY_BUNDLE = bundles/dinov2-small-ft-people-$(CITY)-wave2
+# A city re-frozen after it grows gets a new version: TESTSET=hyderabad-v1.1
+TESTSET ?= $(CITY)-v1
 city-gate: ## Label a wave-2 city's photos, freeze its test set, bundle it and judge it on its own gate (CITY=hyderabad)
 	@test -n "$(CITY)" || (echo "Say which city: make city-gate CITY=hyderabad" && exit 1)
 	SHOTSPOT_CITY=$(CITY) uv run --group ml python -m evals.mumbai_labels embed
 	SHOTSPOT_CITY=$(CITY) uv run --group ml python -m evals.scene_filter
 	SHOTSPOT_CITY=$(CITY) uv run --group ml python -m evals.mumbai_labels verify-commons
-	test -f evals/testset/$(CITY)-v1.json || SHOTSPOT_CITY=$(CITY) uv run --group ml python -m evals.mumbai_eval --freeze evals/testset/$(CITY)-v1.json --version $(CITY)-v1
+	test ! -f data/processed/$(CITY)/mapillary.jsonl || SHOTSPOT_CITY=$(CITY) uv run --group ml python -m evals.mumbai_labels verify-street
+	test ! -f data/processed/$(CITY)/search.jsonl || SHOTSPOT_CITY=$(CITY) uv run --group ml python -m evals.mumbai_labels verify-search
+	test -f evals/testset/$(TESTSET).json || SHOTSPOT_CITY=$(CITY) uv run --group ml python -m evals.mumbai_eval --freeze evals/testset/$(TESTSET).json --version $(TESTSET)
 	SHOTSPOT_CITY=$(CITY) uv run --group ml python -m evals.mumbai_eval --export-index
 	uv run python -m ml.city_bundle --city $(CITY) --version $(notdir $(CITY_BUNDLE))
-	SHOTSPOT_CITY=$(CITY) uv run --group ml python -m evals.mumbai_release --bundle $(CITY_BUNDLE) --prepare
-	SHOTSPOT_CITY=$(CITY) uv run --group ml python -m evals.mumbai_release --bundle $(CITY_BUNDLE)
+	SHOTSPOT_CITY=$(CITY) SHOTSPOT_TESTSET=$(TESTSET) uv run --group ml python -m evals.mumbai_release --bundle $(CITY_BUNDLE) --prepare
+	SHOTSPOT_CITY=$(CITY) SHOTSPOT_TESTSET=$(TESTSET) uv run --group ml python -m evals.mumbai_release --bundle $(CITY_BUNDLE)
 
 release-eval: ## Judge a Mumbai bundle on the Mumbai test set, fit its "not a known spot" threshold (BUNDLE=)
 	uv run --group ml python -m evals.mumbai_release --bundle $(BUNDLE)

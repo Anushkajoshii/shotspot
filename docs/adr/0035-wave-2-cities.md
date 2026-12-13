@@ -52,8 +52,39 @@ passes its own gate.
 - **Wikipedia gave one filming spot** (English, Chennai). The Telugu and
   Tamil articles for these places don't mention films at all.
 
+## Grown with street and search photos (13 December), test sets v1.1
+
+`make city` now also runs Mapillary (`data_pipeline.mapillary --city`) and the
+Commons and Openverse search (`data_pipeline.mumbai_search --city`), and
+`make city-gate` checks both with keypoints. A city re-frozen after it grows
+gets a new test set version (`TESTSET=hyderabad-v1.1`); v1 stays as it was.
+
+| | Hyderabad | Chennai |
+|---|---|---|
+| Street photos fetched / verified | 340 / 7 (3 spots) | 197 / 1 |
+| Search finds fetched / verified | 492 / 39 (6 spots) | 364 / 29 (7 spots) |
+| Index (photos of spots) | 2,034 of 137 | 1,037 of 86 |
+| Test photos (spots) | **39 (19)**, unchanged | **72 (23)**, unchanged |
+| Right spot first (95% CI) | 76.9% (64.1–89.7), was 84.6% | 95.8% (90.3–100) |
+| Answers that are right | **73.1%** | 100% |
+| Known photos answered | 61.5% | **11.1%** |
+| Unknown photos turned away | 99.5% | 100% |
+| Gate | fail | fail |
+
+- **The free sources don't reach the gate.** Street photos of these cities
+  rarely match a Commons photo with 50+ keypoint inliers (8 of 537), so they
+  add almost no test photos; search finds only join the index. Test size is
+  still the first miss for both cities.
+- **Hyderabad got worse, for a reason worth keeping.** Bhagyalakshmi temple
+  stands 33 m from Charminar, at its base. Its search finds are photos of
+  Charminar, and they pass the keypoint check because the temple's own
+  Commons photos show Charminar too. Three Charminar test photos now go to
+  the temple. Two spots that close can't be told apart by any photo.
+- **Chennai's threshold is still set by 10 val photos**, so it answers 1 in 9.
+
 ## Next
 
-More verified photos per city, the way Mumbai grew: Mapillary street photos
-and the Commons and Openverse search (`mumbai_search`), both still
-Mumbai-only. The gate does not move.
+The gate does not move. What could still reach it is a change of protocol,
+not of data: twin spots (closer than about 50 m) merged or kept out of
+search growth, and a threshold fitted on more than one city's val photos.
+Each would be measured against Mumbai first, which must not drop.
