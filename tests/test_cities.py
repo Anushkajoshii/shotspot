@@ -97,3 +97,38 @@ def test_city_catalogue_shape(tmp_path, monkeypatch):
     entry = cat[p["wikidata_qid"]]
     assert entry["name"] == "Charminar" and entry["productions"] == []
     assert {"lat", "lon", "city", "precision", "source_url"} <= set(entry)
+
+
+def test_thin_spots_reads_the_named_citys_folder(tmp_path):
+    from data_pipeline import mumbai_search
+
+    (tmp_path / "places.jsonl").write_text(
+        json.dumps({"wikidata_qid": "Q1", "name": "Charminar"})
+        + "\n"
+        + json.dumps({"wikidata_qid": "Q2", "name": "Golconda Fort"})
+        + "\n"
+    )
+    (tmp_path / "photos.jsonl").write_text(
+        "".join(json.dumps({"place_key": "Q2", "commons_id": i}) + "\n" for i in range(25))
+    )
+    assert [s["wikidata_qid"] for s in mumbai_search.thin_spots(base=tmp_path)] == ["Q1"]
+
+
+def test_a_regrown_city_is_judged_on_its_named_test_set(monkeypatch):
+    import importlib
+
+    import evals.mumbai_labels
+    import evals.mumbai_release
+
+    monkeypatch.setenv("SHOTSPOT_CITY", "chennai")
+    monkeypatch.setenv("SHOTSPOT_TESTSET", "chennai-v1.1")
+    importlib.reload(evals.mumbai_labels)
+    try:
+        assert importlib.reload(evals.mumbai_release).FROZEN.name == "chennai-v1.1.json"
+        monkeypatch.delenv("SHOTSPOT_TESTSET")
+        assert importlib.reload(evals.mumbai_release).FROZEN.name == "chennai-v1.json"
+    finally:
+        monkeypatch.delenv("SHOTSPOT_CITY")
+        importlib.reload(evals.mumbai_labels)
+        importlib.reload(evals.mumbai_release)
+    assert evals.mumbai_release.FROZEN.name == "mumbai-v1.3.json"

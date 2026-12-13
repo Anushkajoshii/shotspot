@@ -27,6 +27,7 @@ import argparse
 import csv
 import json
 import logging
+import os
 from collections import Counter
 from pathlib import Path
 
@@ -39,9 +40,17 @@ from ml import calibrate as C
 from ml.index import PlaceHit
 
 RESULTS = ROOT / "evals" / "results"
-# Each city's frozen test set; Mumbai's keeps its version (ADR-035).
+# Each city's frozen test set; Mumbai's keeps its version (ADR-035). A city
+# re-frozen after more photos is named by SHOTSPOT_TESTSET (e.g. hyderabad-v1.1).
 FROZEN = (
-    ROOT / "evals" / "testset" / ("mumbai-v1.3.json" if CITY == "mumbai" else f"{CITY}-v1.json")
+    ROOT
+    / "evals"
+    / "testset"
+    / (
+        "mumbai-v1.3.json"
+        if CITY == "mumbai"
+        else f"{os.environ.get('SHOTSPOT_TESTSET') or CITY + '-v1'}.json"
+    )
 )
 TARGET_PRECISION = 0.9
 UNKNOWN_PER_SPLIT = 400  # photos of other cities, per split

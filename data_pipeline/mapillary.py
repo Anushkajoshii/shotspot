@@ -7,8 +7,8 @@ heading within 35 degrees of the bearing to it), so they show the place and
 not the road behind the photographer. At most a few per photo sequence, so one
 drive past doesn't fill the list.
 
-Run it:  uv run python -m data_pipeline.mapillary --max-per-place 60
-Output:  data/raw/mapillary/<place>/<id>.jpg and data/processed/mumbai/mapillary.jsonl
+Run it:  uv run python -m data_pipeline.mapillary --max-per-place 60 [--city hyderabad]
+Output:  data/raw/mapillary/<place>/<id>.jpg and data/processed/<city>/mapillary.jsonl
 """
 
 from __future__ import annotations
@@ -18,10 +18,11 @@ import logging
 import math
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
+from pathlib import Path
 
 from pydantic import BaseModel
 
-from data_pipeline.config import PROCESSED_DIR, RAW_DIR, ROOT, get_settings
+from data_pipeline.config import PROCESSED_DIR, RAW_DIR, ROOT, city_dir, get_settings
 from data_pipeline.http import PoliteClient
 from data_pipeline.io import read_jsonl, write_jsonl
 from data_pipeline.models import Place
@@ -123,7 +124,7 @@ def facing(place: Place, items: Iterable[dict], limit: int) -> list[StreetPhoto]
     return out[:limit]
 
 
-def run(places: Sequence[Place], limit: int, download: bool = True) -> int:
+def run(places: Sequence[Place], limit: int, download: bool = True, out: Path = OUT) -> int:
     token = get_settings().mapillary_token
     if not token.startswith("MLY|"):
         raise SystemExit("Set MAPILLARY_TOKEN in .env (it starts with MLY|).")
@@ -154,17 +155,20 @@ def run(places: Sequence[Place], limit: int, download: bool = True) -> int:
                 log.warning("Skipped %s: %s", place.name, type(e).__name__)
             if i % 20 == 0:
                 log.info("%d/%d spots, %d photos", i, len(places), len(rows))
-    return write_jsonl(OUT, rows)
+    return write_jsonl(out, rows)
 
 
 def main(argv: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--max-per-place", type=int, default=60)
     parser.add_argument("--no-download", action="store_true")
+    parser.add_argument("--city", default="mumbai", help="a wave-2 city slug (ADR-035)")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    places = [Place.model_validate(r) for r in read_jsonl(PLACES)]
-    print(f"Wrote {run(places, args.max_per_place, not args.no_download)} photos to {OUT}")
+    base = city_dir(args.city)
+    places = [Place.model_validate(r) for r in read_jsonl(base / "places.jsonl")]
+    out = base / "mapillary.jsonl"
+    print(f"Wrote {run(places, args.max_per_place, not args.no_download, out)} photos to {out}")
 
 
 if __name__ == "__main__":
