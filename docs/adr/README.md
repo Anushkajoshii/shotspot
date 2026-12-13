@@ -38,4 +38,4 @@ Short notes on the big choices behind ShotSpot: what we chose and why.
 | [032](0032-indian-language-wikipedias.md) | Filming spots from Hindi, Marathi and Gujarati Wikipedia, reviewed before going live |
 | [033](0033-turnstile-terms-contact.md) | Turnstile on writes, terms of use, and one contact line |
 | [034](0034-model-upgrades-measured.md) | Model upgrades measured: keypoints help but need more than the free server; Mumbai fine-tuning not promoted |
-| [035](0035-wave-2-cities.md) | Wave-2 cities built and gated one at a time; Hyderabad and Chennai not yet passing |
+| [035](0035-wave-2-cities.md) | Wave-2 cities built and gated one at a time; Hyderabad and Chennai wait for more photos, gate kept |
