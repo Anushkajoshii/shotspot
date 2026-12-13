@@ -44,6 +44,30 @@ VERIFIED_INLIERS = 50
 log = logging.getLogger("mumbai_labels")
 
 
+# Spots closer than this are twins (Bhagyalakshmi temple stands 33 m from
+# Charminar, at its base): no photo can tell them apart, so a search hit filed
+# under one may show the other and still pass keypoints (ADR-035).
+TWIN_M = 50.0
+
+
+def twin_spots(places: list[dict], metres: float = TWIN_M) -> set[str]:
+    """Spots with another spot closer than `metres`."""
+    import math
+
+    pts = [
+        (p["wikidata_qid"], math.radians(p["lat"]), math.radians(p["lon"]))
+        for p in places
+        if p.get("lat") is not None and p.get("lon") is not None
+    ]
+    out = set()
+    for i, (a, la, lo) in enumerate(pts):
+        for b, lb, lob in pts[i + 1 :]:
+            d = 6_371_000 * math.hypot(lb - la, (lob - lo) * math.cos((la + lb) / 2))
+            if d < metres:
+                out |= {a, b}
+    return out
+
+
 def is_place(scene: dict[str, float], path: str | Path) -> bool:
     """CLIP says the photo shows a place, not people or a sign (evals/scene_filter.py)."""
     return scene.get(str(path), 0.0) >= MIN_PLACE

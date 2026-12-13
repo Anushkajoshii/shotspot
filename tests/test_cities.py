@@ -132,3 +132,49 @@ def test_a_regrown_city_is_judged_on_its_named_test_set(monkeypatch):
         importlib.reload(evals.mumbai_labels)
         importlib.reload(evals.mumbai_release)
     assert evals.mumbai_release.FROZEN.name == "mumbai-v1.3.json"
+
+
+def test_twin_spots_are_closer_than_50_m():
+    from evals.mumbai_labels import twin_spots
+
+    places = [
+        {"wikidata_qid": "Q1771696", "lat": 17.36160692, "lon": 78.47465723},  # Charminar
+        {"wikidata_qid": "Q4900712", "lat": 17.36138889, "lon": 78.47444444},  # 33 m away
+        {"wikidata_qid": "Q6466530", "lat": 17.361923, "lon": 78.472842},  # 190 m away
+        {"wikidata_qid": "Q0", "lat": None, "lon": None},
+    ]
+    assert twin_spots(places) == {"Q1771696", "Q4900712"}
+
+
+def test_search_hits_at_twin_spots_are_not_accepted(tmp_path, monkeypatch):
+    from evals import mumbai_eval
+
+    (tmp_path / "places.jsonl").write_text(
+        json.dumps({"wikidata_qid": "A", "lat": 17.0, "lon": 78.0})
+        + "\n"
+        + json.dumps({"wikidata_qid": "B", "lat": 17.0001, "lon": 78.0})
+        + "\n"
+        + json.dumps({"wikidata_qid": "C", "lat": 17.1, "lon": 78.0})
+        + "\n"
+    )
+    rows = [("s1", "A", 90), ("s2", "C", 90), ("s3", "C", 10)]
+    for name in ("search_checks.jsonl", "street_checks.jsonl"):
+        (tmp_path / name).write_text(
+            "".join(
+                json.dumps({"ref_id": r, "place_key": k, "inliers": n}) + "\n" for r, k, n in rows
+            )
+        )
+    monkeypatch.setattr(mumbai_eval, "WORK", tmp_path)
+    monkeypatch.setattr(mumbai_eval, "MUMBAI", tmp_path)
+    assert mumbai_eval.verified("search_checks.jsonl") == {"s2"}
+    assert mumbai_eval.verified("street_checks.jsonl") == {"s1", "s2"}
+
+
+def test_a_city_borrows_only_the_same_models_calibrator(tmp_path):
+    from evals.mumbai_release import borrowed_calibrator
+
+    cal = {"weights": [1.0], "bias": 0.0, "mean": [0.0], "std": [1.0], "threshold": 0.34}
+    (tmp_path / "manifest.json").write_text(json.dumps({"model": "m1", "calibration": cal}))
+    assert borrowed_calibrator(tmp_path, "m1").threshold == 0.34
+    with pytest.raises(SystemExit):
+        borrowed_calibrator(tmp_path, "m2")
