@@ -14,6 +14,9 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Copied third-party file (see scripts/copy-maplibre-worker.mjs).
     "public/vendor/**",
+    // Cloudflare Workers build output (ADR-036).
+    ".open-next/**",
+    ".wrangler/**",
   ]),
 ]);
 

@@ -129,6 +129,26 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  web-cloudflare:
+    # The same website built for Cloudflare Workers, the free host that allows
+    # commercial use (ADR-036). Builds only; never deploys. Fails if the worker
+    # outgrows the free plan's 3 MiB (compressed) limit.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run cf:build
+      - name: Worker fits the free plan
+        run: node scripts/check-worker-size.mjs
+
   dependency-audit:
     # Known-vulnerability check for Python packages (the web app's npm audit runs in the web job).
     runs-on: ubuntu-latest

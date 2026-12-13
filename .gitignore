@@ -39,3 +39,8 @@ data/logs/
 data/private/
 bundles/
 build/
+
+# Cloudflare Workers build output and local state (ADR-036)
+web/.open-next/
+web/.wrangler/
+web/.dev.vars*

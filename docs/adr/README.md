@@ -39,3 +39,4 @@ Short notes on the big choices behind ShotSpot: what we chose and why.
 | [033](0033-turnstile-terms-contact.md) | Turnstile on writes, terms of use, and one contact line |
 | [034](0034-model-upgrades-measured.md) | Model upgrades measured: keypoints help but need more than the free server; Mumbai fine-tuning not promoted |
 | [035](0035-wave-2-cities.md) | Wave-2 cities built and gated one at a time; Hyderabad and Chennai wait for more photos, gate kept |
+| [036](0036-cloudflare-workers-for-the-website.md) | The website also builds for Cloudflare Workers: free, commercial use allowed |

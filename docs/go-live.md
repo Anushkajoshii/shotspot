@@ -14,7 +14,7 @@ approve. **You** = needs your account, money or decision.
 | # | Item | Status | What's needed | Cost |
 |---|---|---|---|---|
 | 1.1 | TMDB posters and cast | **Ready** | Either email TMDB for a commercial licence, or set `NEXT_PUBLIC_TMDB_IMAGES=off` on Vercel; posters then fall back to none. TMDB images were already taken out of training and evaluation (ADR-026). | Free |
-| 1.2 | Hosting plans allow commercial use | **You** | **Vercel Hobby is for non-commercial use only**: earning needs Vercel Pro, or another host. Render free sleeps and is slow on the first search: move the API to an always-on instance (Render Starter or a small VM in Mumbai). Supabase free has no daily backups (Pro has them). Groq's free tier: check its terms for commercial use. | Vercel Pro ≈ $20/mo; Render Starter ≈ $7/mo; Supabase Pro ≈ $25/mo |
+| 1.2 | Hosting plans allow commercial use | **Ready** (website) / **You** | **Vercel Hobby is for non-commercial use only.** Free route: the website now also builds for Cloudflare Workers, whose free plan allows commercial use (ADR-036); switching takes your own Cloudflare account, steps in [cloudflare.md](cloudflare.md). Still yours to decide: Render free sleeps and is slow on the first search (an always-on instance costs money); Supabase free has no daily backups; check Groq's free-tier terms for commercial use. | Cloudflare Workers free: $0. Paid routes: Render Starter ≈ $7/mo; Supabase Pro ≈ $25/mo |
 | 1.3 | Own domain behind Cloudflare | **You** | Buy a domain (e.g. shotspot.in); point it at Vercel; put Cloudflare (free plan) in front. Then set `NEXT_PUBLIC_SITE_URL`. Sitemap, canonical links and share cards follow on their own. | ≈ ₹800/yr for a .in |
 | 1.4 | Privacy policy | **Done** (draft) | `/privacy` describes exactly what is kept and for how long, including frame-to-film proposals. Before earning, have it checked for India's DPDP Act and for EU visitors (GDPR). | A lawyer's review |
 | 1.5 | Terms of use | **Done** (draft) | `/terms`: acceptable use, what visitors send, sources and licences, no guarantees, removal, Indian law. Have a lawyer read it before earning. | A lawyer's review |
@@ -85,6 +85,5 @@ Each takes a free account you open yourself, then an environment variable.
    `https://shotspot-api.onrender.com/health`.
 
 With free plans only, the site can't earn while it runs on Vercel Hobby
-(non-commercial use only). A free host that allows commercial use (for
-example Cloudflare Workers) would mean moving the website, which is a project
-of its own.
+(non-commercial use only). The website is ready to move to Cloudflare
+Workers, free with commercial use allowed: [cloudflare.md](cloudflare.md).
