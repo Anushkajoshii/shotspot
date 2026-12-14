@@ -2,23 +2,35 @@
 // Vercel ignores this file. Nothing here is secret: every setting the site
 // reads is a NEXT_PUBLIC_ value, baked in at build time.
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "shotspot-web",
-  "main": ".open-next/worker.js",
-  "compatibility_date": "2026-12-01",
-  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
-  "assets": {
-    "directory": ".open-next/assets",
-    "binding": "ASSETS"
-  },
-  "services": [
-    // The worker calls itself to refresh timed pages; the name must match "name".
-    { "binding": "WORKER_SELF_REFERENCE", "service": "shotspot-web" }
-  ],
-  "kv_namespaces": [
-    // Make it once with `npx wrangler kv namespace create NEXT_INC_CACHE_KV`
-    // and paste the id it prints. The id is not a secret.
-    { "binding": "NEXT_INC_CACHE_KV", "id": "set-me-after-kv-namespace-create" }
-  ],
-  "observability": { "enabled": true }
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "shotspot-web",
+	"main": ".open-next/worker.js",
+	"compatibility_date": "2026-12-01",
+	"compatibility_flags": [
+		"nodejs_compat",
+		"global_fetch_strictly_public"
+	],
+	"assets": {
+		"directory": ".open-next/assets",
+		"binding": "ASSETS"
+	},
+	"services": [
+		// The worker calls itself to refresh timed pages; the name must match "name".
+		{
+			"binding": "WORKER_SELF_REFERENCE",
+			"service": "shotspot-web"
+		}
+	],
+	"kv_namespaces": [
+		// Make it once with `npx wrangler kv namespace create NEXT_INC_CACHE_KV`
+		// and paste the id it prints. The id is not a secret.
+		{
+			"binding": "NEXT_INC_CACHE_KV",
+			"id": "241c5a67f2fc45bf92ab88837d075dd6",
+			"remote": true
+		}
+	],
+	"observability": {
+		"enabled": true
+	}
 }
