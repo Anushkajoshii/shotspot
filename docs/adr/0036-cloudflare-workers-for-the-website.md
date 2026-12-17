@@ -40,6 +40,14 @@ Workers through the OpenNext adapter (`@opennextjs/cloudflare`).
 - Lint, types, 162 web tests and `npm audit` (0 vulnerabilities) pass. The
   adapter brought an old `terser`; it is pinned to the fixed 5.51.4.
 
+## Live (17 December)
+
+Deployed from `main` by Cloudflare's Git builds to
+`https://shotspot-web.anushkajoshi020503.workers.dev`. Every route above
+answers there with the same headers and a fresh nonce per request; the
+sitemap and canonical links still name the Vercel address until the switch.
+The API allows the new address (`render.yaml`, `SHOTSPOT_ALLOWED_ORIGINS`).
+
 ## Trade-offs
 
 - The request proxy (`src/proxy.ts`: locale redirect and CSP nonce) runs as
