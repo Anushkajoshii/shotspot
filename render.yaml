@@ -24,7 +24,7 @@ services:
       - key: SHOTSPOT_MODEL_THREADS
         value: "1"
       - key: SHOTSPOT_ALLOWED_ORIGINS
-        value: https://shotspot-by-aj.vercel.app,http://localhost:3000
+        value: https://shotspot-by-aj.vercel.app,https://shotspot-web.anushkajoshi020503.workers.dev,http://localhost:3000
       - key: SHOTSPOT_ALLOWED_ORIGIN_REGEX
         value: ^https://shotspot-[a-z0-9-]+-anushka-joshis-projects\.vercel\.app$
       - key: SUPABASE_URL
