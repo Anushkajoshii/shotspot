@@ -45,7 +45,7 @@ db = [
 ]
 dev = [
     "pytest>=8.2",
-    "ruff==0.17.6",  # keep in step with .pre-commit-config.yaml
+    "ruff==0.17.8",  # keep in step with .pre-commit-config.yaml
     "pre-commit>=3.7",
 ]
 
