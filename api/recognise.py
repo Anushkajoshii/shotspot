@@ -150,7 +150,8 @@ class Recogniser:
     def warm_up(self) -> None:
         """Run one tiny search, so the first visitor after a start doesn't pay
         for ONNX Runtime and the index setting themselves up."""
-        self.recognise(Image.new("RGB", (224, 224), (128, 128, 128)))
+        # Not one flat colour: that is refused before the search.
+        self.recognise(Image.linear_gradient("L").convert("RGB"))
 
     def confidence(self, hits: list[PlaceHit]) -> float:
         """Probability the top answer is right (calibrated), or raw similarity."""
@@ -214,6 +215,9 @@ class Recogniser:
         self, image: Image.Image, lat: float | None = None, lon: float | None = None
     ) -> Recognition:
         t0 = time.perf_counter()
+        if preprocess.is_blank(image):
+            # The nearest photo in the index means nothing for a blank picture.
+            return Recognition("not_known", None, 0.0, [], used_gps=False)
         # A stacked film collage is searched whole and frame by frame; each place
         # keeps its best match, so the one frame that shows the place can win.
         views = [image, *split_panels(image)]

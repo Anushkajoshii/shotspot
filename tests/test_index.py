@@ -72,3 +72,31 @@ def test_production_index_includes_held_out_photos(tmp_path):
         allowed_places={"Q1", "Q2"}, exclude=frozenset({3}),
     )  # fmt: skip
     assert sorted(mumbai.photo_ids) == [1, 2]
+
+
+def test_a_retired_photo_never_answers(monkeypatch):
+    from ml import index as module
+
+    index, centres = make_index()
+    monkeypatch.setattr(module, "RETIRED_PHOTO_IDS", frozenset({20, 21, 22, 23}))
+    kept = Index(index.faiss_index, index.photo_ids, index.place_keys)
+    assert index.search(centres[[2]])[0][0].place_key == "Q2"
+    hits = kept.search(centres[[2]], k_photos=16)[0]
+    assert "Q2" not in {h.place_key for h in hits}
+    assert sum(h.votes for h in hits) == 16  # the next photos took their places
+
+
+def test_a_retired_photo_is_not_built_into_a_new_index(tmp_path, monkeypatch):
+    import json
+
+    from ml import index as module
+    from ml.datasets import Row, write_splits
+
+    monkeypatch.setattr(module, "RETIRED_PHOTO_IDS", frozenset({2}))
+    rows = [Row(i, "Q1", "train", "train", "a") for i in (1, 2, 3)]
+    write_splits(rows, tmp_path / "splits.csv")
+    np.save(tmp_path / "embeddings.npy", l2_normalise(np.eye(3, 8)))
+    np.save(tmp_path / "photo_ids.npy", np.array([1, 2, 3]))
+    (tmp_path / "embed_info.json").write_text(json.dumps({"model": "m"}))
+    built = module.build_from_embeddings(tmp_path, tmp_path / "splits.csv")
+    assert built.photo_ids == [1, 3]

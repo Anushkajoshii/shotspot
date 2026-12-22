@@ -92,9 +92,14 @@ def make_recogniser(next_vector):
     )
 
 
+def photo(size=(64, 48)):
+    """Light at one side, dark at the other: one flat colour counts as blank."""
+    return Image.linear_gradient("L").resize(size).convert("RGB")
+
+
 def jpeg_bytes(size=(64, 48)):
     buf = io.BytesIO()
-    Image.new("RGB", size, (120, 80, 40)).save(buf, "JPEG")
+    photo(size).save(buf, "JPEG")
     return buf.getvalue()
 
 
@@ -210,6 +215,42 @@ def test_rejects_oversized_uploads(client):
     big = jpeg_bytes() + b"\0" * 600_000
     r = post_image(client, data=big)
     assert r.status_code == 413
+
+
+def test_an_oversized_upload_is_cut_off_while_it_arrives(client):
+    """No length declared: the server must stop reading at the limit."""
+    sent = 0
+
+    def body():
+        nonlocal sent
+        yield b'--x\r\nContent-Disposition: form-data; name="image"; filename="a.jpg"\r\n\r\n'
+        for _ in range(100):
+            sent += 65_536
+            yield b"\0" * 65_536
+
+    r = client.post(
+        "/recognise", content=body(), headers={"Content-Type": "multipart/form-data; boundary=x"}
+    )
+    assert (r.status_code, r.json()) == (413, {"error": "image_too_large"})
+
+
+def test_a_413_can_be_read_by_the_website(client):
+    r = client.post(
+        "/ask",
+        content=b"x" * 70_000,
+        headers={"Origin": "https://shotspot.vercel.app", "Content-Type": "application/json"},
+    )
+    assert (r.status_code, r.json()) == (413, {"error": "body_too_large"})
+    assert r.headers["access-control-allow-origin"] == "https://shotspot.vercel.app"
+    assert r.headers["x-content-type-options"] == "nosniff"
+
+
+@pytest.mark.parametrize("colour", [(0, 0, 0), (255, 255, 255), (120, 80, 40)])
+def test_a_blank_photo_is_never_a_place(client, colour):
+    buf = io.BytesIO()
+    Image.new("RGB", (640, 480), colour).save(buf, "PNG")
+    body = post_image(client, data=buf.getvalue(), lat=18.922, lon=72.8347).json()
+    assert (body["status"], body["place"], body["confidence"]) == ("not_known", None, 0)
 
 
 def test_rejects_bad_coordinates(client):
@@ -334,11 +375,11 @@ def test_calibrated_confidence_is_a_probability_and_drives_the_answer():
     )
     r = make_recogniser(lambda: CENTRES[[0]])
     r.calibrator, r.threshold = cal, cal.threshold
-    out = r.recognise(Image.new("RGB", (8, 8)))
+    out = r.recognise(photo((8, 8)))
     assert out.status == "match" and 0.6 <= out.score <= 1.0
     # A photo halfway between two places has no margin: probability ~0.5 -> not known.
     r.embed = lambda images: l2_normalise(CENTRES[[0]] + CENTRES[[1]])
-    out = r.recognise(Image.new("RGB", (8, 8)))
+    out = r.recognise(photo((8, 8)))
     assert out.status == "not_known" and out.score < 0.6
 
 
@@ -362,7 +403,7 @@ def test_calibrated_confidence_never_claims_certainty():
     )
     r = make_recogniser(lambda: CENTRES[[0]])
     r.calibrator, r.threshold = cal, cal.threshold
-    assert r.recognise(Image.new("RGB", (8, 8))).score == MAX_CONFIDENCE
+    assert r.recognise(photo((8, 8))).score == MAX_CONFIDENCE
 
 
 def test_cors_allows_only_your_own_preview_sites():
@@ -421,7 +462,7 @@ def test_an_ordinary_photo_is_searched_once():
 
     r = make_recogniser(lambda: None)
     r.embed = embed
-    assert r.recognise(Image.new("RGB", (640, 480))).place_key == "Q0"
+    assert r.recognise(photo((640, 480))).place_key == "Q0"
     assert seen == [1]
 
 

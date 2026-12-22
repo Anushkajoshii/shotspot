@@ -323,6 +323,26 @@ def test_ask_search_never_shows_pending_spots(db):
     assert call(db, "select * from ask_search(p_production => %s)", "secret") == []
 
 
+def test_ask_search_finds_a_film_by_its_other_names(db):
+    db.execute("reset role")
+    db.execute(
+        "update productions set title = 'Munna Bhai M.B.B.S.', aliases = %s where title = 'Film A'",
+        (["MBMBBS", "कभी खुशी कभी ग़म", "Kabhi Khushi Kabhie Gham"],),
+    )
+    db.execute("set local role anon")
+
+    def found(name):
+        rows = call(db, "select * from ask_search(p_production => %s)", name)
+        return {r["title"] for r in rows}
+
+    for name in ("mbmbbs", "munnabhai mbbs", "MUNNA BHAI", "kabhi khushi", "कभी खुशी कभी गम"):
+        assert found(name) == {"Munna Bhai M.B.B.S."}, name
+    assert found("Kabhi Khushi Kabhi Gham") == {"Munna Bhai M.B.B.S."}  # nearly the spelling
+    # Inside another name, or too short to be its start: not that film.
+    for name in ("gham", "kab", "kabhi alvida na kehna", "..", "!!"):
+        assert found(name) == set(), name
+
+
 def test_ask_search_needs_a_real_filter_and_escapes_wildcards(db):
     import psycopg
 

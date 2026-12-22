@@ -200,6 +200,19 @@ def test_changed_records_are_updated_not_duplicated(db, processed):
     assert db.execute("select count(*) from places").fetchone()[0] == 2
 
 
+@needs_db
+def test_other_names_are_loaded_and_never_wiped_by_a_run_without_them(db, processed):
+    file = processed / "aliases" / "aliases.jsonl"
+    write(file, [{"wikidata_qid": "Q100", "names": ["Film A", "FA"], "article": "Film A"}])
+    load(db, read_catalog(processed))
+    names = "select aliases from productions where wikidata_qid = 'Q100'"
+    assert db.execute(names).fetchone()[0] == ["FA"]
+    assert load(db, read_catalog(processed))["productions"] == {"added": 0, "updated": 0}
+    file.unlink()
+    assert load(db, read_catalog(processed))["productions"] == {"added": 0, "updated": 0}
+    assert db.execute(names).fetchone()[0] == ["FA"]
+
+
 # ---- TMDB (posters, releases, cast) -------------------------------------------
 
 

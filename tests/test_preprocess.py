@@ -5,7 +5,7 @@ import pytest
 from PIL import Image
 
 from ml import preprocess
-from ml.preprocess import BadImageError, open_image, to_tensor
+from ml.preprocess import BadImageError, is_blank, open_image, to_tensor
 
 
 def encoded(img, fmt="JPEG", **kw):
@@ -45,3 +45,32 @@ def test_phone_photos_are_turned_upright():
 def test_png_with_transparency_becomes_rgb():
     out = open_image(encoded(Image.new("RGBA", (30, 30), (255, 0, 0, 0)), "PNG"))
     assert out.mode == "RGB"
+
+
+def test_a_very_thin_image_is_not_blown_up(monkeypatch):
+    """1 x 4000 pixels used to become 256 x 1,024,000."""
+    seen = []
+    real = Image.Image.resize
+
+    def resize(self, size, *a, **kw):
+        seen.append(size[0] * size[1])
+        return real(self, size, *a, **kw)
+
+    monkeypatch.setattr(Image.Image, "resize", resize)
+    for size in ((1, 4000), (4000, 1), (3, 40), (5000, 900)):
+        assert to_tensor(Image.new("RGB", size)).shape == (3, 224, 224)
+    assert max(seen) <= 256 * 1024
+
+
+def test_a_long_strip_keeps_its_middle():
+    strip = Image.new("RGB", (1000, 100), (0, 0, 0))
+    strip.paste((255, 255, 255), (450, 0, 550, 100))
+    assert to_tensor(strip)[0].min() > 1.5  # white all over
+
+
+def test_flat_colours_are_blank_and_dark_photos_are_not():
+    assert is_blank(Image.new("RGB", (300, 200), (0, 0, 0)))
+    noise = np.random.default_rng(0).integers(0, 4, (200, 300, 3), dtype=np.uint8)
+    assert is_blank(Image.fromarray(noise))  # a covered lens
+    night = Image.linear_gradient("L").point(lambda v: v // 25).convert("RGB")
+    assert not is_blank(night)

@@ -4,7 +4,7 @@ ShotSpot's code is © Anushka Joshi under the MIT licence (see LICENSE). The dat
 
 | Source | What we use | Licence | How we credit it |
 |---|---|---|---|
-| [Wikidata](https://www.wikidata.org) | Filming locations (P915), coordinates (P625), cast (P161), singers (P175), directors (P57) | CC0 | Link to the Wikidata item on every record |
+| [Wikidata](https://www.wikidata.org) | Filming locations (P915), coordinates (P625), cast (P161), singers (P175), directors (P57), other names of titles (labels and aliases) | CC0 | Link to the Wikidata item on every record |
 | [Wikipedia](https://www.wikipedia.org) in English, Hindi, Marathi, Gujarati, Telugu and Tamil | Filming spots read from place and film articles; at most one sentence quoted as a scene note. Finds in Indian languages wait for review (ADR-032, ADR-035) | CC BY-SA 4.0 | Link to the article on every record (`source_url`) |
 | [Movie Scene Map](https://moviescenemap.com) | Extra filming locations | CC0 | Listed here; `source = moviescenemap` on each record |
 | [Wikimedia Commons](https://commons.wikimedia.org) | Reference photos of places | Per photo: CC0, public domain, CC BY or CC BY-SA only | Author and licence shown next to every photo |
