@@ -38,6 +38,7 @@ class Production(BaseModel):
     imdb_id: str | None = None
     poster_url: str | None = None
     youtube_id: str | None = None  # official trailer, played through YouTube's embed
+    aliases: list[str] | None = None  # other names (data_pipeline/aliases.py); None: not asked
     source: str
     source_url: str | None = None
 

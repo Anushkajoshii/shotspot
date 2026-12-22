@@ -40,3 +40,4 @@ Short notes on the big choices behind ShotSpot: what we chose and why.
 | [034](0034-model-upgrades-measured.md) | Model upgrades measured: keypoints help but need more than the free server; Mumbai fine-tuning not promoted |
 | [035](0035-wave-2-cities.md) | Wave-2 cities built and gated one at a time; Hyderabad and Chennai wait for more photos, gate kept |
 | [036](0036-cloudflare-workers-for-the-website.md) | The website also builds for Cloudflare Workers: free, commercial use allowed |
+| [037](0037-friends-test-fixes.md) | Blank photos, thin images and big uploads refused; Ask knows other names, off-topic questions and wrong places |

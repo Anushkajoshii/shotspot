@@ -30,6 +30,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from api.ask import Asker, AskIn, AskOut, AskUnavailableError
+from api.body_limit import BodyLimit
 from api.frame_links import FrameFilmIn, FrameLinkStore, RecentAnswers
 from api.kept import KEEP_TERMS, KeptPhotos, clean_jpeg
 from api.ratelimit import RateLimiter
@@ -244,6 +245,9 @@ def create_app(
         summary="Find the real-world filming spot in a photo or film frame.",
         lifespan=lifespan,
     )
+    # Added first, so it runs inside CORS and the header step: a 413 is readable
+    # by the website and carries the same headers as every other answer.
+    app.add_middleware(BodyLimit, max_upload_bytes=settings.max_upload_bytes)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.origins,
@@ -354,9 +358,6 @@ def create_app(
         enforce_rate_limit(request)
         started = time.perf_counter()
 
-        declared = request.headers.get("content-length")
-        if declared and declared.isdigit() and int(declared) > settings.max_upload_bytes + 65536:
-            raise HTTPException(status_code=413, detail="image_too_large")
         data = await image.read(settings.max_upload_bytes + 1)
         await image.close()
         if len(data) > settings.max_upload_bytes:

@@ -16,6 +16,7 @@ data from the last good run, except the final load, which fails the job:
 6. posters   TMDB again, for the titles those articles found (answers are
              cached, so only the new titles are asked about)
 7. credits   cast and directors of the titles those articles found
+   aliases   the other names of every title (Wikidata), so Ask finds them
 8. load      everything into Supabase; new rows get added_at = now, which is
              what fills the "New on ShotSpot" feed
 9. index     how many places the live search index doesn't know yet. The
@@ -62,6 +63,7 @@ STEPS = (
     "place_films_langs",
     "posters",
     "credits",
+    "aliases",
     "load",
     "index",
     "drift",
@@ -121,7 +123,7 @@ def indic_place_films(main: Callable[[list[str]], int | None]) -> int:
 
 
 def run(skip: set[str], extract_limit: int, catalog: Path | None) -> list[StepResult]:
-    from data_pipeline import credits, extract, load, merge, place_films, tmdb, wikidata
+    from data_pipeline import aliases, credits, extract, load, merge, place_films, tmdb, wikidata
     from evals import drift
 
     steps: dict[str, Callable[[], int | None]] = {
@@ -133,6 +135,7 @@ def run(skip: set[str], extract_limit: int, catalog: Path | None) -> list[StepRe
         "place_films_langs": lambda: indic_place_films(place_films.main),
         "posters": lambda: tmdb.main(["--no-releases"]),
         "credits": lambda: credits.main([]),
+        "aliases": lambda: aliases.main([]),
         "load": lambda: load.main([]),
         "drift": lambda: drift.main([]),
     }

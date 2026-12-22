@@ -32,6 +32,13 @@ HNSW_M = 32
 HNSW_EF_CONSTRUCTION = 200
 HNSW_EF_SEARCH = 128
 
+# Commons photos taken out of the search, in released bundles too, so a bad
+# reference photo is gone with a deploy and not only with the next model.
+# 53830476: "World One.png", a cut-out on a transparent background. Its hidden
+# pixels are black, so to the model it was a black picture, and every blank
+# photo matched it ("Lodha World One, 99%").
+RETIRED_PHOTO_IDS = frozenset({53830476})
+
 
 @dataclass
 class PlaceHit:
@@ -72,6 +79,7 @@ class Index:
         self.photo_ids = list(photo_ids)
         self.place_keys = list(place_keys)
         self.manifest = manifest or {}
+        self._retired = {i for i, p in enumerate(self.photo_ids) if p in RETIRED_PHOTO_IDS}
 
     @property
     def size(self) -> int:
@@ -98,14 +106,15 @@ class Index:
         photo that is itself in the index can be scored fairly (CI smoke eval).
         """
         deep = allowed_places is not None or bool(exclude_photo_ids)
-        k = min(self.size, max(k_photos * 10, 500) if deep else k_photos)
+        # Retired photos are skipped below; ask for as many more in their place.
+        k = min(self.size, max(k_photos * 10, 500) if deep else k_photos + len(self._retired))
         scores, rows = self.faiss_index.search(np.ascontiguousarray(queries, np.float32), k)
         results = []
         for s_row, r_row in zip(scores, rows, strict=True):
             best: dict[str, PlaceHit] = {}
             seen = 0
             for score, row in zip(s_row, r_row, strict=True):
-                if row < 0 or seen >= k_photos:
+                if row < 0 or seen >= k_photos or int(row) in self._retired:
                     continue
                 if exclude_photo_ids and self.photo_ids[row] in exclude_photo_ids:
                     continue
@@ -167,6 +176,7 @@ def build_from_embeddings(
     photos (ml/self_label.py, ids "k..."). Commons photos in `exclude` (the
     home page's sample photos) are never indexed, base or extra.
     """
+    exclude = exclude | RETIRED_PHOTO_IDS
     rows = read_splits(splits_csv)
     vectors = np.load(model_dir / "embeddings.npy")
     photo_ids = np.load(model_dir / "photo_ids.npy").tolist()

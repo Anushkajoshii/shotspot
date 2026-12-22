@@ -32,6 +32,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
+from data_pipeline.aliases import better_title
 from data_pipeline.commons import clean_author
 from data_pipeline.config import CITIES, PROCESSED_DIR, ROOT
 from data_pipeline.io import read_jsonl
@@ -154,6 +155,7 @@ def read_catalog(processed: Path = PROCESSED_DIR) -> Catalog:
     every_title = {q: p.title for q, p in prods.items()}  # for the review queue
     c.drop("productions: no spot in our cities", sum(q not in filmed for q in prods))
     prods = {q: p for q, p in prods.items() if q in filmed}
+    _add_names(prods, processed / "aliases" / "aliases.jsonl")
     c.productions = list(prods.values())
     c.drop("tmdb releases: no spot in our cities", len(c.releases))
     c.releases = []
@@ -222,6 +224,15 @@ def read_catalog(processed: Path = PROCESSED_DIR) -> Catalog:
     return c
 
 
+def _add_names(prods: dict[str, Production], path: Path) -> None:
+    """The names people know a title by, so Ask finds it (data_pipeline/aliases.py)."""
+    for row in read_jsonl(path) if path.exists() else []:
+        if p := prods.get(row.get("wikidata_qid", "")):
+            title = better_title(p.title, row.get("article"))
+            names = [n for n in dict.fromkeys([p.title, *row["names"]]) if n != title]
+            prods[p.wikidata_qid] = p.model_copy(update={"title": title, "aliases": names})
+
+
 def _add_tmdb(c: Catalog, prods: dict[str, Production], tmdb_dir: Path) -> None:
     """Posters and TMDB ids onto our productions; new releases; TMDB cast."""
     taken: set[tuple[str, int]] = set()  # (type, tmdb_id): one production each
@@ -282,7 +293,8 @@ create temp table if not exists _places (
     "precision" text, commons_category text, popularity int, source text, source_url text);
 create temp table if not exists _productions (
     title text, type text, year int, wikidata_qid text, tmdb_id int, imdb_id text,
-    poster_url text, youtube_id text, source text, source_url text);
+    poster_url text, youtube_id text, source text, source_url text,
+    aliases text[]);
 create temp table if not exists _releases (like _productions);
 create temp table if not exists _tmdb_people (tmdb_id int, name text);
 create temp table if not exists _tmdb_credits (
@@ -324,9 +336,9 @@ UPSERTS = {
         returning xmax = 0""",
     "productions": """
         insert into productions (title, type, year, wikidata_qid, tmdb_id, imdb_id,
-                                 poster_url, youtube_id, source, source_url)
+                                 poster_url, youtube_id, source, source_url, aliases)
         select title, type, year, wikidata_qid, tmdb_id, imdb_id, poster_url, youtube_id, source,
-               source_url
+               source_url, coalesce(aliases, '{}')
         from _productions
         on conflict (wikidata_qid) do update set
             title = excluded.title, type = excluded.type, year = excluded.year,
@@ -334,16 +346,21 @@ UPSERTS = {
             tmdb_id = coalesce(productions.tmdb_id, excluded.tmdb_id),
             poster_url = coalesce(excluded.poster_url, productions.poster_url),
             youtube_id = coalesce(excluded.youtube_id, productions.youtube_id),
-            source_url = excluded.source_url
+            source_url = excluded.source_url,
+            -- Names already known stay when this run has none.
+            aliases = case when excluded.aliases = '{}' then productions.aliases
+                           else excluded.aliases end
         where (productions.title, productions.type, productions.year, productions.source_url,
                productions.imdb_id, productions.tmdb_id, productions.poster_url,
-               productions.youtube_id)
+               productions.youtube_id, productions.aliases)
               is distinct from
               (excluded.title, excluded.type, excluded.year, excluded.source_url,
                coalesce(excluded.imdb_id, productions.imdb_id),
                coalesce(productions.tmdb_id, excluded.tmdb_id),
                coalesce(excluded.poster_url, productions.poster_url),
-               coalesce(excluded.youtube_id, productions.youtube_id))
+               coalesce(excluded.youtube_id, productions.youtube_id),
+               case when excluded.aliases = '{}' then productions.aliases
+                    else excluded.aliases end)
         returning xmax = 0""",
     # New releases from TMDB that Wikidata doesn't know yet, keyed by TMDB id.
     "releases": """
@@ -483,6 +500,7 @@ PRODUCTION_COLUMNS = [
     "youtube_id",
     "source",
     "source_url",
+    "aliases",
 ]
 
 
@@ -498,6 +516,7 @@ def _production_row(p: Production) -> tuple:
         p.youtube_id,
         p.source,
         p.source_url,
+        p.aliases,
     )
 
 
