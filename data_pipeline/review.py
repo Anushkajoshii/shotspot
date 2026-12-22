@@ -2,6 +2,7 @@
 
     make review                      # go through the queue, one item at a time
     make review ARGS=list            # just show what's waiting
+    make review ARGS="only 64"       # just this suggestion
 
 What waits for review:
 - visitor suggestions from the "Add a spot" page (POST /submit);
@@ -11,7 +12,10 @@ What waits for review:
   the model named its spot with confidence (ADR-031). Accept one by picking
   the title; the spot is the one the model named.
 
-Approving a suggestion needs a known title and a place. If the place is new,
+Approving a suggestion needs a title and a place. The website only holds
+titles with a Mumbai spot, so a title's first spot is often for a film it
+doesn't have: the tool then offers it from our Wikidata list and adds it, with
+its poster, cast and other names, when you approve. If the place is new,
 create it right there with its coordinates (from OpenStreetMap or Google
 Maps). Approved spots go live straight away (status 'live'); rejected ones
 never appear. Nothing is ever deleted: each decision is recorded with a time
@@ -23,6 +27,7 @@ can't hide or fake anything in your terminal.
 
 Scriptable commands (for one-off fixes):
     accept SUBMISSION_ID --production ID --place ID
+    accept SUBMISSION_ID --wikidata Q262778 --place ID   (a title we don't have yet)
     accept SUBMISSION_ID --production ID --new-place "Name" --lat 34.1 --lon -118.2
     reject SUBMISSION_ID [--note TEXT]
     approve-shot SHOT_ID / reject-shot SHOT_ID
@@ -37,8 +42,11 @@ import sys
 import unicodedata
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from pathlib import Path
 
-from data_pipeline.config import CITIES, ROOT
+from data_pipeline import aliases
+from data_pipeline.config import CITIES, PROCESSED_DIR, ROOT
+from data_pipeline.models import Production
 
 CITY_COUNTRY = {c.name: c.country for c in CITIES}
 
@@ -119,6 +127,87 @@ def candidates(conn, item: Item, limit: int = 5) -> tuple[list[tuple], list[tupl
         (like(item.place), item.city, item.city, item.place, limit),
     ).fetchall()
     return titles, places
+
+
+@dataclass
+class Title:
+    """A title to pick: one on the website (id), or one only we know of (qid)."""
+
+    id: int | None
+    qid: str | None
+    title: str
+    year: int | None
+    type: str
+
+    def __str__(self) -> str:
+        where = (
+            f"#{self.id}" if self.id else f"{self.qid}, not on the website yet: added if you accept"
+        )
+        return f"{safe(self.title, 100)} ({self.year or '?'}, {self.type}) {where}"
+
+
+def offered(
+    conn, item: Item, known: Sequence[Production], limit: int = 5
+) -> tuple[list[Title], list[tuple]]:
+    """What to pick from: titles and places on the website, and the titles we
+    know with exactly this name (also under a name the website doesn't use)."""
+    rows, places = candidates(conn, item, limit)
+    name = aliases.key(item.title)
+    same = [p for p in known if p.wikidata_qid and name and aliases.key(p.title) == name]
+    live: dict[str, Title] = {}
+    for qid, pid, title, year, kind in conn.execute(
+        "select wikidata_qid, id, title, year, type from productions where wikidata_qid = any(%s)",
+        ([p.wikidata_qid for p in same],),
+    ).fetchall():
+        live[qid] = Title(pid, qid, title, year, kind)
+    exact = [
+        live.get(p.wikidata_qid) or Title(None, p.wikidata_qid, p.title, p.year, p.type)
+        for p in same
+    ]
+    shown = [Title(r[0], None, *r[1:]) for r in rows]
+    # Same name first, then titles that only contain it ("Don 2" for "Don").
+    out = [t for t in shown if aliases.key(t.title) == name]
+    for t in [*exact, *shown]:
+        if t.id is None or t.id not in {o.id for o in out}:
+            out.append(t)
+    return out[:limit], places
+
+
+def fetch_names(qid: str) -> dict | None:
+    """The title's other names from Wikidata, or None if it can't be reached."""
+    from data_pipeline.http import PoliteClient
+
+    try:
+        with PoliteClient(min_interval_s=1.0) as client:
+            return next(iter(aliases.fetch(client, [qid])), None)
+    except Exception as err:  # names are an extra: never block a decision on them
+        print(f"   other names not fetched ({type(err).__name__}); Ask knows it by its title.")
+        return None
+
+
+def add_title(
+    conn,
+    qid: str,
+    processed: Path = PROCESSED_DIR,
+    names: Callable[[str], dict | None] = fetch_names,
+) -> int:
+    """Put a title we know of on the website. Returns its production id.
+    Call it in the transaction that accepts its first spot, so a title never
+    goes live without one."""
+    from data_pipeline.load import load, one_title
+
+    if row := conn.execute("select id from productions where wikidata_qid = %s", (qid,)).fetchone():
+        return row[0]
+    catalog = one_title(qid, processed)
+    if not catalog.productions:
+        raise ValueError(f"{qid} isn't in our Wikidata list")
+    if found := names(qid):
+        p = catalog.productions[0]
+        title = aliases.better_title(p.title, found.get("article"))
+        other = [n for n in dict.fromkeys([p.title, *found["names"]]) if n != title]
+        catalog.productions = [p.model_copy(update={"title": title, "aliases": other})]
+    load(conn, catalog)
+    return conn.execute("select id from productions where wikidata_qid = %s", (qid,)).fetchone()[0]
 
 
 def create_place(
@@ -250,14 +339,30 @@ def show(item: Item) -> str:
 
 
 def walk(
-    conn, ask: Callable[[str], str] = input, say: Callable[[str], None] = print
+    conn,
+    ask: Callable[[str], str] = input,
+    say: Callable[[str], None] = print,
+    known: Sequence[Production] = (),
+    only: int | None = None,
+    add: Callable[..., int] = add_title,
 ) -> dict[str, int]:
-    """Go through the queue. Each decision is saved immediately."""
+    """Go through the queue. Each decision is saved immediately.
+
+    known: titles to offer besides those on the website; only: one submission."""
     counts = {"accepted": 0, "rejected": 0, "skipped": 0}
     items = pending(conn)
+    if only is not None:
+        items = [i for i in items if i.kind == "submission" and i.id == only]
     if not items:
-        say("The queue is empty.")
+        say("The queue is empty." if only is None else f"No pending submission {only}.")
         return counts
+
+    def pick(titles: list[Title], number: str) -> int:
+        if not 1 <= int(number) <= len(titles):
+            raise ValueError(f"there is no title {number}")
+        t = titles[int(number) - 1]
+        return t.id if t.id is not None else add(conn, t.qid)
+
     say(f"{len(items)} waiting.\n")
     for item in items:
         say(show(item))
@@ -273,9 +378,9 @@ def walk(
                 counts["skipped"] += 1
             continue
         if item.kind == "frame":
-            titles, _ = candidates(conn, item)
+            titles, _ = offered(conn, item, known)
             for i, t in enumerate(titles, 1):
-                say(f"   title {i}: {safe(t[1], 100)} ({t[2] or '?'}, {t[3]}) #{t[0]}")
+                say(f"   title {i}: {t}")
             answer = ask("   accept as title number, [r]eject, [s]kip, [q]uit? ").strip().lower()
             if answer == "q":
                 break
@@ -286,7 +391,7 @@ def walk(
                     counts["rejected"] += 1
                 elif answer.isdigit() and titles:
                     with conn.transaction():
-                        accept_frame(conn, item.id, titles[int(answer) - 1][0])
+                        accept_frame(conn, item.id, pick(titles, answer))
                     counts["accepted"] += 1
                     say("   live.")
                 else:
@@ -295,9 +400,11 @@ def walk(
                 say(f"   not saved: {safe(err)}")
                 counts["skipped"] += 1
             continue
-        titles, places = candidates(conn, item)
+        titles, places = offered(conn, item, known)
         for i, t in enumerate(titles, 1):
-            say(f"   title {i}: {safe(t[1], 100)} ({t[2] or '?'}, {t[3]}) #{t[0]}")
+            say(f"   title {i}: {t}")
+        if not titles:
+            say("   no title with this name, on the website or in our Wikidata list")
         for i, p in enumerate(places, 1):
             say(f"   place {i}: {safe(p[1], 100)}, {safe(p[2], 60)} #{p[0]}")
         answer = ask(
@@ -314,12 +421,14 @@ def walk(
         parts = answer.split()
         try:
             if len(parts) == 2 and titles and places:
-                prod, place = titles[int(parts[0]) - 1][0], places[int(parts[1]) - 1][0]
+                if not 1 <= int(parts[1]) <= len(places):
+                    raise ValueError(f"there is no place {parts[1]}")
                 with conn.transaction():
-                    accept(conn, item.id, prod, place)
+                    prod = pick(titles, parts[0])
+                    accept(conn, item.id, prod, places[int(parts[1]) - 1][0])
             elif len(parts) == 4 and parts[1].lower() == "new" and titles:
-                prod = titles[int(parts[0]) - 1][0]
                 with conn.transaction():
+                    prod = pick(titles, parts[0])
                     place = create_place(
                         conn, item.place, item.city or "", float(parts[2]), float(parts[3])
                     )
@@ -344,9 +453,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = parser.add_subparsers(dest="cmd")
     sub.add_parser("list")
+    sub.add_parser("only").add_argument("id", type=int)
     a = sub.add_parser("accept")
     a.add_argument("id", type=int)
-    a.add_argument("--production", type=int, required=True)
+    which = a.add_mutually_exclusive_group(required=True)
+    which.add_argument("--production", type=int)
+    which.add_argument("--wikidata", help="Q-number of a title we don't have yet")
     a.add_argument("--place", type=int)
     a.add_argument("--new-place")
     a.add_argument("--city")
@@ -378,8 +490,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         with psycopg.connect(url, connect_timeout=15) as conn:
             conn.autocommit = True  # each decision is its own transaction
-            if args.cmd in (None, "review"):
-                walk(conn)
+            if args.cmd in (None, "only"):
+                from data_pipeline.load import read_catalog
+
+                walk(conn, known=read_catalog().every_title, only=getattr(args, "id", None))
             elif args.cmd == "list":
                 items = pending(conn)
                 print("\n".join(show(i) for i in items) or "The queue is empty.")
@@ -392,7 +506,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                         place = create_place(
                             conn, args.new_place, args.city or "", args.lat, args.lon, args.country
                         )
-                    shot = accept(conn, args.id, args.production, place, args.note)
+                    production = args.production or add_title(conn, args.wikidata)
+                    shot = accept(conn, args.id, production, place, args.note)
                 print(f"Accepted: spot {shot} is live.")
             elif args.cmd == "accept-frame":
                 with conn.transaction():

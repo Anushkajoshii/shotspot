@@ -76,6 +76,8 @@ class Catalog:
     tmdb_credits: list[TmdbCredit] = field(default_factory=list)
     # Grounded article mentions of places we don't know yet: for the review queue.
     queued: list[dict] = field(default_factory=list)
+    # Every title we know of, filmed here or not: the review tool offers these.
+    every_title: list[Production] = field(default_factory=list)
     dropped: dict[str, int] = field(default_factory=dict)
 
     def drop(self, what: str, n: int = 1) -> None:
@@ -95,8 +97,10 @@ def _read(path: Path, model, catalog: Catalog, name: str) -> list:
     return out
 
 
-def read_catalog(processed: Path = PROCESSED_DIR) -> Catalog:
-    """Read and cross-check the pipeline's files. Pure: no database."""
+def read_catalog(processed: Path = PROCESSED_DIR, also: frozenset[str] = frozenset()) -> Catalog:
+    """Read and cross-check the pipeline's files. Pure: no database.
+
+    also: Wikidata ids of titles to keep even with no spot in these files."""
     wd = processed / "wikidata"
     c = Catalog()
     places = _read(processed / "places_merged.jsonl", Place, c, "places")
@@ -151,8 +155,8 @@ def read_catalog(processed: Path = PROCESSED_DIR) -> Catalog:
 
     # Mumbai only (ADR-024): a title stays only if it was filmed at a place we
     # load. New TMDB releases with no known spot don't belong here either.
-    filmed = {s.production_qid for s in c.shots}
-    every_title = {q: p.title for q, p in prods.items()}  # for the review queue
+    filmed = {s.production_qid for s in c.shots} | also
+    c.every_title = list(prods.values())
     c.drop("productions: no spot in our cities", sum(q not in filmed for q in prods))
     prods = {q: p for q, p in prods.items() if q in filmed}
     _add_names(prods, processed / "aliases" / "aliases.jsonl")
@@ -188,7 +192,7 @@ def read_catalog(processed: Path = PROCESSED_DIR) -> Catalog:
     # Only people credited on a loaded production; nobody else is stored.
     c.people = [people[q] for q in sorted(used)]
 
-    known_titles = every_title
+    known_titles = {p.wikidata_qid: p.title for p in c.every_title}
     unmatched = processed / "extract" / "unmatched.jsonl"
     for u in read_jsonl(unmatched) if unmatched.exists() else []:
         title = known_titles.get(u.get("production_qid", ""))
@@ -222,6 +226,22 @@ def read_catalog(processed: Path = PROCESSED_DIR) -> Catalog:
             commons.add(ph.commons_id)
             c.photos.append(ph)
     return c
+
+
+def one_title(qid: str, processed: Path = PROCESSED_DIR) -> Catalog:
+    """Just this title with its poster and cast, ready for load(). No spots."""
+    c = read_catalog(processed, also=frozenset({qid}))
+    out = Catalog(productions=[p for p in c.productions if p.wikidata_qid == qid])
+    out.credits = [x for x in c.credits if x.production_qid == qid]
+    cast = {x.person_qid for x in out.credits}
+    out.people = [p for p in c.people if p.wikidata_qid in cast]
+    on_tmdb = {(p.type, p.tmdb_id) for p in out.productions if p.tmdb_id is not None}
+    out.tmdb_credits = [
+        x for x in c.tmdb_credits if (x.production_type, x.production_tmdb_id) in on_tmdb
+    ]
+    tmdb_cast = {x.person_tmdb_id for x in out.tmdb_credits}
+    out.tmdb_people = [p for p in c.tmdb_people if p.tmdb_id in tmdb_cast]
+    return out
 
 
 def _add_names(prods: dict[str, Production], path: Path) -> None:

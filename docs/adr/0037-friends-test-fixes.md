@@ -43,6 +43,13 @@ questions, odd links) found eleven problems. The website ones are in ADR-029
   database only compares it as a value. Bombay and the Hindi names become
   Mumbai in code.
 
+- **Films with no spot yet.** The website only holds titles with a Mumbai spot,
+  and the review tool only accepted titles on the website, so a film's first
+  spot could never be approved (120 of 244 suggestions). `make review` now also
+  offers titles from our Wikidata list. Approving adds the film with its
+  poster, cast and names in the same transaction, so none goes live without a
+  spot. A person still makes every decision.
+
 ## Checked
 
 Smoke gate and Mumbai release evaluation: unchanged (docs/results.md).
