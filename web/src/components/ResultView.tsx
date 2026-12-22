@@ -99,7 +99,7 @@ export function ResultView({ dict, result, preview, onReset }: {
           <FrameFilmNote uploadId={result.upload_id} text={dict.frameFilm} />
         </div>
 
-        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+        <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Figure src={preview} caption={dict.result.yourPhoto} />
           {place.photo && (
             <Figure
@@ -123,7 +123,7 @@ export function ResultView({ dict, result, preview, onReset }: {
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
         <section className="border-t border-text pt-4 lg:col-span-2">
           <h3 className="font-display text-2xl font-semibold italic">{dict.result.productionsTitle}</h3>
           {typeof live === "object" && live.productions.length > 0 ? (

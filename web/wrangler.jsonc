@@ -4,7 +4,8 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "shotspot-web",
-	"main": ".open-next/worker.js",
+	// Wraps .open-next/worker.js, which `npm run cf:build` makes.
+	"main": "cloudflare-worker.mjs",
 	"compatibility_date": "2026-12-01",
 	"compatibility_flags": [
 		"nodejs_compat",

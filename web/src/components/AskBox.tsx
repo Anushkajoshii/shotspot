@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { ListLink } from "./ListLink";
 import { API_URL } from "@/lib/api";
 import { turnstileHeaders } from "@/lib/turnstile";
+import { WAKE_NOTE_MS, WAKE_TIMEOUT_MS } from "@/lib/waking";
 import { placePath, titlePath } from "@/lib/explore";
 import type { Locale } from "@/i18n/config";
 
@@ -29,7 +30,10 @@ export interface AskText {
   button: string;
   asking: string;
   examples: string[];
+  waking: string;
   notFound: string;
+  offTopic: string;
+  widened: string;
   unavailable: string;
   tooFast: string;
   tooShort: string;
@@ -39,7 +43,7 @@ export interface AskText {
 type State =
   | { kind: "idle" }
   | { kind: "asking" }
-  | { kind: "answered"; results: AskResult[] }
+  | { kind: "answered"; results: AskResult[]; widened: boolean }
   | { kind: "message"; text: string };
 
 export async function askShotSpot(question: string, signal?: AbortSignal): Promise<Response> {
@@ -56,6 +60,18 @@ export function AskBox({ text, lang }: { text: AskText; lang: Locale }) {
   const [question, setQuestion] = useState("");
   const [state, setState] = useState<State>({ kind: "idle" });
 
+  const [slow, setSlow] = useState(false);
+  const asking = state.kind === "asking";
+
+  useEffect(() => {
+    if (!asking) return;
+    const timer = setTimeout(() => setSlow(true), WAKE_NOTE_MS);
+    return () => {
+      clearTimeout(timer);
+      setSlow(false);
+    };
+  }, [asking]);
+
   async function ask(q: string) {
     const trimmed = q.trim();
     if (trimmed.length < 3) {
@@ -64,14 +80,15 @@ export function AskBox({ text, lang }: { text: AskText; lang: Locale }) {
     }
     setState({ kind: "asking" });
     try {
-      const res = await askShotSpot(trimmed.slice(0, 200), AbortSignal.timeout(20_000));
+      const res = await askShotSpot(trimmed.slice(0, 200), AbortSignal.timeout(WAKE_TIMEOUT_MS));
       if (res.status === 429) return setState({ kind: "message", text: text.tooFast });
       if (!res.ok) return setState({ kind: "message", text: text.unavailable });
-      const body = (await res.json()) as { status: string; results: AskResult[] };
+      const body = (await res.json()) as { status: string; results: AskResult[]; widened?: boolean };
+      if (body.status === "off_topic") return setState({ kind: "message", text: text.offTopic });
       if (body.status !== "answered" || !Array.isArray(body.results) || body.results.length === 0) {
         return setState({ kind: "message", text: text.notFound });
       }
-      setState({ kind: "answered", results: body.results });
+      setState({ kind: "answered", results: body.results, widened: body.widened === true });
     } catch {
       setState({ kind: "message", text: text.unavailable });
     }
@@ -122,8 +139,10 @@ export function AskBox({ text, lang }: { text: AskText; lang: Locale }) {
 
       <div aria-live="polite" className="mt-4">
         {state.kind === "message" && <p className="text-sm text-muted">{state.text}</p>}
+        {asking && slow && <p className="text-sm text-muted">{text.waking}</p>}
         {state.kind === "answered" && (
           <>
+            {state.widened && <p className="mb-2 text-sm text-muted">{text.widened}</p>}
             <ul className="divide-y divide-line">
               {state.results.map((r) => (
                 <li key={`${r.production_id}-${r.place_id}`} className="py-2.5">

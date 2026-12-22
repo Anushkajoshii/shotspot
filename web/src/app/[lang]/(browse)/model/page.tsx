@@ -57,7 +57,7 @@ export default async function ModelCardPage({ params }: PageProps<"/[lang]/model
               <section className="rule-double mt-10">
                 <h2 className="font-display text-2xl font-semibold">{m.testTitle}</h2>
                 <p className="mt-2 text-sm text-muted">{fill(m.testNote, { n: ev.test_photos ?? "–" })}</p>
-                <div className="mt-6 grid gap-x-6 gap-y-6 sm:grid-cols-2">
+                <div className="mt-6 grid grid-cols-1 gap-x-6 gap-y-6 sm:grid-cols-2">
                   <Stat label={m.top1} value={pct(ev["recall@1"])} />
                   <Stat label={m.top5} value={pct(ev["recall@5"])} />
                   <Stat
@@ -73,7 +73,7 @@ export default async function ModelCardPage({ params }: PageProps<"/[lang]/model
             <section className="rule-double mt-10">
               <h2 className="font-display text-2xl font-semibold">{m.liveTitle}</h2>
               {live ? (
-                <div className="mt-6 grid gap-x-6 gap-y-6 sm:grid-cols-2">
+                <div className="mt-6 grid grid-cols-1 gap-x-6 gap-y-6 sm:grid-cols-2">
                   <Stat label={m.searches} value={String(live.searches)} />
                   <Stat label={m.liveAnswered} value={pct(live.answered / live.searches)} />
                   <Stat

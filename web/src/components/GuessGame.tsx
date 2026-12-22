@@ -126,7 +126,7 @@ export function GuessGame({ date, rounds, dict, shareUrl }: {
   const lastPoints = revealed ? played.scores[played.scores.length - 1] : null;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       <figure className="self-start overflow-hidden rounded-lg border border-line bg-surface-2">
         {/* eslint-disable-next-line @next/next/no-img-element -- credited Wikimedia Commons photo */}
         <img

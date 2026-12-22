@@ -52,6 +52,16 @@ so robots.txt, all 539 sitemap entries, the feed, canonical links and share
 cards point there, and the API answers its browser calls. Vercel stays up as
 a backup.
 
+## Broken links and missing pages (22 December)
+
+- The Worker starts in `web/cloudflare-worker.mjs`, a small check in front of
+  the built site: an address with broken %-encoding gets a plain 400 page. The
+  adapter can't decode it and answered with a bare "Internal Server Error".
+- Place, title, star and city pages answer 404 when they don't exist. The
+  loading screen used to go out first, with "200 OK", so it now covers only
+  pages that always exist (`app/[lang]/(browse)`); list links show the same
+  thin bar from the click instead (`ListLink`).
+
 ## Trade-offs
 
 - The request proxy (`src/proxy.ts`: locale redirect and CSP nonce) runs as

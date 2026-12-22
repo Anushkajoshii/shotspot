@@ -52,7 +52,7 @@ export default async function Star({ params }: PageProps<"/[lang]/star/[slug]">)
         )}
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
         <div className="flex flex-col gap-6 lg:col-span-3">
           {points.length > 0 && (
             <TrailMapLazy

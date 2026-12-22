@@ -45,6 +45,7 @@
     "node": ">=22"
   },
   "overrides": {
-    "terser": "5.51.4"
+    "terser": "5.51.4",
+    "parse5": "8.1.1"
   }
 }

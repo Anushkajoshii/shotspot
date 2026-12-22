@@ -20,12 +20,20 @@ guess each on the map, score by distance, share the result.
   a person guessing on a map knows famous places. Each day runs easiest first.
 - **The same game for everyone.** The day follows India's date. Days walk
   through one fixed shuffle of all spots, five at a time, so no spot repeats
-  for about 46 days; each pass gets a new shuffle.
+  for about 27 days (137 spots since 22 December, below); each pass gets a new shuffle.
 - **Score.** 1,000 points within 50 m, halving about every 1.4 km. The share
   text has the game number, total and one coloured square per round, and no
   spot names.
 - **Nothing leaves the phone.** Today's progress is kept in localStorage. No
   account, no request per guess.
+
+- **No photo that names the place** (22 December). A test by hand found that
+  many photos show the answer: station boards, shop signs, captions. All 231
+  were looked at, and the ones that name the place or show no place (a
+  portrait, a map) are listed with the reason in
+  `data_pipeline/guessr_skip.json`. 137 rounds are left. A photo is listed,
+  not a spot, so a spot returns when its catalogue photo changes. New photos
+  need the same look before `guessr_rounds` is run.
 
 ## Not yet, and why
 

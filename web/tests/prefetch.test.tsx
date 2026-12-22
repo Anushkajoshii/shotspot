@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 // next/link is replaced so we can see the prefetch setting it receives.
 const seen: Array<boolean | null | undefined> = [];
 vi.mock("next/link", () => ({
+  useLinkStatus: () => ({ pending: false }),
   default: (props: { prefetch?: boolean | null; children?: unknown }) => {
     seen.push(props.prefetch);
     return null;

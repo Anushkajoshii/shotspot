@@ -50,7 +50,7 @@ export function InThisIssue({ lang, dict }: { lang: Locale; dict: Dictionary }) 
     <section aria-labelledby="issue-title" className="rule-double mt-20">
       <p className="kicker">{t.kicker}</p>
       <h2 id="issue-title" className="mt-2 max-w-2xl font-display text-3xl font-semibold tracking-tight sm:text-4xl">{t.title}</h2>
-      <ul className="mt-8 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-6">
+      <ul className="mt-8 grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-6">
         {spread.map((c, i) => (
           <li key={c.slug} className={i < 2 ? "lg:col-span-3" : "lg:col-span-2"}>
             <ListLink href={placePath(lang, c.place_id, c.place)} className="group block">
@@ -93,7 +93,7 @@ export function NumbersBand({ lang, dict, release, places }: { lang: Locale; dic
   ];
   return (
     <section aria-labelledby="numbers-title" className="mt-20 border-y border-text py-10">
-      <div className="grid gap-8 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
         <div className="lg:col-span-4">
           <p className="kicker">{t.kicker}</p>
           <h2 id="numbers-title" className="mt-2 font-display text-3xl font-semibold italic leading-tight tracking-tight">{t.title}</h2>

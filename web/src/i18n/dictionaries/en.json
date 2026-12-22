@@ -204,12 +204,15 @@
     "placeholder": "What was filmed at the Gateway of India?",
     "button": "Ask",
     "asking": "Looking…",
+    "waking": "Still looking. Our free server may be waking up, which can take a minute or two.",
     "examples": [
       "What was filmed at the Gateway of India?",
       "Films shot at Marine Drive",
       "Where was Hasee Toh Phasee shot?"
     ],
     "notFound": "That's not in ShotSpot yet. Try another title, star or place.",
+    "offTopic": "ShotSpot only knows filming spots. Ask about a film, a star or a place.",
+    "widened": "Nothing at that exact place, but here is where it was filmed:",
     "unavailable": "Asking isn't available right now. Please try again later.",
     "tooFast": "You're asking a bit fast. Please wait a minute and try again.",
     "tooShort": "Please type a question, for example a title or a place.",
@@ -229,6 +232,7 @@
     "note": "Anything else (optional)",
     "send": "Send suggestion",
     "sending": "Sending…",
+    "waking": "Still sending. Our free server may be waking up, which can take a minute or two. Please keep this page open.",
     "thanks": "Thank you! Your suggestion will appear once it has been checked.",
     "another": "Suggest another spot",
     "tooFast": "You've sent a few already. Please wait a few minutes and try again.",

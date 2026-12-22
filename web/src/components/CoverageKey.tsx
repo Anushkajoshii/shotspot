@@ -16,7 +16,7 @@ export function CoverageKey({ counts, text }: {
       <p className="font-semibold">
         {text.title} · <span className="font-normal text-muted">{fill(text.count, { n: counts.known, total })}</span>
       </p>
-      <ul className="mt-2 grid gap-2 sm:grid-cols-3">
+      <ul className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
         {(["known", "some", "few"] as const).map((c) => (
           <li key={c} className="flex items-start gap-2">
             <span aria-hidden className={`mt-0.5 h-4 w-4 shrink-0 rounded-full shadow-md ${PIN[c]}`} />
