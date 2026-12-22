@@ -4,7 +4,7 @@ import type { Dictionary } from "@/i18n/dictionaries";
 
 export function NotKnown({ dict, preview, onReset }: { dict: Dictionary; preview: string; onReset: () => void }) {
   return (
-    <article className="grid gap-6 rounded-3xl border border-line bg-surface p-5 shadow-card sm:grid-cols-[200px_1fr] sm:p-8">
+    <article className="grid grid-cols-1 gap-6 rounded-3xl border border-line bg-surface p-5 shadow-card sm:grid-cols-[200px_1fr] sm:p-8">
       {/* eslint-disable-next-line @next/next/no-img-element -- local blob preview */}
       <img src={preview} alt="" className="aspect-square w-full rounded-2xl object-cover opacity-70 sm:w-[200px]" />
       <div>

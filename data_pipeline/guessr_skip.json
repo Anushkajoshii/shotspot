@@ -1,0 +1,560 @@
+[
+ {
+  "key": "Q118610698",
+  "name": "Parel railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Parel_platformboard.jpg/960px-Parel_platformboard.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q12445809",
+  "name": "Masjid railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/13/Masjid_Station.jpg/960px-Masjid_Station.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q15229831",
+  "name": "Juinagar railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/45/Juinagar_station_-_Stationboard.jpg/960px-Juinagar_station_-_Stationboard.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q15232881",
+  "name": "Kalamboli railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Kalamboli_railway_station_-_Station_board.jpg/960px-Kalamboli_railway_station_-_Station_board.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q15233139",
+  "name": "Kaman Road railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f4/Kaman_Road_railway_station_-_Station_board.jpg/960px-Kaman_Road_railway_station_-_Station_board.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q15261704",
+  "name": "Nerul railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/37/Nerul_station_board.jpg/960px-Nerul_station_board.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q15262340",
+  "name": "Nilaje railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/Nilaje_railway_station_-_Station_board.jpg/960px-Nilaje_railway_station_-_Station_board.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q18129030",
+  "name": "Ram Mandir railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/Ram_Mandir_Station.jpg/960px-Ram_Mandir_Station.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q2723192",
+  "name": "Mumbai Trans Harbour Link",
+  "photo": "https://upload.wikimedia.org/wikipedia/commons/c/ce/Mumbai_trans_Harbor_link.jpg",
+  "why": "a map, not a photo"
+ },
+ {
+  "key": "Q2826520",
+  "name": "Diva Junction railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Diva_Junction_railway_station_-_Stationboard.jpg/960px-Diva_Junction_railway_station_-_Stationboard.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q3072027",
+  "name": "Film City",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e1/Film_City.jpg/960px-Film_City.jpg",
+  "why": "a plaque"
+ },
+ {
+  "key": "Q3539796",
+  "name": "Mumbai Central railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/58/Local_train_platform.jpg/960px-Local_train_platform.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q3632540",
+  "name": "Seawoods–Darave railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/Seewoods_station.jpg/960px-Seewoods_station.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q372596",
+  "name": "Khar Road railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/54/Khar_Road_station.jpg/960px-Khar_Road_station.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q4520709",
+  "name": "Bandra Terminus",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Bandra_Terminus_-_Main_Building.jpg/960px-Bandra_Terminus_-_Main_Building.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q4596883",
+  "name": "Chor Bazaar, Mumbai",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e9/Barbells_chor_bazaar.jpg/960px-Barbells_chor_bazaar.jpg",
+  "why": "objects only"
+ },
+ {
+  "key": "Q4698848",
+  "name": "Airoli railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Stationboard_-_airoli.jpg/960px-Stationboard_-_airoli.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q4754334",
+  "name": "Andheri railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Andheri_East.jpg/960px-Andheri_East.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q4854695",
+  "name": "Bandra railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ef/Bandra_Railway_station.jpg/960px-Bandra_Railway_station.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q4900992",
+  "name": "Bhandup railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/05/Bhandup_railway_station_-_Main_Entrance.jpg/960px-Bhandup_railway_station_-_Main_Entrance.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q4901614",
+  "name": "Bhayandar railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/Bhayandar_stationboard.jpg/960px-Bhayandar_stationboard.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q4901854",
+  "name": "Bhiwandi Road railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7f/Bhiwandi_Road_railway_station_-_Station_board.jpg/960px-Bhiwandi_Road_railway_station_-_Station_board.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q4940545",
+  "name": "Bombay Castle",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6d/Bombay_Castle%2C_1666.jpg/960px-Bombay_Castle%2C_1666.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q4945508",
+  "name": "Borivali railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/14/Borivali_Station_entrance_-_east.jpg/960px-Borivali_Station_entrance_-_east.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q5003980",
+  "name": "Byculla railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9a/Byculla_Railway_Station_1.jpg/960px-Byculla_Railway_Station_1.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q5090350",
+  "name": "Chembur railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9a/Chembur_station.jpg/960px-Chembur_station.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q5100314",
+  "name": "Chinchpokli railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Chinchpokli_stationboard.jpg/960px-Chinchpokli_stationboard.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q5116212",
+  "name": "Chunabhatti railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/be/Chunabhatti_railway_station.jpg/960px-Chunabhatti_railway_station.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q5121186",
+  "name": "Charni Road railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/be/Railway_station_in_mumbai.JPG/960px-Railway_station_in_mumbai.JPG",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q5121321",
+  "name": "Currey Road railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4c/Currey_Road.jpg/960px-Currey_Road.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q5121780",
+  "name": "Reay Road railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ec/Reay_Road.jpg/960px-Reay_Road.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q5121871",
+  "name": "Dockyard Road railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/Dockyard_Road.jpg/960px-Dockyard_Road.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q5166965",
+  "name": "Dalal Street",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/30/Dalal_Street_sign.jpg/960px-Dalal_Street_sign.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q5179489",
+  "name": "Sir Cowasji Jehangir Public Hall",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d7/NGMA_Mumbai_housed_in_Sir_Cowasji_Jehangir_Public_Hall.jpg/960px-NGMA_Mumbai_housed_in_Sir_Cowasji_Jehangir_Public_Hall.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q5193802",
+  "name": "Cumbala Hill",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8b/BAXTER_%281882%29_Bombay%2C_view_from_Cumballa_Hill.jpg/960px-BAXTER_%281882%29_Bombay%2C_view_from_Cumballa_Hill.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q5208848",
+  "name": "Dahisar railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b9/Dahisar_Railway_station_platformboard.jpg/960px-Dahisar_Railway_station_platformboard.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q5226365",
+  "name": "Sandhurst Road railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Sandhurst_Road.jpg/960px-Sandhurst_Road.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q5226483",
+  "name": "Grant Road railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d0/Grant_Road.jpg/960px-Grant_Road.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q5227678",
+  "name": "Dativali railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cf/Dativali_railway_station_-_Station_board.jpg/960px-Dativali_railway_station_-_Station_board.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q5289983",
+  "name": "Dombivli railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/df/Dombivli_railway_station_-_Stationboard.jpg/960px-Dombivli_railway_station_-_Stationboard.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q5367292",
+  "name": "Prabhadevi railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/36/Elphinstone_Road.jpg/960px-Elphinstone_Road.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q5555617",
+  "name": "Ghansoli railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/Entrance_-_Ghansoli.jpg/960px-Entrance_-_Ghansoli.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q5555923",
+  "name": "Ghatkopar railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/89/Ghatkopar_platform_board.jpg/960px-Ghatkopar_platform_board.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q5586150",
+  "name": "Goregaon railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/ba/Goregaon_railway_stationx.jpg/960px-Goregaon_railway_stationx.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q5588575",
+  "name": "Govandi railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2a/Govandi_stationboard.jpg/960px-Govandi_stationboard.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q5620449",
+  "name": "Guru Tegh Bahadur Nagar railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/GTB_-_1.jpg/960px-GTB_-_1.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q61499023",
+  "name": "RBI Monetary Museum",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/14/RBI_Museum.jpg/960px-RBI_Museum.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q6214732",
+  "name": "Jogeshwari railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/Jogeshwari_Station.jpg/960px-Jogeshwari_Station.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q6301980",
+  "name": "Juchandra railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f3/Juchandra_railway_station_-_Station_board.jpg/960px-Juchandra_railway_station_-_Station_board.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q6354779",
+  "name": "Kalwa railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2a/Kalva_railway_station_-_Stationboard.jpg/960px-Kalva_railway_station_-_Stationboard.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q6354881",
+  "name": "Kalyan railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9f/Kalyan_Junction_railway_station_-_Stationboard.jpg/960px-Kalyan_Junction_railway_station_-_Stationboard.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q6361555",
+  "name": "Kandivali railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/80/Kandivali_railway_station_-_Overview.jpg/960px-Kandivali_railway_station_-_Overview.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q6363526",
+  "name": "Kanjurmarg railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e0/Kanjurmarg_railway_station.jpg/960px-Kanjurmarg_railway_station.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q6400596",
+  "name": "Kharbao railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/Kharbav_railway_station_-_Station_board.jpg/960px-Kharbav_railway_station_-_Station_board.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q6400640",
+  "name": "Kharghar railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e9/Kharghar_Railway_Station.jpg/960px-Kharghar_Railway_Station.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q6410874",
+  "name": "King's Circle railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e5/Kings_Circle.jpg/960px-Kings_Circle.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q6431000",
+  "name": "Kopar railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e5/Kopar_railway_station_-_Stationboard.jpg/960px-Kopar_railway_station_-_Stationboard.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q6446148",
+  "name": "Kurla railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/89/Kurla_railway_stationboard.jpg/960px-Kurla_railway_stationboard.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q6693696",
+  "name": "Lower Parel railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/79/Lower_Parel_main_entrance.jpg/960px-Lower_Parel_main_entrance.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q6732924",
+  "name": "Mahalaxmi railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Mahalaxmi_Station_x.jpg/960px-Mahalaxmi_Station_x.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q6734003",
+  "name": "Mahim Junction railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/Mahim_Junction.jpg/960px-Mahim_Junction.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q6740940",
+  "name": "Malad railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6c/Malad_stationboard_-_Marathi.jpg/960px-Malad_stationboard_-_Marathi.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q6750519",
+  "name": "Mankhurd railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/Mankhurd_station.jpg/960px-Mankhurd_station.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q6751559",
+  "name": "Mansarovar railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/30/Mansarovar_station_-_Platformboard.jpg/960px-Mansarovar_station_-_Platformboard.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q6764160",
+  "name": "Marine Lines railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Marine_Lines.jpg/960px-Marine_Lines.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q6791975",
+  "name": "Matunga railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/Matunga_stationboard.jpg/960px-Matunga_stationboard.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q6791976",
+  "name": "Matunga Road railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Matunga_Road_railway_station.jpg/960px-Matunga_Road_railway_station.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q6872241",
+  "name": "Mira Road railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f2/Mira_Road_platformboard.jpg/960px-Mira_Road_platformboard.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q6935218",
+  "name": "Mulund railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/Mulund_Station_%282%29.jpg/960px-Mulund_Station_%282%29.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q6935372",
+  "name": "Mumbra railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ee/Mumbra_railway_station_-_stationboard.jpg/960px-Mumbra_railway_station_-_stationboard.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q695852",
+  "name": "Bombay High Court",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/Justice_Dalveer_Bhandari_felicitated.jpg/960px-Justice_Dalveer_Bhandari_felicitated.jpg",
+  "why": "people only"
+ },
+ {
+  "key": "Q6959458",
+  "name": "Nahur railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/14/Nahur_railway_station.jpg/960px-Nahur_railway_station.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q6959544",
+  "name": "Naigaon railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e1/Naigaon_stationboard.jpg/960px-Naigaon_stationboard.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q6981598",
+  "name": "Navade Road railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Navde_Road_railway_station_-_Station_board.jpg/960px-Navde_Road_railway_station_-_Station_board.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q7131981",
+  "name": "Panvel railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/Panvel_railway_station_-_Entrance.jpg/960px-Panvel_railway_station_-_Entrance.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q7245963",
+  "name": "Prithvi Theatre",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/Indian_Writer_Habib_Tanvir.jpg/960px-Indian_Writer_Habib_Tanvir.jpg",
+  "why": "people only"
+ },
+ {
+  "key": "Q7278492",
+  "name": "Rabale railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/00/Entrance_-_rabale.jpg/960px-Entrance_-_rabale.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q7418902",
+  "name": "Sanpada, Navi Mumbai",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/10/Sanpada_station_-_Platformboard.jpg/960px-Sanpada_station_-_Platformboard.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q7420001",
+  "name": "Santacruz railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/Santacruz_Station.jpg/960px-Santacruz_Station.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q7458298",
+  "name": "Sewri railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/Sewri_platformboard.jpg/960px-Sewri_platformboard.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q7461421",
+  "name": "Shahad railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/40/Shahad_railway_station_-_Platform_board.jpg/960px-Shahad_railway_station_-_Platform_board.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q7508100",
+  "name": "Siddharth College of Law, Mumbai",
+  "photo": "https://upload.wikimedia.org/wikipedia/commons/9/9e/Prof.Pandit.Madhavacharya_Shastri.jpg",
+  "why": "people only"
+ },
+ {
+  "key": "Q7525368",
+  "name": "Sion railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/ba/Sion_Railway_Station.jpg/960px-Sion_Railway_Station.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q7680276",
+  "name": "Taloja Panchnand railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/75/Taloja_Panchnand_railway_station_-_Station_board.jpg/960px-Taloja_Panchnand_railway_station_-_Station_board.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q7709438",
+  "name": "Thakurli railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/Thakurli_railway_station.jpg/960px-Thakurli_railway_station.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q7710247",
+  "name": "Thane railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/Thane_station.jpg/960px-Thane_station.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q7802036",
+  "name": "Tilak Nagar railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/Tialk_Nagar_stationboard_-_1.jpg/960px-Tialk_Nagar_stationboard_-_1.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q7878931",
+  "name": "Ulhasnagar railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Ulhasnagar_station.jpg/960px-Ulhasnagar_station.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q7916309",
+  "name": "Vasai Road railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a1/Vasai_Road_stationboard.jpg/960px-Vasai_Road_stationboard.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q7928232",
+  "name": "Vidyavihar railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6d/Vidyavihar_stationboard.jpg/960px-Vidyavihar_stationboard.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q7929425",
+  "name": "Vikhroli railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b9/Vikhroli_railway_station_-_Stationboard.jpg/960px-Vikhroli_railway_station_-_Stationboard.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q7937069",
+  "name": "Vithalwadi railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9d/Vithal_Vadi_railway_station.jpg/960px-Vithal_Vadi_railway_station.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q7958939",
+  "name": "Vadala Road railway station",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/Wadala_Road.jpg/960px-Wadala_Road.jpg",
+  "why": "its name is written in the photo"
+ }
+]

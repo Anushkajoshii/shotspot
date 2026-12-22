@@ -139,7 +139,7 @@ export function NearMe({ text, lang }: { text: NearText; lang: Locale }) {
           {spots.length > 0 && (
             <section aria-labelledby="near-spots">
               <h2 id="near-spots" className="font-semibold">{text.spots}</h2>
-              <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+              <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {spots.map((p) => (
                   <PlaceCard key={p.place_id} place={p} lang={lang} distance={state.at.mine ? formatDistance(p.distance_m) : null} />
                 ))}
@@ -150,7 +150,7 @@ export function NearMe({ text, lang }: { text: NearText; lang: Locale }) {
             <section aria-labelledby="near-city">
               <h2 id="near-city" className="font-semibold">{text.aroundCity}</h2>
               <p className="mt-1 text-xs text-muted">{text.aroundCityNote}</p>
-              <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+              <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {cityLevel.map((p) => (
                   <PlaceCard key={p.place_id} place={p} lang={lang} distance={null} />
                 ))}

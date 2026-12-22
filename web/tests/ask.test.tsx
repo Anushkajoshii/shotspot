@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { AskBox } from "@/components/AskBox";
+import { WAKE_NOTE_MS, WAKE_TIMEOUT_MS } from "@/lib/waking";
 import en from "@/i18n/dictionaries/en.json";
 
 const ROW = {
@@ -56,6 +57,41 @@ describe("Ask ShotSpot", () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("offline")));
     ask("Where was it shot now?");
     expect(await screen.findByText(en.ask.unavailable)).toBeTruthy();
+  });
+
+  it("says so when the question isn't about filming", async () => {
+    vi.stubGlobal("fetch", answer(200, { status: "off_topic", results: [] }));
+    render(<AskBox text={en.ask} lang="en" />);
+    ask("best pizza in Mumbai");
+    expect(await screen.findByText(en.ask.offTopic)).toBeTruthy();
+  });
+
+  it("says when the answer is from somewhere other than the place asked about", async () => {
+    vi.stubGlobal("fetch", answer(200, { status: "answered", results: [ROW], widened: true }));
+    render(<AskBox text={en.ask} lang="en" />);
+    ask("Goa beaches in Squid Game");
+    expect(await screen.findByText(en.ask.widened)).toBeTruthy();
+  });
+
+  it("waits for a sleeping server and says so", async () => {
+    vi.useFakeTimers();
+    try {
+      const signals: number[] = [];
+      vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+        signals.push(ms);
+        return new AbortController().signal;
+      });
+      vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
+      render(<AskBox text={en.ask} lang="en" />);
+      ask("Where was Squid Game shot?");
+      expect(screen.queryByText(en.ask.waking)).toBeNull();
+      await act(() => vi.advanceTimersByTimeAsync(WAKE_NOTE_MS + 10));
+      expect(screen.getByText(en.ask.waking)).toBeTruthy();
+      expect(signals).toEqual([WAKE_TIMEOUT_MS]);
+    } finally {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    }
   });
 
   it("doesn't send an empty question", () => {

@@ -6,6 +6,10 @@ where the model itself goes wrong: 9 of 10 of its wrong answers name a spot
 within 1 km of the right one, so a spot with many close neighbours is hard,
 and a famous one is easier for people.
 
+Photos looked at by hand and left out are in guessr_skip.json: a station board
+prints the answer, and a portrait or a map shows no place to guess. The list
+names the photo, so a spot comes back once its catalogue photo changes.
+
     uv run python -m data_pipeline.guessr_rounds [--bundle VERSION]
 Output: web/src/lib/guessr.json (public: names, coordinates, photo credits)
 """
@@ -21,6 +25,7 @@ from data_pipeline.commons import licence_allowed
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "web" / "src" / "lib" / "guessr.json"
+SKIP = Path(__file__).with_name("guessr_skip.json")
 PHOTO_HOSTS = ("https://upload.wikimedia.org/", "https://thumb.wikimedia.org/")
 NEIGHBOUR_M = 1000
 
@@ -43,9 +48,18 @@ def difficulty(neighbours: int, popularity_rank: float) -> str:
     return "easy" if score < 1.6 else "medium" if score < 3.2 else "hard"
 
 
-def build(catalog: dict, popularity: dict[str, int] | None = None) -> list[dict]:
+def skipped_photos() -> frozenset[str]:
+    return frozenset(r["photo"] for r in json.loads(SKIP.read_text()))
+
+
+def build(
+    catalog: dict,
+    popularity: dict[str, int] | None = None,
+    skip: frozenset[str] = frozenset(),
+) -> list[dict]:
     """popularity: Wikipedia language editions per spot (places.jsonl); the
-    bundle catalogue doesn't carry it."""
+    bundle catalogue doesn't carry it. skip: photo addresses that give the
+    answer away or show no place."""
     popularity = popularity or {}
     spots = [
         {"key": k, **v, "popularity": popularity.get(k, v.get("popularity") or 0)}
@@ -59,6 +73,8 @@ def build(catalog: dict, popularity: dict[str, int] | None = None) -> list[dict]
         photo = s["photo"]
         url = photo.get("url") or ""
         if not licence_allowed(photo.get("licence") or "") or not url.startswith(PHOTO_HOSTS):
+            continue
+        if url in skip:
             continue
         near = sum(1 for o in spots if o is not s and metres(s, o) < NEIGHBOUR_M)
         rounds.append(
@@ -75,7 +91,11 @@ def build(catalog: dict, popularity: dict[str, int] | None = None) -> list[dict]
                 "level": difficulty(near, rank[s["key"]]),
             }
         )
-    return sorted(rounds, key=lambda r: r["key"])
+    # Two spots can share one photo (Crawford Market stands on D N Road): once is enough.
+    once: dict[str, dict] = {}
+    for r in sorted(rounds, key=lambda r: r["key"]):
+        once.setdefault(r["photo"], r)
+    return list(once.values())
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -89,7 +109,7 @@ def main(argv: list[str] | None = None) -> None:
         for r in map(json.loads, places.read_text().splitlines())
         if r.get("wikidata_qid")
     }
-    rounds = build(catalog, popularity)
+    rounds = build(catalog, popularity, skipped_photos())
     OUT.write_text(json.dumps(rounds, ensure_ascii=False, indent=1) + "\n")
     levels = {lv: sum(r["level"] == lv for r in rounds) for lv in ("easy", "medium", "hard")}
     print(f"{len(rounds)} rounds written to {OUT.relative_to(ROOT)}: {levels}")

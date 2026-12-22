@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
-import Loading from "@/app/[lang]/loading";
+import Loading from "@/app/[lang]/(browse)/loading";
 
 describe("page switch", () => {
   it("shows a busy skeleton straight away", () => {

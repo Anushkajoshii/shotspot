@@ -82,7 +82,7 @@ export function Feed({ items, text, lang }: { items: FeedItem[] | null; text: Fe
           {visible.length === 0 ? (
             <p className="mt-6 text-sm text-muted">{text.noMatches}</p>
           ) : (
-            <ul className="mt-8 grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="mt-8 grid grid-cols-1 gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
               {visible.slice(0, shown).map((item) => (
                 <FeedCard key={`${item.item_kind}-${item.item_id}`} item={item} text={text} date={date} lang={lang} />
               ))}

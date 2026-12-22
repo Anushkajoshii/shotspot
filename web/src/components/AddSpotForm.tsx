@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { API_URL } from "@/lib/api";
 import { turnstileHeaders } from "@/lib/turnstile";
+import { WAKE_NOTE_MS, WAKE_TIMEOUT_MS } from "@/lib/waking";
 
 export interface AddSpotText {
   production: string;
@@ -16,6 +17,7 @@ export interface AddSpotText {
   note: string;
   send: string;
   sending: string;
+  waking: string;
   thanks: string;
   another: string;
   tooFast: string;
@@ -31,6 +33,16 @@ type State = "idle" | "sending" | "sent" | { error: string };
 /** "I know a spot!" Sends a suggestion to POST /submit; it waits for review. */
 export function AddSpotForm({ text, defaults }: { text: AddSpotText; defaults?: { production?: string; place?: string; city?: string } }) {
   const [state, setState] = useState<State>("idle");
+  const [slow, setSlow] = useState(false);
+
+  useEffect(() => {
+    if (state !== "sending") return;
+    const timer = setTimeout(() => setSlow(true), WAKE_NOTE_MS);
+    return () => {
+      clearTimeout(timer);
+      setSlow(false);
+    };
+  }, [state]);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -49,7 +61,7 @@ export function AddSpotForm({ text, defaults }: { text: AddSpotText; defaults?: 
         method: "POST",
         headers: { "Content-Type": "application/json", ...(await turnstileHeaders()) },
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(15_000),
+        signal: AbortSignal.timeout(WAKE_TIMEOUT_MS),
       });
       if (res.status === 201) return setState("sent");
       if (res.status === 429) return setState({ error: text.tooFast });
@@ -109,6 +121,7 @@ export function AddSpotForm({ text, defaults }: { text: AddSpotText; defaults?: 
       {typeof state === "object" && (
         <p role="alert" className="text-sm text-danger">{state.error}</p>
       )}
+      {state === "sending" && slow && <p role="status" className="text-sm text-muted">{text.waking}</p>}
       <button type="submit" disabled={state === "sending"} className="self-start rounded-xl bg-accent px-5 py-3 font-semibold text-accent-ink hover:bg-accent-strong disabled:opacity-60">
         {state === "sending" ? text.sending : text.send}
       </button>

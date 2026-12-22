@@ -33,7 +33,7 @@ export default async function Work({ params }: PageProps<"/[lang]/work">) {
       {!list ? (
         <p className="border border-line p-5 text-sm text-muted">{w.unavailable}</p>
       ) : (
-        <div className="grid gap-12 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-12 lg:grid-cols-2">
           <section aria-labelledby="thin-title" className="rule-double">
             <h2 id="thin-title" className="font-display text-3xl font-semibold tracking-tight">
               {w.thinTitle} <span className="text-muted">({list.thin.length})</span>

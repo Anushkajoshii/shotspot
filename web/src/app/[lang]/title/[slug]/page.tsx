@@ -72,7 +72,7 @@ export default async function Title({ params }: PageProps<"/[lang]/title/[slug]"
         </div>
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
         <div className="flex flex-col gap-6 lg:col-span-3">
           {prod.youtube_id && <PlayTheScene youtubeId={prod.youtube_id} title={prod.title} text={dict.scene} />}
           {points.length > 0 && (

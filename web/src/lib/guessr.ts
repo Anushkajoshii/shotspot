@@ -6,7 +6,7 @@ import ROUNDS from "./guessr.json";
  *
  * Every player gets the same five on the same India date. The days walk
  * through one fixed shuffle of all spots, five at a time, so no spot repeats
- * until every other spot has been used (about 46 days with 231 spots).
+ * until every other spot has been used (about 27 days with 137 spots).
  */
 export interface Round {
   key: string;

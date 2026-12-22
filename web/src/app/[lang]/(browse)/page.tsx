@@ -21,7 +21,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
     <>
       <Header lang={lang} dict={dict} />
       <main className="mx-auto w-full max-w-6xl px-4 pb-8 sm:px-6">
-        <section className="grid gap-8 pt-8 pb-14 lg:grid-cols-12 lg:gap-12 lg:pt-14">
+        <section className="grid grid-cols-1 gap-8 pt-8 pb-14 lg:grid-cols-12 lg:gap-12 lg:pt-14">
           <div className="flex flex-col justify-center lg:col-span-6">
             <p className="kicker">{dict.hero.eyebrow}</p>
             <h1 className="mt-4 font-display text-5xl font-semibold leading-[1.02] tracking-tight text-balance sm:text-6xl lg:text-7xl">
@@ -86,7 +86,7 @@ async function HomeFeed({ lang, dict }: { lang: Locale; dict: Dictionary }) {
 
 function FeedSkeleton() {
   return (
-    <div className="mt-16 grid gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
+    <div className="mt-16 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
       {Array.from({ length: 6 }, (_, i) => (
         <div key={i} className="h-28 animate-pulse bg-surface-2" />
       ))}

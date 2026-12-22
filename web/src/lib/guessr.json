@@ -12,18 +12,6 @@
   "level": "medium"
  },
  {
-  "key": "Q118610698",
-  "name": "Parel railway station",
-  "lat": 19.00916,
-  "lon": 72.83761,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Parel_platformboard.jpg/960px-Parel_platformboard.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Parel_platformboard.jpg",
-  "neighbours": 1,
-  "level": "medium"
- },
- {
   "key": "Q12061085",
   "name": "Lalbaugcha Raja",
   "lat": 18.99056,
@@ -46,18 +34,6 @@
   "source": "https://commons.wikimedia.org/wiki/File:Mandapeshwar_Caves.jpg",
   "neighbours": 1,
   "level": "easy"
- },
- {
-  "key": "Q12445809",
-  "name": "Masjid railway station",
-  "lat": 18.95238,
-  "lon": 72.83856,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/13/Masjid_Station.jpg/960px-Masjid_Station.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Masjid_Station.jpg",
-  "neighbours": 5,
-  "level": "medium"
  },
  {
   "key": "Q125764090",
@@ -105,66 +81,6 @@
   "licence": "CC BY-SA 4.0",
   "source": "https://commons.wikimedia.org/wiki/File:Garden_Flowers_at_Joseph_Baptista_Garden.jpg",
   "neighbours": 2,
-  "level": "hard"
- },
- {
-  "key": "Q15229831",
-  "name": "Juinagar railway station",
-  "lat": 19.056,
-  "lon": 73.0178,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/45/Juinagar_station_-_Stationboard.jpg/960px-Juinagar_station_-_Stationboard.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Juinagar_station_-_Stationboard.jpg",
-  "neighbours": 0,
-  "level": "medium"
- },
- {
-  "key": "Q15232881",
-  "name": "Kalamboli railway station",
-  "lat": 19.03562,
-  "lon": 73.11481,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Kalamboli_railway_station_-_Station_board.jpg/960px-Kalamboli_railway_station_-_Station_board.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Kalamboli_railway_station_-_Station_board.jpg",
-  "neighbours": 0,
-  "level": "hard"
- },
- {
-  "key": "Q15233139",
-  "name": "Kaman Road railway station",
-  "lat": 19.33655,
-  "lon": 72.91912,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f4/Kaman_Road_railway_station_-_Station_board.jpg/960px-Kaman_Road_railway_station_-_Station_board.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Kaman_Road_railway_station_-_Station_board.jpg",
-  "neighbours": 0,
-  "level": "medium"
- },
- {
-  "key": "Q15261704",
-  "name": "Nerul railway station",
-  "lat": 19.0336,
-  "lon": 73.0181,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/37/Nerul_station_board.jpg/960px-Nerul_station_board.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Nerul_station_board.jpg",
-  "neighbours": 1,
-  "level": "hard"
- },
- {
-  "key": "Q15262340",
-  "name": "Nilaje railway station",
-  "lat": 19.15506,
-  "lon": 73.07991,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/Nilaje_railway_station_-_Station_board.jpg/960px-Nilaje_railway_station_-_Station_board.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Nilaje_railway_station_-_Station_board.jpg",
-  "neighbours": 0,
   "level": "hard"
  },
  {
@@ -264,18 +180,6 @@
   "level": "easy"
  },
  {
-  "key": "Q18129030",
-  "name": "Ram Mandir railway station",
-  "lat": 19.15101,
-  "lon": 72.85014,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/Ram_Mandir_Station.jpg/960px-Ram_Mandir_Station.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Ram_Mandir_Station.jpg",
-  "neighbours": 1,
-  "level": "easy"
- },
- {
   "key": "Q1883317",
   "name": "Madh Fort",
   "lat": 19.13228,
@@ -336,18 +240,6 @@
   "level": "medium"
  },
  {
-  "key": "Q2723192",
-  "name": "Mumbai Trans Harbour Link",
-  "lat": 18.99179,
-  "lon": 72.95756,
-  "photo": "https://upload.wikimedia.org/wikipedia/commons/c/ce/Mumbai_trans_Harbor_link.jpg",
-  "author": "Utkarsh.v95",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Mumbai_trans_Harbor_link.jpg",
-  "neighbours": 0,
-  "level": "easy"
- },
- {
   "key": "Q2724028",
   "name": "Ghodbunder Fort",
   "lat": 19.2962,
@@ -360,18 +252,6 @@
   "level": "easy"
  },
  {
-  "key": "Q2826520",
-  "name": "Diva Junction railway station",
-  "lat": 19.18839,
-  "lon": 73.0419,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Diva_Junction_railway_station_-_Stationboard.jpg/960px-Diva_Junction_railway_station_-_Stationboard.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Diva_Junction_railway_station_-_Stationboard.jpg",
-  "neighbours": 0,
-  "level": "medium"
- },
- {
   "key": "Q30689530",
   "name": "Coastal Road",
   "lat": 18.9991,
@@ -382,18 +262,6 @@
   "source": "https://commons.wikimedia.org/wiki/File:Coastal_Road,_Mumbai,_November_2025_(cropped).jpg",
   "neighbours": 0,
   "level": "medium"
- },
- {
-  "key": "Q3072027",
-  "name": "Film City",
-  "lat": 19.1613,
-  "lon": 72.8867,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e1/Film_City.jpg/960px-Film_City.jpg",
-  "author": "That Girl Over There",
-  "licence": "CC BY-SA 2.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Film_City.jpg",
-  "neighbours": 0,
-  "level": "hard"
  },
  {
   "key": "Q314572",
@@ -456,18 +324,6 @@
   "level": "easy"
  },
  {
-  "key": "Q3539796",
-  "name": "Mumbai Central railway station",
-  "lat": 18.97067,
-  "lon": 72.81938,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/58/Local_train_platform.jpg/960px-Local_train_platform.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Local_train_platform.jpg",
-  "neighbours": 3,
-  "level": "easy"
- },
- {
   "key": "Q3630420",
   "name": "Tulsi Lake",
   "lat": 19.1901,
@@ -490,18 +346,6 @@
   "source": "https://commons.wikimedia.org/wiki/File:Mumbai_skyline.jpg",
   "neighbours": 13,
   "level": "easy"
- },
- {
-  "key": "Q3632540",
-  "name": "Seawoods–Darave railway station",
-  "lat": 19.02192,
-  "lon": 73.01891,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/Seewoods_station.jpg/960px-Seewoods_station.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Seewoods_station.jpg",
-  "neighbours": 0,
-  "level": "medium"
  },
  {
   "key": "Q3633207",
@@ -538,18 +382,6 @@
   "source": "https://commons.wikimedia.org/wiki/File:Mount_Mary_Church_(Bombay).jpg",
   "neighbours": 4,
   "level": "easy"
- },
- {
-  "key": "Q372596",
-  "name": "Khar Road railway station",
-  "lat": 19.06917,
-  "lon": 72.84008,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/54/Khar_Road_station.jpg/960px-Khar_Road_station.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Khar_Road_station.jpg",
-  "neighbours": 1,
-  "level": "medium"
  },
  {
   "key": "Q3827807",
@@ -612,18 +444,6 @@
   "level": "easy"
  },
  {
-  "key": "Q4520709",
-  "name": "Bandra Terminus",
-  "lat": 19.06264,
-  "lon": 72.84109,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Bandra_Terminus_-_Main_Building.jpg/960px-Bandra_Terminus_-_Main_Building.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Bandra_Terminus_-_Main_Building.jpg",
-  "neighbours": 3,
-  "level": "easy"
- },
- {
   "key": "Q4520739",
   "name": "Lokmanya Tilak Terminus",
   "lat": 19.07032,
@@ -634,18 +454,6 @@
   "source": "https://commons.wikimedia.org/wiki/File:New-Lokmanya-Tilak-Terminus.jpg",
   "neighbours": 1,
   "level": "easy"
- },
- {
-  "key": "Q4596883",
-  "name": "Chor Bazaar, Mumbai",
-  "lat": 18.9603,
-  "lon": 72.8272,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e9/Barbells_chor_bazaar.jpg/960px-Barbells_chor_bazaar.jpg",
-  "author": "Cory Doctorow",
-  "licence": "CC BY-SA 2.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Barbells_chor_bazaar.jpg",
-  "neighbours": 2,
-  "level": "medium"
  },
  {
   "key": "Q4661699",
@@ -672,18 +480,6 @@
   "level": "medium"
  },
  {
-  "key": "Q4698848",
-  "name": "Airoli railway station",
-  "lat": 19.15879,
-  "lon": 72.99934,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Stationboard_-_airoli.jpg/960px-Stationboard_-_airoli.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Stationboard_-_airoli.jpg",
-  "neighbours": 0,
-  "level": "medium"
- },
- {
   "key": "Q4701731",
   "name": "Aksa Beach",
   "lat": 19.17728,
@@ -694,18 +490,6 @@
   "source": "https://commons.wikimedia.org/wiki/File:Aksa_Beach_afternoon.jpg",
   "neighbours": 0,
   "level": "easy"
- },
- {
-  "key": "Q4754334",
-  "name": "Andheri railway station",
-  "lat": 19.11917,
-  "lon": 72.84694,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Andheri_East.jpg/960px-Andheri_East.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Andheri_East.jpg",
-  "neighbours": 1,
-  "level": "hard"
  },
  {
   "key": "Q4786546",
@@ -780,18 +564,6 @@
   "level": "easy"
  },
  {
-  "key": "Q4854695",
-  "name": "Bandra railway station",
-  "lat": 19.05445,
-  "lon": 72.84045,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ef/Bandra_Railway_station.jpg/960px-Bandra_Railway_station.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Bandra_Railway_station.jpg",
-  "neighbours": 2,
-  "level": "medium"
- },
- {
   "key": "Q4854721",
   "name": "Bandstand Promenade",
   "lat": 19.04272,
@@ -828,54 +600,6 @@
   "level": "easy"
  },
  {
-  "key": "Q4900992",
-  "name": "Bhandup railway station",
-  "lat": 19.14201,
-  "lon": 72.93724,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/05/Bhandup_railway_station_-_Main_Entrance.jpg/960px-Bhandup_railway_station_-_Main_Entrance.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Bhandup_railway_station_-_Main_Entrance.jpg",
-  "neighbours": 0,
-  "level": "medium"
- },
- {
-  "key": "Q4901614",
-  "name": "Bhayandar railway station",
-  "lat": 19.31177,
-  "lon": 72.85304,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/Bhayandar_stationboard.jpg/960px-Bhayandar_stationboard.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Bhayandar_stationboard.jpg",
-  "neighbours": 0,
-  "level": "medium"
- },
- {
-  "key": "Q4901854",
-  "name": "Bhiwandi Road railway station",
-  "lat": 19.26854,
-  "lon": 73.04565,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7f/Bhiwandi_Road_railway_station_-_Station_board.jpg/960px-Bhiwandi_Road_railway_station_-_Station_board.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Bhiwandi_Road_railway_station_-_Station_board.jpg",
-  "neighbours": 0,
-  "level": "hard"
- },
- {
-  "key": "Q4940545",
-  "name": "Bombay Castle",
-  "lat": 18.93194,
-  "lon": 72.83778,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6d/Bombay_Castle%2C_1666.jpg/960px-Bombay_Castle%2C_1666.jpg",
-  "author": "British Library",
-  "licence": "No restrictions",
-  "source": "https://commons.wikimedia.org/wiki/File:Bombay_Castle,_1666.jpg",
-  "neighbours": 27,
-  "level": "medium"
- },
- {
   "key": "Q4945504",
   "name": "Borivali",
   "lat": 19.23,
@@ -886,30 +610,6 @@
   "source": "https://commons.wikimedia.org/wiki/File:Skyscrapers_of_Mumbai_viewed_from_'National_Park,_Borivili.jpg",
   "neighbours": 1,
   "level": "hard"
- },
- {
-  "key": "Q4945508",
-  "name": "Borivali railway station",
-  "lat": 19.22874,
-  "lon": 72.85641,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/14/Borivali_Station_entrance_-_east.jpg/960px-Borivali_Station_entrance_-_east.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Borivali_Station_entrance_-_east.jpg",
-  "neighbours": 1,
-  "level": "medium"
- },
- {
-  "key": "Q5003980",
-  "name": "Byculla railway station",
-  "lat": 18.97695,
-  "lon": 72.83321,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9a/Byculla_Railway_Station_1.jpg/960px-Byculla_Railway_Station_1.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Byculla_Railway_Station_1.jpg",
-  "neighbours": 2,
-  "level": "medium"
  },
  {
   "key": "Q5009065",
@@ -972,42 +672,6 @@
   "level": "hard"
  },
  {
-  "key": "Q5090350",
-  "name": "Chembur railway station",
-  "lat": 19.06237,
-  "lon": 72.90171,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9a/Chembur_station.jpg/960px-Chembur_station.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Chembur_station.jpg",
-  "neighbours": 1,
-  "level": "medium"
- },
- {
-  "key": "Q5100314",
-  "name": "Chinchpokli railway station",
-  "lat": 18.98679,
-  "lon": 72.83266,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Chinchpokli_stationboard.jpg/960px-Chinchpokli_stationboard.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Chinchpokli_stationboard.jpg",
-  "neighbours": 6,
-  "level": "medium"
- },
- {
-  "key": "Q5116212",
-  "name": "Chunabhatti railway station",
-  "lat": 19.05165,
-  "lon": 72.86905,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/be/Chunabhatti_railway_station.jpg/960px-Chunabhatti_railway_station.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Chunabhatti_railway_station.jpg",
-  "neighbours": 3,
-  "level": "medium"
- },
- {
   "key": "Q5118143",
   "name": "Churchgate railway station",
   "lat": 18.93489,
@@ -1017,54 +681,6 @@
   "licence": "CC BY 3.0",
   "source": "https://commons.wikimedia.org/wiki/File:ChurchGateStation.jpg",
   "neighbours": 23,
-  "level": "medium"
- },
- {
-  "key": "Q5121186",
-  "name": "Charni Road railway station",
-  "lat": 18.95156,
-  "lon": 72.81863,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/be/Railway_station_in_mumbai.JPG/960px-Railway_station_in_mumbai.JPG",
-  "author": "Ananyaalien",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Railway_station_in_mumbai.JPG",
-  "neighbours": 6,
-  "level": "medium"
- },
- {
-  "key": "Q5121321",
-  "name": "Currey Road railway station",
-  "lat": 18.9937,
-  "lon": 72.83266,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4c/Currey_Road.jpg/960px-Currey_Road.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Currey_Road.jpg",
-  "neighbours": 5,
-  "level": "medium"
- },
- {
-  "key": "Q5121780",
-  "name": "Reay Road railway station",
-  "lat": 18.97744,
-  "lon": 72.84421,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ec/Reay_Road.jpg/960px-Reay_Road.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Reay_Road.jpg",
-  "neighbours": 2,
-  "level": "medium"
- },
- {
-  "key": "Q5121871",
-  "name": "Dockyard Road railway station",
-  "lat": 18.96642,
-  "lon": 72.84413,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/Dockyard_Road.jpg/960px-Dockyard_Road.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Dockyard_Road.jpg",
-  "neighbours": 2,
   "level": "medium"
  },
  {
@@ -1116,18 +732,6 @@
   "level": "easy"
  },
  {
-  "key": "Q5166965",
-  "name": "Dalal Street",
-  "lat": 18.92947,
-  "lon": 72.83309,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/30/Dalal_Street_sign.jpg/960px-Dalal_Street_sign.jpg",
-  "author": "Nick Gray",
-  "licence": "CC BY-SA 2.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Dalal_Street_sign.jpg",
-  "neighbours": 29,
-  "level": "medium"
- },
- {
   "key": "Q5175691",
   "name": "Cotton Green railway station",
   "lat": 18.98621,
@@ -1138,18 +742,6 @@
   "source": "https://commons.wikimedia.org/wiki/File:Cotton_Green_Station.jpg",
   "neighbours": 2,
   "level": "medium"
- },
- {
-  "key": "Q5179489",
-  "name": "Sir Cowasji Jehangir Public Hall",
-  "lat": 18.92592,
-  "lon": 72.83134,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d7/NGMA_Mumbai_housed_in_Sir_Cowasji_Jehangir_Public_Hall.jpg/960px-NGMA_Mumbai_housed_in_Sir_Cowasji_Jehangir_Public_Hall.jpg",
-  "author": "DesiBoy101",
-  "licence": "CC BY 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:NGMA_Mumbai_housed_in_Sir_Cowasji_Jehangir_Public_Hall.jpg",
-  "neighbours": 26,
-  "level": "hard"
  },
  {
   "key": "Q5182895",
@@ -1164,30 +756,6 @@
   "level": "easy"
  },
  {
-  "key": "Q5193802",
-  "name": "Cumbala Hill",
-  "lat": 18.96583,
-  "lon": 72.80583,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8b/BAXTER_%281882%29_Bombay%2C_view_from_Cumballa_Hill.jpg/960px-BAXTER_%281882%29_Bombay%2C_view_from_Cumballa_Hill.jpg",
-  "author": "Unknown author",
-  "licence": "Public domain",
-  "source": "https://commons.wikimedia.org/wiki/File:BAXTER_(1882)_Bombay,_view_from_Cumballa_Hill.jpg",
-  "neighbours": 4,
-  "level": "medium"
- },
- {
-  "key": "Q5207892",
-  "name": "Dadabhai Naoroji Road",
-  "lat": 18.9325,
-  "lon": 72.8317,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c2/Crawford_Market_2008.jpg/960px-Crawford_Market_2008.jpg",
-  "author": "Nicholas ( Nichalp )",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Crawford_Market_2008.jpg",
-  "neighbours": 32,
-  "level": "hard"
- },
- {
   "key": "Q5207922",
   "name": "Dadar railway station",
   "lat": 19.01834,
@@ -1196,18 +764,6 @@
   "author": "Shabbir Siraj",
   "licence": "CC BY 2.0",
   "source": "https://commons.wikimedia.org/wiki/File:Dadar_Station.jpg",
-  "neighbours": 1,
-  "level": "medium"
- },
- {
-  "key": "Q5208848",
-  "name": "Dahisar railway station",
-  "lat": 19.25017,
-  "lon": 72.85959,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b9/Dahisar_Railway_station_platformboard.jpg/960px-Dahisar_Railway_station_platformboard.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Dahisar_Railway_station_platformboard.jpg",
   "neighbours": 1,
   "level": "medium"
  },
@@ -1222,42 +778,6 @@
   "source": "https://commons.wikimedia.org/wiki/File:Worli_Fort_Mumbai.jpg",
   "neighbours": 0,
   "level": "easy"
- },
- {
-  "key": "Q5226365",
-  "name": "Sandhurst Road railway station",
-  "lat": 18.96083,
-  "lon": 72.83951,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Sandhurst_Road.jpg/960px-Sandhurst_Road.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Sandhurst_Road.jpg",
-  "neighbours": 4,
-  "level": "medium"
- },
- {
-  "key": "Q5226483",
-  "name": "Grant Road railway station",
-  "lat": 18.9634,
-  "lon": 72.8161,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d0/Grant_Road.jpg/960px-Grant_Road.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Grant_Road.jpg",
-  "neighbours": 6,
-  "level": "medium"
- },
- {
-  "key": "Q5227678",
-  "name": "Dativali railway station",
-  "lat": 19.18701,
-  "lon": 73.05905,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cf/Dativali_railway_station_-_Station_board.jpg/960px-Dativali_railway_station_-_Station_board.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Dativali_railway_station_-_Station_board.jpg",
-  "neighbours": 0,
-  "level": "hard"
  },
  {
   "key": "Q52373788",
@@ -1284,18 +804,6 @@
   "level": "easy"
  },
  {
-  "key": "Q5289983",
-  "name": "Dombivli railway station",
-  "lat": 19.21822,
-  "lon": 73.0869,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/df/Dombivli_railway_station_-_Stationboard.jpg/960px-Dombivli_railway_station_-_Stationboard.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Dombivli_railway_station_-_Stationboard.jpg",
-  "neighbours": 0,
-  "level": "medium"
- },
- {
   "key": "Q5296013",
   "name": "Dongri Fort",
   "lat": 19.30928,
@@ -1317,18 +825,6 @@
   "licence": "CC BY 3.0",
   "source": "https://commons.wikimedia.org/wiki/File:Dr._Bhau_Daji_Lad_Museum,_esterno_01.jpg",
   "neighbours": 3,
-  "level": "medium"
- },
- {
-  "key": "Q5367292",
-  "name": "Prabhadevi railway station",
-  "lat": 19.00694,
-  "lon": 72.83543,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/36/Elphinstone_Road.jpg/960px-Elphinstone_Road.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Elphinstone_Road.jpg",
-  "neighbours": 1,
   "level": "medium"
  },
  {
@@ -1416,30 +912,6 @@
   "level": "hard"
  },
  {
-  "key": "Q5555617",
-  "name": "Ghansoli railway station",
-  "lat": 19.11638,
-  "lon": 73.00715,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/Entrance_-_Ghansoli.jpg/960px-Entrance_-_Ghansoli.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Entrance_-_Ghansoli.jpg",
-  "neighbours": 0,
-  "level": "medium"
- },
- {
-  "key": "Q5555923",
-  "name": "Ghatkopar railway station",
-  "lat": 19.08599,
-  "lon": 72.90859,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/89/Ghatkopar_platform_board.jpg/960px-Ghatkopar_platform_board.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Ghatkopar_platform_board.jpg",
-  "neighbours": 0,
-  "level": "medium"
- },
- {
   "key": "Q5564239",
   "name": "Girgaum Chowpatty",
   "lat": 18.951,
@@ -1452,30 +924,6 @@
   "level": "easy"
  },
  {
-  "key": "Q5586150",
-  "name": "Goregaon railway station",
-  "lat": 19.16445,
-  "lon": 72.84939,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/ba/Goregaon_railway_stationx.jpg/960px-Goregaon_railway_stationx.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Goregaon_railway_stationx.jpg",
-  "neighbours": 0,
-  "level": "medium"
- },
- {
-  "key": "Q5588575",
-  "name": "Govandi railway station",
-  "lat": 19.055,
-  "lon": 72.9156,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2a/Govandi_stationboard.jpg/960px-Govandi_stationboard.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Govandi_stationboard.jpg",
-  "neighbours": 0,
-  "level": "medium"
- },
- {
   "key": "Q5589979",
   "name": "Gowalia Tank",
   "lat": 18.9625,
@@ -1485,18 +933,6 @@
   "licence": "CC BY-SA 3.0",
   "source": "https://commons.wikimedia.org/wiki/File:August_Kranti_Maidan,_Mumbai2.JPG",
   "neighbours": 9,
-  "level": "medium"
- },
- {
-  "key": "Q5620449",
-  "name": "Guru Tegh Bahadur Nagar railway station",
-  "lat": 19.03773,
-  "lon": 72.86411,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/GTB_-_1.jpg/960px-GTB_-_1.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:GTB_-_1.jpg",
-  "neighbours": 1,
   "level": "medium"
  },
  {
@@ -1560,30 +996,6 @@
   "level": "hard"
  },
  {
-  "key": "Q61499023",
-  "name": "RBI Monetary Museum",
-  "lat": 18.93411,
-  "lon": 72.83655,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/14/RBI_Museum.jpg/960px-RBI_Museum.jpg",
-  "author": "Reshub",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:RBI_Museum.jpg",
-  "neighbours": 26,
-  "level": "hard"
- },
- {
-  "key": "Q6214732",
-  "name": "Jogeshwari railway station",
-  "lat": 19.13655,
-  "lon": 72.84907,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/Jogeshwari_Station.jpg/960px-Jogeshwari_Station.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Jogeshwari_Station.jpg",
-  "neighbours": 1,
-  "level": "medium"
- },
- {
   "key": "Q6214734",
   "name": "Jogeshwari Caves",
   "lat": 19.13884,
@@ -1606,18 +1018,6 @@
   "source": "https://commons.wikimedia.org/wiki/File:Joggerspark.JPG",
   "neighbours": 2,
   "level": "hard"
- },
- {
-  "key": "Q6301980",
-  "name": "Juchandra railway station",
-  "lat": 19.35986,
-  "lon": 72.87245,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f3/Juchandra_railway_station_-_Station_board.jpg/960px-Juchandra_railway_station_-_Station_board.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Juchandra_railway_station_-_Station_board.jpg",
-  "neighbours": 0,
-  "level": "medium"
  },
  {
   "key": "Q6345392",
@@ -1644,30 +1044,6 @@
   "level": "medium"
  },
  {
-  "key": "Q6354779",
-  "name": "Kalwa railway station",
-  "lat": 19.19605,
-  "lon": 72.99765,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2a/Kalva_railway_station_-_Stationboard.jpg/960px-Kalva_railway_station_-_Stationboard.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Kalva_railway_station_-_Stationboard.jpg",
-  "neighbours": 0,
-  "level": "medium"
- },
- {
-  "key": "Q6354881",
-  "name": "Kalyan railway station",
-  "lat": 19.23472,
-  "lon": 73.12974,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9f/Kalyan_Junction_railway_station_-_Stationboard.jpg/960px-Kalyan_Junction_railway_station_-_Stationboard.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Kalyan_Junction_railway_station_-_Stationboard.jpg",
-  "neighbours": 0,
-  "level": "easy"
- },
- {
   "key": "Q6355601",
   "name": "Kamala Nehru Park",
   "lat": 18.95506,
@@ -1678,30 +1054,6 @@
   "source": "https://commons.wikimedia.org/wiki/File:Boot_in_kamala_Nehru_Park.jpg",
   "neighbours": 4,
   "level": "easy"
- },
- {
-  "key": "Q6361555",
-  "name": "Kandivali railway station",
-  "lat": 19.20455,
-  "lon": 72.8521,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/80/Kandivali_railway_station_-_Overview.jpg/960px-Kandivali_railway_station_-_Overview.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Kandivali_railway_station_-_Overview.jpg",
-  "neighbours": 0,
-  "level": "medium"
- },
- {
-  "key": "Q6363526",
-  "name": "Kanjurmarg railway station",
-  "lat": 19.12818,
-  "lon": 72.92804,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e0/Kanjurmarg_railway_station.jpg/960px-Kanjurmarg_railway_station.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Kanjurmarg_railway_station.jpg",
-  "neighbours": 0,
-  "level": "medium"
  },
  {
   "key": "Q638398",
@@ -1728,54 +1080,6 @@
   "level": "medium"
  },
  {
-  "key": "Q6400596",
-  "name": "Kharbao railway station",
-  "lat": 19.29725,
-  "lon": 72.98344,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/Kharbav_railway_station_-_Station_board.jpg/960px-Kharbav_railway_station_-_Station_board.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Kharbav_railway_station_-_Station_board.jpg",
-  "neighbours": 0,
-  "level": "medium"
- },
- {
-  "key": "Q6400640",
-  "name": "Kharghar railway station",
-  "lat": 19.02583,
-  "lon": 73.05917,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e9/Kharghar_Railway_Station.jpg/960px-Kharghar_Railway_Station.jpg",
-  "author": "Shailendra Kamath",
-  "licence": "CC0",
-  "source": "https://commons.wikimedia.org/wiki/File:Kharghar_Railway_Station.jpg",
-  "neighbours": 0,
-  "level": "medium"
- },
- {
-  "key": "Q6410874",
-  "name": "King's Circle railway station",
-  "lat": 19.03169,
-  "lon": 72.85781,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e5/Kings_Circle.jpg/960px-Kings_Circle.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Kings_Circle.jpg",
-  "neighbours": 2,
-  "level": "medium"
- },
- {
-  "key": "Q6431000",
-  "name": "Kopar railway station",
-  "lat": 19.21135,
-  "lon": 73.07784,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e5/Kopar_railway_station_-_Stationboard.jpg/960px-Kopar_railway_station_-_Stationboard.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Kopar_railway_station_-_Stationboard.jpg",
-  "neighbours": 0,
-  "level": "medium"
- },
- {
   "key": "Q6431003",
   "name": "Kopar Khairane railway station",
   "lat": 19.10306,
@@ -1784,18 +1088,6 @@
   "author": "Kshailesh04 at English Wikipedia",
   "licence": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Kopar_Khairne_station.jpg",
-  "neighbours": 0,
-  "level": "medium"
- },
- {
-  "key": "Q6446148",
-  "name": "Kurla railway station",
-  "lat": 19.06522,
-  "lon": 72.87937,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/89/Kurla_railway_stationboard.jpg/960px-Kurla_railway_stationboard.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Kurla_railway_stationboard.jpg",
   "neighbours": 0,
   "level": "medium"
  },
@@ -1908,18 +1200,6 @@
   "level": "hard"
  },
  {
-  "key": "Q6693696",
-  "name": "Lower Parel railway station",
-  "lat": 18.99621,
-  "lon": 72.83058,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/79/Lower_Parel_main_entrance.jpg/960px-Lower_Parel_main_entrance.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Lower_Parel_main_entrance.jpg",
-  "neighbours": 4,
-  "level": "medium"
- },
- {
   "key": "Q6732862",
   "name": "Mahakali Caves",
   "lat": 19.13044,
@@ -1942,42 +1222,6 @@
   "source": "https://commons.wikimedia.org/wiki/File:Mahalakshmi_Temple,_Mumbai.jpg",
   "neighbours": 2,
   "level": "easy"
- },
- {
-  "key": "Q6732924",
-  "name": "Mahalaxmi railway station",
-  "lat": 18.9821,
-  "lon": 72.82391,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Mahalaxmi_Station_x.jpg/960px-Mahalaxmi_Station_x.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Mahalaxmi_Station_x.jpg",
-  "neighbours": 3,
-  "level": "medium"
- },
- {
-  "key": "Q6734003",
-  "name": "Mahim Junction railway station",
-  "lat": 19.04055,
-  "lon": 72.84688,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/Mahim_Junction.jpg/960px-Mahim_Junction.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Mahim_Junction.jpg",
-  "neighbours": 2,
-  "level": "medium"
- },
- {
-  "key": "Q6740940",
-  "name": "Malad railway station",
-  "lat": 19.18709,
-  "lon": 72.84917,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6c/Malad_stationboard_-_Marathi.jpg/960px-Malad_stationboard_-_Marathi.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Malad_stationboard_-_Marathi.jpg",
-  "neighbours": 0,
-  "level": "medium"
  },
  {
   "key": "Q6741274",
@@ -2016,66 +1260,6 @@
   "level": "easy"
  },
  {
-  "key": "Q6750519",
-  "name": "Mankhurd railway station",
-  "lat": 19.0481,
-  "lon": 72.9317,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/Mankhurd_station.jpg/960px-Mankhurd_station.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Mankhurd_station.jpg",
-  "neighbours": 0,
-  "level": "medium"
- },
- {
-  "key": "Q6751559",
-  "name": "Mansarovar railway station",
-  "lat": 19.01632,
-  "lon": 73.08088,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/30/Mansarovar_station_-_Platformboard.jpg/960px-Mansarovar_station_-_Platformboard.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Mansarovar_station_-_Platformboard.jpg",
-  "neighbours": 0,
-  "level": "medium"
- },
- {
-  "key": "Q6764160",
-  "name": "Marine Lines railway station",
-  "lat": 18.94605,
-  "lon": 72.82353,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Marine_Lines.jpg/960px-Marine_Lines.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Marine_Lines.jpg",
-  "neighbours": 8,
-  "level": "hard"
- },
- {
-  "key": "Q6791975",
-  "name": "Matunga railway station",
-  "lat": 19.02768,
-  "lon": 72.85029,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/Matunga_stationboard.jpg/960px-Matunga_stationboard.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Matunga_stationboard.jpg",
-  "neighbours": 3,
-  "level": "medium"
- },
- {
-  "key": "Q6791976",
-  "name": "Matunga Road railway station",
-  "lat": 19.02861,
-  "lon": 72.84714,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Matunga_Road_railway_station.jpg/960px-Matunga_Road_railway_station.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Matunga_Road_railway_station.jpg",
-  "neighbours": 3,
-  "level": "medium"
- },
- {
   "key": "Q6824505",
   "name": "Metro INOX",
   "lat": 18.94294,
@@ -2085,42 +1269,6 @@
   "licence": "CC BY-SA 4.0",
   "source": "https://commons.wikimedia.org/wiki/File:Metro_INOX_Cinemas,_Mumbai.jpg",
   "neighbours": 14,
-  "level": "hard"
- },
- {
-  "key": "Q6872241",
-  "name": "Mira Road railway station",
-  "lat": 19.2803,
-  "lon": 72.85607,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f2/Mira_Road_platformboard.jpg/960px-Mira_Road_platformboard.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Mira_Road_platformboard.jpg",
-  "neighbours": 0,
-  "level": "medium"
- },
- {
-  "key": "Q6935218",
-  "name": "Mulund railway station",
-  "lat": 19.17235,
-  "lon": 72.95693,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/Mulund_Station_%282%29.jpg/960px-Mulund_Station_%282%29.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Mulund_Station_(2).jpg",
-  "neighbours": 0,
-  "level": "medium"
- },
- {
-  "key": "Q6935372",
-  "name": "Mumbra railway station",
-  "lat": 19.19022,
-  "lon": 73.02326,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ee/Mumbra_railway_station_-_stationboard.jpg/960px-Mumbra_railway_station_-_stationboard.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Mumbra_railway_station_-_stationboard.jpg",
-  "neighbours": 0,
   "level": "hard"
  },
  {
@@ -2136,54 +1284,6 @@
   "level": "hard"
  },
  {
-  "key": "Q695852",
-  "name": "Bombay High Court",
-  "lat": 18.93118,
-  "lon": 72.83046,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/Justice_Dalveer_Bhandari_felicitated.jpg/960px-Justice_Dalveer_Bhandari_felicitated.jpg",
-  "author": "Nagarji",
-  "licence": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Justice_Dalveer_Bhandari_felicitated.jpg",
-  "neighbours": 31,
-  "level": "medium"
- },
- {
-  "key": "Q6959458",
-  "name": "Nahur railway station",
-  "lat": 19.15465,
-  "lon": 72.94668,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/14/Nahur_railway_station.jpg/960px-Nahur_railway_station.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Nahur_railway_station.jpg",
-  "neighbours": 0,
-  "level": "medium"
- },
- {
-  "key": "Q6959544",
-  "name": "Naigaon railway station",
-  "lat": 19.35087,
-  "lon": 72.84595,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e1/Naigaon_stationboard.jpg/960px-Naigaon_stationboard.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Naigaon_stationboard.jpg",
-  "neighbours": 0,
-  "level": "medium"
- },
- {
-  "key": "Q6981598",
-  "name": "Navade Road railway station",
-  "lat": 19.05337,
-  "lon": 73.10318,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Navde_Road_railway_station_-_Station_board.jpg/960px-Navde_Road_railway_station_-_Station_board.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Navde_Road_railway_station_-_Station_board.jpg",
-  "neighbours": 0,
-  "level": "medium"
- },
- {
   "key": "Q7113212",
   "name": "Oval Maidan",
   "lat": 18.92953,
@@ -2194,42 +1294,6 @@
   "source": "https://commons.wikimedia.org/wiki/File:Mumbai,_India,_Oval_Maidan_recreational_field.jpg",
   "neighbours": 29,
   "level": "hard"
- },
- {
-  "key": "Q7131981",
-  "name": "Panvel railway station",
-  "lat": 18.99092,
-  "lon": 73.12176,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/Panvel_railway_station_-_Entrance.jpg/960px-Panvel_railway_station_-_Entrance.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Panvel_railway_station_-_Entrance.jpg",
-  "neighbours": 0,
-  "level": "medium"
- },
- {
-  "key": "Q7245963",
-  "name": "Prithvi Theatre",
-  "lat": 19.10622,
-  "lon": 72.82572,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/Indian_Writer_Habib_Tanvir.jpg/960px-Indian_Writer_Habib_Tanvir.jpg",
-  "author": "Sanjay Vaidya",
-  "licence": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Indian_Writer_Habib_Tanvir.jpg",
-  "neighbours": 1,
-  "level": "medium"
- },
- {
-  "key": "Q7278492",
-  "name": "Rabale railway station",
-  "lat": 19.13666,
-  "lon": 73.0028,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/00/Entrance_-_rabale.jpg/960px-Entrance_-_rabale.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Entrance_-_rabale.jpg",
-  "neighbours": 0,
-  "level": "medium"
  },
  {
   "key": "Q7285587",
@@ -2304,30 +1368,6 @@
   "level": "medium"
  },
  {
-  "key": "Q7418902",
-  "name": "Sanpada, Navi Mumbai",
-  "lat": 19.066,
-  "lon": 73.0096,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/10/Sanpada_station_-_Platformboard.jpg/960px-Sanpada_station_-_Platformboard.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Sanpada_station_-_Platformboard.jpg",
-  "neighbours": 0,
-  "level": "medium"
- },
- {
-  "key": "Q7420001",
-  "name": "Santacruz railway station",
-  "lat": 19.08202,
-  "lon": 72.84134,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/Santacruz_Station.jpg/960px-Santacruz_Station.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Santacruz_Station.jpg",
-  "neighbours": 0,
-  "level": "medium"
- },
- {
   "key": "Q7425788",
   "name": "Sassoon Docks",
   "lat": 18.91161,
@@ -2340,18 +1380,6 @@
   "level": "hard"
  },
  {
-  "key": "Q7458298",
-  "name": "Sewri railway station",
-  "lat": 18.9987,
-  "lon": 72.8545,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/Sewri_platformboard.jpg/960px-Sewri_platformboard.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Sewri_platformboard.jpg",
-  "neighbours": 1,
-  "level": "medium"
- },
- {
   "key": "Q7458299",
   "name": "Sewri Fort",
   "lat": 19.00063,
@@ -2362,18 +1390,6 @@
   "source": "https://commons.wikimedia.org/wiki/File:Sewri_fort_courtyard.jpg",
   "neighbours": 1,
   "level": "easy"
- },
- {
-  "key": "Q7461421",
-  "name": "Shahad railway station",
-  "lat": 19.2447,
-  "lon": 73.15861,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/40/Shahad_railway_station_-_Platform_board.jpg/960px-Shahad_railway_station_-_Platform_board.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Shahad_railway_station_-_Platform_board.jpg",
-  "neighbours": 0,
-  "level": "hard"
  },
  {
   "key": "Q7499202",
@@ -2400,18 +1416,6 @@
   "level": "medium"
  },
  {
-  "key": "Q7508100",
-  "name": "Siddharth College of Law, Mumbai",
-  "lat": 18.931,
-  "lon": 72.8306,
-  "photo": "https://upload.wikimedia.org/wikipedia/commons/9/9e/Prof.Pandit.Madhavacharya_Shastri.jpg",
-  "author": "Basantlal",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Prof.Pandit.Madhavacharya_Shastri.jpg",
-  "neighbours": 30,
-  "level": "hard"
- },
- {
   "key": "Q7525357",
   "name": "Sion Hillock Fort",
   "lat": 19.04666,
@@ -2422,18 +1426,6 @@
   "source": "https://commons.wikimedia.org/wiki/File:@_Sion_Fort_-_panoramio_(8).jpg",
   "neighbours": 3,
   "level": "easy"
- },
- {
-  "key": "Q7525368",
-  "name": "Sion railway station",
-  "lat": 19.04772,
-  "lon": 72.86426,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/ba/Sion_Railway_Station.jpg/960px-Sion_Railway_Station.jpg",
-  "author": "Trinidade",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Sion_Railway_Station.jpg",
-  "neighbours": 4,
-  "level": "medium"
  },
  {
   "key": "Q7586832",
@@ -2484,18 +1476,6 @@
   "level": "hard"
  },
  {
-  "key": "Q7680276",
-  "name": "Taloja Panchnand railway station",
-  "lat": 19.07867,
-  "lon": 73.08822,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/75/Taloja_Panchnand_railway_station_-_Station_board.jpg/960px-Taloja_Panchnand_railway_station_-_Station_board.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Taloja_Panchnand_railway_station_-_Station_board.jpg",
-  "neighbours": 0,
-  "level": "hard"
- },
- {
   "key": "Q768339",
   "name": "Global Vipassana Pagoda",
   "lat": 19.22806,
@@ -2506,42 +1486,6 @@
   "source": "https://commons.wikimedia.org/wiki/File:Global_Vipassana_Pagoda_1.jpg",
   "neighbours": 1,
   "level": "easy"
- },
- {
-  "key": "Q7709438",
-  "name": "Thakurli railway station",
-  "lat": 19.22577,
-  "lon": 73.09768,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/Thakurli_railway_station.jpg/960px-Thakurli_railway_station.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Thakurli_railway_station.jpg",
-  "neighbours": 0,
-  "level": "hard"
- },
- {
-  "key": "Q7710247",
-  "name": "Thane railway station",
-  "lat": 19.18576,
-  "lon": 72.97542,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/Thane_station.jpg/960px-Thane_station.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Thane_station.jpg",
-  "neighbours": 0,
-  "level": "easy"
- },
- {
-  "key": "Q7802036",
-  "name": "Tilak Nagar railway station",
-  "lat": 19.0658,
-  "lon": 72.8899,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/Tialk_Nagar_stationboard_-_1.jpg/960px-Tialk_Nagar_stationboard_-_1.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Tialk_Nagar_stationboard_-_1.jpg",
-  "neighbours": 1,
-  "level": "medium"
  },
  {
   "key": "Q7853749",
@@ -2556,30 +1500,6 @@
   "level": "hard"
  },
  {
-  "key": "Q7878931",
-  "name": "Ulhasnagar railway station",
-  "lat": 19.21822,
-  "lon": 73.16347,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Ulhasnagar_station.jpg/960px-Ulhasnagar_station.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Ulhasnagar_station.jpg",
-  "neighbours": 0,
-  "level": "hard"
- },
- {
-  "key": "Q7916309",
-  "name": "Vasai Road railway station",
-  "lat": 19.38245,
-  "lon": 72.83222,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a1/Vasai_Road_stationboard.jpg/960px-Vasai_Road_stationboard.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Vasai_Road_stationboard.jpg",
-  "neighbours": 0,
-  "level": "medium"
- },
- {
   "key": "Q7916505",
   "name": "Vashi railway station",
   "lat": 19.0632,
@@ -2588,30 +1508,6 @@
   "author": "Karthik Nadar",
   "licence": "CC BY-SA 4.0",
   "source": "https://commons.wikimedia.org/wiki/File:Vashi_railway_station_aerial_view,_2016.JPG",
-  "neighbours": 0,
-  "level": "medium"
- },
- {
-  "key": "Q7928232",
-  "name": "Vidyavihar railway station",
-  "lat": 19.07926,
-  "lon": 72.89718,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6d/Vidyavihar_stationboard.jpg/960px-Vidyavihar_stationboard.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Vidyavihar_stationboard.jpg",
-  "neighbours": 0,
-  "level": "medium"
- },
- {
-  "key": "Q7929425",
-  "name": "Vikhroli railway station",
-  "lat": 19.11196,
-  "lon": 72.92831,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b9/Vikhroli_railway_station_-_Stationboard.jpg/960px-Vikhroli_railway_station_-_Stationboard.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Vikhroli_railway_station_-_Stationboard.jpg",
   "neighbours": 0,
   "level": "medium"
  },
@@ -2625,30 +1521,6 @@
   "licence": "CC BY-SA 2.0",
   "source": "https://commons.wikimedia.org/wiki/File:Mumbai_Suburban_Railway.jpg",
   "neighbours": 1,
-  "level": "medium"
- },
- {
-  "key": "Q7937069",
-  "name": "Vithalwadi railway station",
-  "lat": 19.22923,
-  "lon": 73.14905,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9d/Vithal_Vadi_railway_station.jpg/960px-Vithal_Vadi_railway_station.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Vithal_Vadi_railway_station.jpg",
-  "neighbours": 0,
-  "level": "hard"
- },
- {
-  "key": "Q7958939",
-  "name": "Vadala Road railway station",
-  "lat": 19.016,
-  "lon": 72.8588,
-  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/Wadala_Road.jpg/960px-Wadala_Road.jpg",
-  "author": "Superfast1111",
-  "licence": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Wadala_Road.jpg",
-  "neighbours": 0,
   "level": "medium"
  },
  {
