@@ -208,3 +208,88 @@ def test_website_visitors_cannot_read_or_write_frame_proposals(db):
     db.execute("set local role anon")
     with pytest.raises(psycopg.errors.InsufficientPrivilege):
         db.execute("select * from frame_links")
+
+
+@pytest.fixture
+def ours(tmp_path):
+    """Our files: a film with a poster and a cast, but no spot, so not on the website."""
+    from data_pipeline.load import read_catalog
+
+    def put(path, *rows):
+        path.parent.mkdir(exist_ok=True)
+        path.write_text("".join(json.dumps(r) + "\n" for r in rows))
+
+    wd = tmp_path / "wikidata"
+    film = {"type": "film", "source": "wikidata"}
+    put(tmp_path / "places_merged.jsonl")
+    put(wd / "productions.jsonl",
+        {**film, "title": "Munna Bhai M.B.B.S.", "year": 2003, "wikidata_qid": "Q262778"},
+        {**film, "title": "Other Film", "year": 2004, "wikidata_qid": "Q7"})  # fmt: skip
+    put(wd / "people.jsonl",
+        {"name": "Sanjay Dutt", "wikidata_qid": "Q11", "source": "wikidata"},
+        {"name": "Someone Else", "wikidata_qid": "Q12", "source": "wikidata"})  # fmt: skip
+    put(wd / "credits.jsonl",
+        {"production_qid": "Q262778", "person_qid": "Q11", "role": "actor"},
+        {"production_qid": "Q7", "person_qid": "Q12", "role": "actor"})  # fmt: skip
+    return tmp_path, read_catalog(tmp_path)
+
+
+NAMES = {"names": ["Munna Bhai M.B.B.S.", "Munnabhai MBBS"], "article": "Munna Bhai M.B.B.S."}
+
+
+def test_one_title_comes_with_its_cast_and_nothing_else(ours):
+    from data_pipeline.load import one_title
+
+    folder, catalog = ours
+    assert catalog.productions == []  # no spot: not for the website
+    assert len(catalog.every_title) == 2
+    c = one_title("Q262778", folder)
+    assert [p.title for p in c.productions] == ["Munna Bhai M.B.B.S."]
+    assert [p.name for p in c.people] == ["Sanjay Dutt"]
+    assert (c.shots, c.places, len(c.credits)) == ([], [], 1)
+
+
+def add_from(folder):
+    return lambda conn, qid: review.add_title(conn, qid, folder, names=lambda _: NAMES)
+
+
+MUNNA = """insert into submissions (production_text, place_text, city, origin) values
+  ('Munna Bhai MBBS', 'Grant Medical College', 'Mumbai', 'article') returning id"""
+
+
+@needs_db
+def test_accepting_a_film_the_website_doesnt_have_adds_it(db, ours):
+    folder, catalog = ours
+    sub = db.execute(MUNNA).fetchone()[0]
+    said: list[str] = []
+    counts = review.walk(db, ask=lambda _: "1 new 18.96 72.83", say=said.append,
+                         known=catalog.every_title, only=sub, add=add_from(folder))  # fmt: skip
+    assert counts == {"accepted": 1, "rejected": 0, "skipped": 0}
+    assert any("not on the website yet" in line for line in said)
+    db.execute("set local role anon")
+    for query in ("p_production => 'munnabhai mbbs'", "p_person => 'Sanjay Dutt'"):
+        seen = db.execute(f"select title, place_name from ask_search({query})").fetchall()
+        assert seen == [("Munna Bhai M.B.B.S.", "Grant Medical College")]
+
+
+@needs_db
+@pytest.mark.parametrize("answer", ["1 new 123 72.83", "0 new 18.96 72.83", "9 new 18.96 72.83"])
+def test_a_wrong_answer_adds_no_film(db, ours, answer):
+    folder, catalog = ours
+    sub = db.execute(MUNNA).fetchone()[0]
+    counts = review.walk(db, ask=lambda _: answer, say=lambda _: None,
+                         known=catalog.every_title, only=sub, add=add_from(folder))  # fmt: skip
+    assert counts["skipped"] == 1
+    found = db.execute("select count(*) from productions where wikidata_qid = 'Q262778'")
+    assert found.fetchone()[0] == 0
+
+
+@needs_db
+def test_a_film_the_website_has_under_another_name_is_offered_once(db, ours):
+    _, catalog = ours
+    db.execute("insert into productions (title, type, wikidata_qid, source) "
+               "values ('Doctor Munna', 'film', 'Q262778', 'test')")  # fmt: skip
+    sub = db.execute(MUNNA).fetchone()[0]
+    item = next(i for i in review.pending(db) if i.id == sub)
+    titles, _ = review.offered(db, item, catalog.every_title)
+    assert [(t.title, t.id is not None) for t in titles] == [("Doctor Munna", True)]
