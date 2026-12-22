@@ -37,6 +37,11 @@ questions, odd links) found eleven problems. The website ones are in ADR-029
 - **Wrong place.** A named title or person with nothing at the place asked
   about is searched again without the city, then the place, and the answer
   says so (`widened`).
+- **Any city.** The model could only name nine cities from the first catalogue,
+  so "Om Shanti Om in Chennai" lost its city and showed Mumbai with no note.
+  It may now name any city; links and markup are dropped as for titles, and the
+  database only compares it as a value. Bombay and the Hindi names become
+  Mumbai in code.
 
 ## Checked
 

@@ -123,8 +123,7 @@ def test_the_question_is_sent_as_quoted_data(fakes):
 def test_links_and_markup_from_the_model_are_dropped():
     f = Filters(production="http://evil.example", person="<script>", place="Gateway of India")
     assert (f.production, f.person, f.place) == (None, None, "Gateway of India")
-    with pytest.raises(ValueError):
-        Filters(city="Paris")
+    assert Filters(city="https://evil.example").city is None
 
 
 def test_repeated_questions_are_answered_from_memory(fakes):
@@ -222,3 +221,30 @@ def test_a_place_with_no_films_is_not_widened(fakes):
         body = c.post("/ask", json={"question": "films at Chapora Fort"}).json()
     assert (body["status"], body["widened"]) == ("not_in_shotspot", False)
     assert len(fakes.db_calls) == 1
+
+
+def test_a_city_we_have_nothing_in_is_kept_so_the_answer_can_say_so(fakes):
+    # Chennai wasn't on a fixed list, so Mumbai spots were shown without a note.
+    fakes.filters = {"filming": True, "production": "Om Shanti Om", "person": None, "place": None,
+                     "city": "Chennai", "type": None}  # fmt: skip
+
+    def db(request):
+        return httpx.Response(200, json=[] if json.loads(request.content)["p_city"] else [ROW])
+
+    fakes.db = db
+    with make_client(fakes) as c:
+        body = c.post("/ask", json={"question": "Where was Om Shanti Om shot in Chennai?"}).json()
+    assert (body["status"], body["widened"]) == ("answered", True)
+    # The model may name any city: no list in the schema to leave one out of.
+    city = json.loads(fakes.groq_calls[0].content)["response_format"]["json_schema"]["schema"][
+        "properties"
+    ]["city"]
+    assert "enum" not in city
+
+
+@pytest.mark.parametrize(
+    ("said", "city"),
+    [("Bombay", "Mumbai"), ("मुंबई", "Mumbai"), ("Pune", "Pune"), ("<b>x</b>", None), (None, None)],
+)
+def test_city_names(said, city):
+    assert Filters(city=said).city == city
