@@ -115,10 +115,13 @@ def like(text: str) -> str:
 
 def candidates(conn, item: Item, limit: int = 5) -> tuple[list[tuple], list[tuple]]:
     """Titles and places that might be the ones a suggestion means."""
+    # "King (2026 film)" is "King" on the website: the brackets are Wikipedia's.
+    name, year = aliases.split_title(item.title)
     titles = conn.execute(
         """select id, title, year, type from productions where lower(title) like %s
-           order by (lower(title) = lower(%s)) desc, year desc nulls last limit %s""",
-        (like(item.title), item.title, limit),
+           order by (lower(title) = lower(%s)) desc, (year = %s) desc nulls last,
+                    year desc nulls last limit %s""",
+        (like(name), name, year, limit),
     ).fetchall()
     places = conn.execute(
         """select id, name, city from places where lower(name) like %s
@@ -152,8 +155,12 @@ def offered(
     """What to pick from: titles and places on the website, and the titles we
     know with exactly this name (also under a name the website doesn't use)."""
     rows, places = candidates(conn, item, limit)
-    name = aliases.key(item.title)
-    same = [p for p in known if p.wikidata_qid and name and aliases.key(p.title) == name]
+    name = aliases.key(aliases.split_title(item.title)[0])
+    same = [
+        p
+        for p in known
+        if p.wikidata_qid and name and aliases.key(aliases.split_title(p.title)[0]) == name
+    ]
     live: dict[str, Title] = {}
     for qid, pid, title, year, kind in conn.execute(
         "select wikidata_qid, id, title, year, type from productions where wikidata_qid = any(%s)",
