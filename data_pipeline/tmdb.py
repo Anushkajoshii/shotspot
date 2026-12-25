@@ -61,6 +61,12 @@ def poster_url(path: Any) -> str | None:
     return None
 
 
+def year_of(hit: dict) -> int | None:
+    """The release year in a TMDB answer, if it gives a real date."""
+    date_text = str(hit.get("release_date") or hit.get("first_air_date") or "")
+    return int(date_text[:4]) if re.match(r"(18|19|20)\d\d-", date_text) else None
+
+
 def pick(found: dict, kind: str) -> dict | None:
     """The first result of the right kind from a /find answer."""
     results = found.get(f"{kind}_results") or []
@@ -112,6 +118,7 @@ def find(client: PoliteClient, prod: Production) -> TmdbMatch | None:
                 production_qid=prod.wikidata_qid,
                 tmdb_id=hit["id"],
                 poster_url=poster_url(hit.get("poster_path")),
+                year=year_of(hit),
             )
     hit = search_exact(client, prod, kind)
     if hit:
@@ -119,6 +126,7 @@ def find(client: PoliteClient, prod: Production) -> TmdbMatch | None:
             production_qid=prod.wikidata_qid,
             tmdb_id=hit["id"],
             poster_url=poster_url(hit.get("poster_path")),
+            year=year_of(hit),
         )
     return None
 

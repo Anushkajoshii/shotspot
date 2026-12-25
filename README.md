@@ -33,7 +33,7 @@ You see a street in a Bollywood song and wonder: *where in Mumbai is that, and c
 
 ```mermaid
 flowchart LR
-    U[👤 Visitor] --> WEB[Web app<br/>Next.js on Vercel]
+    U[👤 Visitor] --> WEB[Web app<br/>Next.js on Cloudflare<br/>and Vercel]
     WEB -- photo --> API
     WEB -- question --> ASK
 
@@ -64,7 +64,7 @@ flowchart LR
 2. **Decide.** How similar the best photo is, how far ahead the best place is, and how many photos agree become a calibrated probability. Below the threshold the answer is "not a known spot".
 3. **Measured, not shipped.** Keypoint re-ranking and an int8 model were built and tested; neither earned its place yet ([ADR-017](docs/adr/0017-keypoint-reranking-not-shipped-yet.md), [ADR-007](docs/adr/0007-onnx-int8-on-free-cpu.md)).
 
-Every major choice has an [Architecture Decision Record](docs/adr/) (24 of them).
+Every major choice has an [Architecture Decision Record](docs/adr/) (38 of them).
 
 ## Features
 
@@ -72,8 +72,11 @@ Every major choice has an [Architecture Decision Record](docs/adr/) (24 of them)
 |---|---|
 | **Recognise a photo** (yours, or one of four held-out samples): spot, map, directions and productions, or "not a known spot" | ✅ Live |
 | **New on ShotSpot**: home feed of everything added in the last 14 days | ✅ Live |
+| **ShotGuessr**: a daily game, five Mumbai photos to place on the map | ✅ Live |
+| **Day trips**: a walk through the filming spots near you, for the time you have | ✅ Live |
+| **[Model card](https://shotspot-by-aj.vercel.app/en/model)**: test results and live numbers, updated from real searches | ✅ Live |
 | **Explore** a city, a production or a star's filming trail | ✅ Live |
-| **Ask in plain English**, answered only from the database | ✅ Live |
+| **Ask in plain English**, by any name people use (CST, K3G, गेटवे ऑफ इंडिया), answered only from the database | ✅ Live |
 | **Add a spot**, with a review queue | ✅ Live |
 | **Near me** list and map, and a **camera view** that points to spots around you | ✅ Live |
 | **Sign in** (email link), **bucket list**, follows and **Play the scene** trailers | ✅ Live |
@@ -91,9 +94,9 @@ Every major choice has an [Architecture Decision Record](docs/adr/) (24 of them)
 
 Each test photo is searched as a new visitor's photo would be: every photo by the same photographer, and every near-duplicate, is left out of the index. The "not a known spot" threshold is fitted on separate validation photos. A 60-photo Mumbai smoke eval runs on every pull request and blocks it if Recall@5 drops more than 3 points. Every number with its source, the earlier releases and the full ablation tables: [docs/results.md](docs/results.md). Where it goes wrong, with real photos: [docs/failures.md](docs/failures.md).
 
-**Stack:** PyTorch and `pytorch-metric-learning`, FAISS, ONNX Runtime, FastAPI on Render (free plan, no card), Supabase (Postgres, PostGIS, row-level security), Next.js on Vercel, MLflow + DVC, GitHub Actions.
+**Stack:** PyTorch and `pytorch-metric-learning`, FAISS, ONNX Runtime, FastAPI on Render (free plan, no card), Supabase (Postgres, PostGIS, row-level security), Next.js on Cloudflare Workers with Vercel as a second host, MLflow + DVC, GitHub Actions.
 
-**Tested:** 301 Python tests and 114 web tests (`pytest --collect-only -q`, `npm test`); every database migration is applied to PostGIS in CI, and every PR is scanned for secrets and vulnerable dependencies.
+**Tested:** 434 Python tests and 168 web tests (`pytest --collect-only -q`, `npm test`); every database migration is applied to PostGIS in CI, and every PR is scanned for secrets and vulnerable dependencies.
 
 ## Privacy and responsible use
 
@@ -115,7 +118,7 @@ See [ADR-010](docs/adr/0010-privacy-by-default.md), [ADR-011](docs/adr/0011-link
 - **Open data rarely names the exact spot** an Indian film was shot at: most films are known only as "shot in Mumbai", and 18 spots list a film so far.
 - **Studio sets, CGI and tight close-ups** can't be matched to a real place.
 - **Free tiers:** the first search after a quiet spell takes a few seconds longer.
-- **Live numbers** are still mostly the author's own testing; friend testing comes next.
+- **Live numbers** are still mostly the author's own testing.
 
 ## Run it locally
 

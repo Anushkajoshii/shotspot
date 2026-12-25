@@ -21,6 +21,7 @@ import json
 import math
 from pathlib import Path
 
+from api.recognise import with_covers
 from data_pipeline.commons import licence_allowed
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -109,7 +110,7 @@ def main(argv: list[str] | None = None) -> None:
         for r in map(json.loads, places.read_text().splitlines())
         if r.get("wikidata_qid")
     }
-    rounds = build(catalog, popularity, skipped_photos())
+    rounds = build(with_covers(catalog), popularity, skipped_photos())
     OUT.write_text(json.dumps(rounds, ensure_ascii=False, indent=1) + "\n")
     levels = {lv: sum(r["level"] == lv for r in rounds) for lv in ("easy", "medium", "hard")}
     print(f"{len(rounds)} rounds written to {OUT.relative_to(ROOT)}: {levels}")

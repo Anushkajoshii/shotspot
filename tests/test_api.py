@@ -1,4 +1,5 @@
 import io
+import json
 import uuid
 
 import httpx
@@ -520,3 +521,21 @@ def test_warm_up_runs_one_search_without_logging_anything():
     r = make_recogniser(embed)
     r.warm_up()
     assert calls == [1]
+
+
+def test_covers_replace_only_the_photo_of_spots_we_have():
+    from api.recognise import COVERS, with_covers
+    from data_pipeline.commons import licence_allowed
+
+    covers = json.loads(COVERS.read_text())
+    key = next(iter(covers))
+    out = with_covers({key: {"name": "X", "photo": None}, "Q0": {"name": "Y", "photo": None}})
+    assert out == {
+        key: {"name": "X", "photo": covers[key]["photo"]},
+        "Q0": {"name": "Y", "photo": None},
+    }
+    for c in covers.values():
+        assert c["photo"]["url"].startswith(
+            ("https://upload.wikimedia.org/", "https://thumb.wikimedia.org/")
+        )
+        assert licence_allowed(c["photo"]["licence"])

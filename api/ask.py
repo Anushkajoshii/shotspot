@@ -86,6 +86,7 @@ JSON_SCHEMA = {
 def _clean(value: str | None) -> str | None:
     if value is None:
         return None
+    value = "".join(ch if ch.isprintable() else " " for ch in value)
     value = " ".join(value.split())[:100]
     if re.search(r"https?://|[<>{}\[\]`]", value):
         return None  # links or markup are never a title, person or place
@@ -121,6 +122,12 @@ class Filters(BaseModel):
         question that names a title or a person is always worth a search."""
         return not self.filming and not (self.production or self.person)
 
+    def as_place(self) -> Filters | None:
+        """ "Marine Drive web series": a place's name can be read as a title."""
+        if not self.production or self.place:
+            return None
+        return self.model_copy(update={"production": None, "place": self.production})
+
     def wider(self) -> list[Filters]:
         """The same title or person, without the city, then without the place."""
         if not (self.production or self.person):
@@ -135,6 +142,15 @@ class Filters(BaseModel):
 
 class AskIn(BaseModel):
     question: str = Field(min_length=3, max_length=200)
+
+    @field_validator("question")
+    @classmethod
+    def _not_blank(cls, v: str) -> str:
+        """Spaces alone would still cost a call to the language model."""
+        v = " ".join("".join(ch if ch.isprintable() else " " for ch in v).split())
+        if len(v) < 3:
+            raise ValueError("too short")
+        return v
 
 
 class AskResult(BaseModel):
@@ -281,6 +297,8 @@ class Asker:
             return AskOut(status="off_topic", understood=filters)
         results = await self.search(filters)
         widened = False
+        if not results and (place := filters.as_place()):
+            results = await self.search(place)
         if not results:
             # "Dil Chahta Hai in Goa": we have the film, at other places.
             for f in filters.wider():

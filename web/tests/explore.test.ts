@@ -70,6 +70,8 @@ describe("safety and formatting", () => {
   it("formats distances", () => {
     expect(formatDistance(457)).toBe("460 m");
     expect(formatDistance(2831)).toBe("2.8 km");
+    expect(formatDistance(25_000)).toBe("25 km");
+    expect(formatDistance(10_020)).toBe("10 km");
   });
 });
 

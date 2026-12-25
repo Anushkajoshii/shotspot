@@ -615,3 +615,48 @@ def test_work_list_names_thin_spots_and_films_with_no_spot(db):
     assert out["thin"][0]["index_photos"] == 3
     # Series B is "shot in Mumbai" only; Film A has spots; pending Secret C never shows.
     assert [f["title"] for f in out["films"]] == ["Series B"]
+
+
+def test_ask_search_finds_a_place_by_the_names_people_use(db):
+    db.execute(
+        "insert into places (name, city, country, geom, source, aliases) values "
+        "(%s, 'Mumbai', 'India', 'SRID=4326;POINT(72.8354 18.9398)', 'test', %s), "
+        "(%s, 'Mumbai', 'India', 'SRID=4326;POINT(72.8160 19.0300)', 'test', '{}'), "
+        "('Dadar railway station', 'Mumbai', 'India', 'SRID=4326;POINT(72.843 19.018)',"
+        " 'test', '{}')",
+        ("Chhatrapati Shivaji Maharaj Terminus", ["CST", "Victoria Terminus"],
+         "Bandra\u2013Worli Sea Link"),
+    )  # fmt: skip
+    db.execute(
+        "insert into shots (production_id, place_id, status, source) "
+        "select pr.id, p.id, 'live', 'test' from productions pr, places p "
+        "where pr.title = 'Film A' and (p.name like 'Chhat%' or p.name like 'Bandra%' "
+        "or p.name like 'Dadar%')"
+    )
+
+    def places(name):
+        rows = call(db, "select * from ask_search(p_place => %s)", name)
+        return {r["place_name"] for r in rows}
+
+    terminus = {"Chhatrapati Shivaji Maharaj Terminus"}
+    for name in ("CST", "cst station", "the CST railway station", "Victoria Terminus, Mumbai"):
+        assert places(name) == terminus, name
+    assert places("Bandra Worli Sea Link") == {"Bandra\u2013Worli Sea Link"}
+    assert places("Dadar station") == {"Dadar railway station"}
+    assert places("Gateway of India monument") == {"Gateway of India"}
+    assert places("Gatway of India") == {"Gateway of India"}  # a slip of the finger
+    assert places("station") == {"Dadar railway station"}
+    for nothing in ("Eiffel Tower", "Mumbai", "%%%", "the"):
+        assert places(nothing) == set(), nothing
+
+
+def test_a_place_opens_with_its_cover_photo(db):
+    pid = db.execute("select id from places where name = 'Marine Drive'").fetchone()[0]
+    for n, cover in ((1, False), (2, True)):
+        db.execute(
+            "insert into photos (place_id, url, author, licence, commons_id, source, cover) "
+            "values (%s, %s, 'A', 'CC0', %s, 'commons', %s)",
+            (pid, f"https://upload.wikimedia.org/{n}.jpg", n, cover),
+        )
+    detail = call(db, "select place_detail(%s) as d", pid)[0]["d"]
+    assert detail["photo"]["url"].endswith("/2.jpg")

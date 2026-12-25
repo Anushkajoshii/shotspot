@@ -556,5 +556,35 @@
   "name": "Vadala Road railway station",
   "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/Wadala_Road.jpg/960px-Wadala_Road.jpg",
   "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q5047210",
+  "name": "Carter Road Promenade",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e0/Panoramic_View_of_Carter_road_%2836012699812%29.jpg/960px-Panoramic_View_of_Carter_road_%2836012699812%29.jpg",
+  "why": "a dark sky: nothing to place"
+ },
+ {
+  "key": "Q5166965",
+  "name": "Dalal Street",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Dalal_street.JPG/960px-Dalal_street.JPG",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q5179489",
+  "name": "Sir Cowasji Jehangir Public Hall",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/56/Sir_Cowasji_Jhangir_Pub%3Bic_Hall.jpg/960px-Sir_Cowasji_Jhangir_Pub%3Bic_Hall.jpg",
+  "why": "its name is written in the photo"
+ },
+ {
+  "key": "Q7508100",
+  "name": "Siddharth College of Law, Mumbai",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/79/Oriental_building_and_Siddharth_College%2C_Mumbai.jpg/960px-Oriental_building_and_Siddharth_College%2C_Mumbai.jpg",
+  "why": "too dark to make out the building"
+ },
+ {
+  "key": "Q6345392",
+  "name": "Kadeshwari Devi Temple",
+  "photo": "https://upload.wikimedia.org/wikipedia/commons/e/e5/Kadeshwari_Devi_Temple1.jpg",
+  "why": "a shrine picture: nothing to place"
  }
 ]

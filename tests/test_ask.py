@@ -248,3 +248,29 @@ def test_a_city_we_have_nothing_in_is_kept_so_the_answer_can_say_so(fakes):
 )
 def test_city_names(said, city):
     assert Filters(city=said).city == city
+
+
+def test_a_place_read_as_a_title_is_searched_as_a_place(fakes):
+    """ "Marine Drive web series" came back as the title "Marine Drive"."""
+    fakes.filters = {"production": "Marine Drive", "person": None, "place": None, "city": None,
+                     "type": None}  # fmt: skip
+    answers = iter([[], [ROW]])
+    fakes.db = lambda request: (
+        fakes.db_calls.append(request) or httpx.Response(200, json=next(answers))
+    )
+    with make_client(fakes) as c:
+        body = c.post("/ask", json={"question": "marine drive films"}).json()
+    assert (body["status"], body["widened"]) == ("answered", False)
+    second = json.loads(fakes.db_calls[1].content)
+    assert (second["p_production"], second["p_place"]) == (None, "Marine Drive")
+
+
+@pytest.mark.parametrize("blank", ["     ", "\n\n\n\n", "\x00\x00\x00", " a "])
+def test_a_blank_question_never_reaches_the_language_model(fakes, blank):
+    with make_client(fakes) as c:
+        assert c.post("/ask", json={"question": blank}).status_code == 422
+    assert fakes.groq_calls == []
+
+
+def test_control_characters_never_reach_the_database():
+    assert Filters(place="Gateway\x00 of\u200b India").place == "Gateway of India"

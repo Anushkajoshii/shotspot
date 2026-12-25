@@ -16,6 +16,7 @@ tested code, merged through a pull request with CI.
 | 9. One city in depth | Mumbai spot list, dense verified photos, Mumbai test set v1.2 with leave-one-photographer-out (ADR-022) | Done |
 | 10. Self-labelling | Opted-in visitor photos join the search once keypoints confirm the spot (ADR-023) | Done |
 | 11. Mumbai only | Other cities retired, 34 missing spots added, release gates rebuilt for Mumbai, Mumbai failure gallery (ADR-024) | Done |
+| 12. Friends test and final check | Odd photos, questions and links fixed; everyday names in Ask; clean titles, years and cover photos (ADR-037, ADR-038) | Done |
 
 ## Now: Mumbai only (10 December 2026)
 
@@ -57,7 +58,7 @@ places not in the database). Sources: [results.md](results.md).
 
 ## Next
 
-1. **Friend testing**, then fix what two or more people hit.
+1. **More people trying it**, then fix what two or more of them hit.
 2. **More reference photos for thin spots:** about a third of spots have fewer than 5, and accuracy there is about a third ([ADR-022](adr/0022-one-city-in-depth.md)). Free sources are thin, so visitor photos (ADR-023) are the main route.
 3. **A real film-frame test set**, from frames we're allowed to use, labelled by hand.
 4. **"Why this match?"**: keypoint lines between the photo and its reference. Needs keypoints on the server, which the free CPU can't afford per search yet.

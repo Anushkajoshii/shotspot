@@ -21,6 +21,7 @@ class Place(BaseModel):
     commons_category: str | None = None
     image: str | None = None  # Commons file name of the main photo (P18)
     popularity: int = 0
+    aliases: list[str] | None = None  # other names (data_pipeline/aliases.py); None: not asked
     source: str
     source_url: str | None = None
 
@@ -89,6 +90,7 @@ class TmdbMatch(BaseModel):
     tmdb_id: int
     poster_url: str | None = None
     youtube_id: str | None = None
+    year: int | None = None
 
 
 class TmdbPerson(BaseModel):

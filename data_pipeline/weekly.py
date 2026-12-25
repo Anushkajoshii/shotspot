@@ -16,7 +16,7 @@ data from the last good run, except the final load, which fails the job:
 6. posters   TMDB again, for the titles those articles found (answers are
              cached, so only the new titles are asked about)
 7. credits   cast and directors of the titles those articles found
-   aliases   the other names of every title (Wikidata), so Ask finds them
+   aliases   the other names of every title and place (Wikidata), so Ask finds them
 8. load      everything into Supabase; new rows get added_at = now, which is
              what fills the "New on ShotSpot" feed
 9. index     how many places the live search index doesn't know yet. The
