@@ -618,6 +618,7 @@ def test_work_list_names_thin_spots_and_films_with_no_spot(db):
 
 
 def test_ask_search_finds_a_place_by_the_names_people_use(db):
+    db.execute("reset role")
     db.execute(
         "insert into places (name, city, country, geom, source, aliases) values "
         "(%s, 'Mumbai', 'India', 'SRID=4326;POINT(72.8354 18.9398)', 'test', %s), "
@@ -633,6 +634,7 @@ def test_ask_search_finds_a_place_by_the_names_people_use(db):
         "where pr.title = 'Film A' and (p.name like 'Chhat%' or p.name like 'Bandra%' "
         "or p.name like 'Dadar%')"
     )
+    db.execute("set local role anon")
 
     def places(name):
         rows = call(db, "select * from ask_search(p_place => %s)", name)
@@ -651,12 +653,14 @@ def test_ask_search_finds_a_place_by_the_names_people_use(db):
 
 
 def test_a_place_opens_with_its_cover_photo(db):
-    pid = db.execute("select id from places where name = 'Marine Drive'").fetchone()[0]
+    pid = ids_of(db, "places", "name", "Marine Drive")
+    db.execute("reset role")
     for n, cover in ((1, False), (2, True)):
         db.execute(
             "insert into photos (place_id, url, author, licence, commons_id, source, cover) "
             "values (%s, %s, 'A', 'CC0', %s, 'commons', %s)",
             (pid, f"https://upload.wikimedia.org/{n}.jpg", n, cover),
         )
+    db.execute("set local role anon")
     detail = call(db, "select place_detail(%s) as d", pid)[0]["d"]
     assert detail["photo"]["url"].endswith("/2.jpg")
