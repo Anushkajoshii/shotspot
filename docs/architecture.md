@@ -15,7 +15,7 @@ Everything runs on free tiers.
 flowchart TB
     V(["👤 Visitor<br/>phone or laptop"])
 
-    subgraph Vercel["Vercel"]
+    subgraph Hosts["Cloudflare Workers · Vercel as a second host"]
         WEB["Web app · Next.js 16<br/>installable PWA<br/>per-request CSP nonce"]
     end
 
@@ -38,7 +38,7 @@ flowchart TB
         WK["Weekly job (Mondays)"]
     end
 
-    SRC["Open data<br/>Wikidata · Commons · TMDB<br/>· news articles"]
+    SRC["Open data<br/>Wikidata · Commons · TMDB<br/>· Wikipedia articles"]
     GROQ["Groq LLM<br/>extraction · /ask wording<br/>prompt-injection guard"]
 
     V --> WEB
@@ -58,7 +58,7 @@ flowchart TB
 
 | Part | Where it runs | What it does |
 |---|---|---|
-| Web app | Vercel (Next.js, React, Tailwind, MapLibre) | Upload, results, maps, directions, Explore, Near me, camera view, sign-in |
+| Web app | Cloudflare Workers ([ADR-036](adr/0036-cloudflare-workers-for-the-website.md)), and Vercel as a second host (Next.js, React, Tailwind, MapLibre) | Upload, results, maps, directions, Explore, Near me, camera view, sign-in |
 | Model API | Render free plan (Docker, 0.1 CPU, 512 MB, sleeps after 15 idle minutes; [ADR-021](adr/0021-render-free-for-the-api.md)) | `/recognise`, `/ask`, `/submit`, `/feedback`, `/forget`, `/hint`, `/health` |
 | Database | Supabase (Postgres + PostGIS) | Places, productions, people, shots, feed, saves and follows |
 | Sign-in | Supabase Auth | Email link or Google; no passwords stored by ShotSpot |
@@ -113,7 +113,7 @@ flowchart LR
     MSM["Movie Scene Map"] --> PL
     CM["Commons photos<br/>+ credits"] --> PL
     TM["TMDB<br/>posters · cast · trailers"] --> PL
-    AR["News articles"] --> EX["Groq extraction<br/>Pydantic output<br/>injection guard"] --> RQ["Review queue<br/>(human approves)"] --> PL
+    AR["Wikipedia articles"] --> EX["Groq extraction<br/>Pydantic output<br/>injection guard"] --> RQ["Review queue<br/>(human approves)"] --> PL
     PL --> DB[("Supabase")]
     PL --> REF["Reference photos"] --> EMB["Embed"] --> IDX["FAISS index"] --> B["Model bundle<br/>(released by PR)"]
 ```

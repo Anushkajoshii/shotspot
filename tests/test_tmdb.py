@@ -215,3 +215,11 @@ def test_title_search_only_takes_one_exact_title_and_year():
     assert tmdb.find(client_with([other_year]), p) is None
     assert tmdb.find(client_with([exact, {**exact, "id": 10}]), p) is None
     assert tmdb.plain_title("Kalawati") == "kalawati"
+
+
+def test_the_match_carries_the_release_year():
+    hit = {"id": 1, "release_date": "2019-11-07"}
+    client = make_client({"/find/tt1228705?imdb_id": {"movie_results": [hit]}})
+    assert tmdb.find(client, prod()).year == 2019
+    for bad in ("", None, "soon", "0000-00-00"):
+        assert tmdb.year_of({"release_date": bad}) is None

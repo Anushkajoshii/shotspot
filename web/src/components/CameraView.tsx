@@ -220,7 +220,7 @@ export function CameraView({ text, lang }: { text: CameraText; lang: Locale }) {
             disabled={phase === "starting"}
             className="self-start rounded-xl bg-accent px-5 py-3 font-semibold text-accent-ink hover:bg-accent-strong disabled:opacity-60"
           >
-            📷 {phase === "starting" ? text.starting : text.start}
+            {phase === "starting" ? text.starting : text.start}
           </button>
           {typeof phase === "object" && (
             <p role="alert" className="text-sm text-muted">

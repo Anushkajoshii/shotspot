@@ -40,6 +40,22 @@ def test_only_a_translated_title_is_replaced(title, article, expected):
     assert better_title(title, article) == expected
 
 
+@pytest.mark.parametrize(
+    ("title", "expected"),
+    [
+        ("Bala (2019 film)", ("Bala", 2019)),
+        ("Hero (2015 Hindi film)", ("Hero", 2015)),
+        ("83 (film)", ("83", None)),
+        ("Golmaal (Marathi film)", ("Golmaal", None)),
+        ("Mumbai Diaries (TV series)", ("Mumbai Diaries", None)),
+        ("Kaala (Karikaalan)", ("Kaala (Karikaalan)", None)),  # part of the name
+        ("2.0", ("2.0", None)),
+    ],
+)
+def test_wikipedias_brackets_come_off_a_title(title, expected):
+    assert aliases.split_title(title) == expected
+
+
 def test_titles_are_asked_for_in_groups():
     asked = []
 
@@ -59,6 +75,8 @@ def test_titles_are_asked_for_in_groups():
 def test_an_empty_answer_keeps_the_names_we_have(monkeypatch, tmp_path):
     monkeypatch.setattr(aliases, "OUT", tmp_path / "aliases.jsonl")
     monkeypatch.setattr(aliases, "filmed_titles", lambda: ["Q1"])
+    monkeypatch.setattr(aliases, "PLACES_OUT", tmp_path / "places.jsonl")
+    monkeypatch.setattr(aliases, "our_places", lambda: ["Q2"])
     monkeypatch.setattr(aliases, "fetch", lambda *_: [])
     aliases.OUT.write_text(json.dumps({"wikidata_qid": "Q1", "names": ["A1"]}))
     assert aliases.main([]) == 1
@@ -76,3 +94,20 @@ def test_the_catalogue_gets_the_names(processed):  # noqa: F811
     by_id = {p.wikidata_qid: p for p in read_catalog(processed).productions}
     assert (by_id["Q100"].title, by_id["Q100"].aliases) == ("Chitrapat", ["Film A", "FA"])
     assert by_id["Q200"].aliases is None  # not asked about: the load keeps what is there
+
+
+def test_places_get_their_everyday_names_and_titles_lose_wikipedias_brackets(processed):  # noqa: F811
+    write(
+        processed / "aliases" / "places.jsonl",
+        [{"wikidata_qid": "Q2", "names": ["Marine Drive", "Sonapur"], "article": "Marine Drive"}],
+    )
+    films = processed / "wikidata" / "productions.jsonl"
+    rows = [json.loads(x) for x in films.read_text().splitlines()]
+    rows[0].update(title="Film A (2019 film)", year=None)
+    write(films, rows)
+    c = read_catalog(processed)
+    by_name = {p.name: p.aliases for p in c.places}
+    assert by_name["Marine Drive"] == ["Queen's Necklace", "Sonapur"]
+    assert by_name["Gateway of India"] is None  # not asked about: the load keeps what is there
+    film = next(p for p in c.productions if p.wikidata_qid == rows[0]["wikidata_qid"])
+    assert (film.title, film.year) == ("Film A", 2019)

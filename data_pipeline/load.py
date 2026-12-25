@@ -32,7 +32,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from data_pipeline.aliases import better_title
+from data_pipeline.aliases import NICKNAMES, better_title, split_title
 from data_pipeline.commons import clean_author
 from data_pipeline.config import CITIES, PROCESSED_DIR, ROOT
 from data_pipeline.io import read_jsonl
@@ -58,6 +58,7 @@ ARTICLE_DIRS = (
     "place_films_gu",
 )  # spots read from Wikipedia articles
 CITY_NAMES = {c.name for c in CITIES}
+COVERS = ROOT / "api" / "covers.json"
 MIN_PLACE = 0.5  # CLIP "shows a place" score, as evals/mumbai_labels.py
 
 
@@ -159,7 +160,11 @@ def read_catalog(processed: Path = PROCESSED_DIR, also: frozenset[str] = frozens
     c.every_title = list(prods.values())
     c.drop("productions: no spot in our cities", sum(q not in filmed for q in prods))
     prods = {q: p for q, p in prods.items() if q in filmed}
+    for q, p in prods.items():
+        title, year = split_title(p.title)
+        prods[q] = p.model_copy(update={"title": title, "year": p.year or year})
     _add_names(prods, processed / "aliases" / "aliases.jsonl")
+    _add_place_names(c.places, processed / "aliases" / "places.jsonl")
     c.productions = list(prods.values())
     c.drop("tmdb releases: no spot in our cities", len(c.releases))
     c.releases = []
@@ -253,12 +258,26 @@ def _add_names(prods: dict[str, Production], path: Path) -> None:
             prods[p.wikidata_qid] = p.model_copy(update={"title": title, "aliases": names})
 
 
+def _add_place_names(places: list[Place], path: Path) -> None:
+    """ "CST" for Chhatrapati Shivaji Maharaj Terminus, "BKC" and so on."""
+    names = {r["wikidata_qid"]: r["names"] for r in read_jsonl(path)} if path.exists() else {}
+    for i, p in enumerate(places):
+        if found := names.get(p.wikidata_qid or ""):
+            found = [*NICKNAMES.get(p.name, []), *found]
+            other = [n for n in dict.fromkeys(found) if n != p.name]
+            places[i] = p.model_copy(update={"aliases": other})
+
+
 def _add_tmdb(c: Catalog, prods: dict[str, Production], tmdb_dir: Path) -> None:
     """Posters and TMDB ids onto our productions; new releases; TMDB cast."""
     taken: set[tuple[str, int]] = set()  # (type, tmdb_id): one production each
 
     def claim(
-        p: Production, tmdb_id: int, poster: str | None, trailer: str | None = None
+        p: Production,
+        tmdb_id: int,
+        poster: str | None,
+        trailer: str | None = None,
+        year: int | None = None,
     ) -> Production:
         if (p.type, tmdb_id) in taken:
             c.drop("tmdb: two titles matched the same TMDB entry")
@@ -269,13 +288,15 @@ def _add_tmdb(c: Catalog, prods: dict[str, Production], tmdb_dir: Path) -> None:
                 "tmdb_id": tmdb_id,
                 "poster_url": poster or p.poster_url,
                 "youtube_id": trailer or p.youtube_id,
+                # A year in our own title ("Bala (2019 film)") beats TMDB's.
+                "year": p.year or split_title(p.title)[1] or year,
             }
         )
 
     for m in _read(tmdb_dir / "matches.jsonl", TmdbMatch, c, "tmdb matches"):
         if m.production_qid in prods:
             prods[m.production_qid] = claim(
-                prods[m.production_qid], m.tmdb_id, m.poster_url, m.youtube_id
+                prods[m.production_qid], m.tmdb_id, m.poster_url, m.youtube_id, m.year
             )
         else:
             c.drop("tmdb: match for an unknown title")
@@ -310,7 +331,8 @@ def _add_tmdb(c: Catalog, prods: dict[str, Production], tmdb_dir: Path) -> None:
 STAGING = """
 create temp table if not exists _places (
     name text, wikidata_qid text, city text, country text, lat float8, lon float8,
-    "precision" text, commons_category text, popularity int, source text, source_url text);
+    "precision" text, commons_category text, popularity int, source text, source_url text,
+    aliases text[]);
 create temp table if not exists _productions (
     title text, type text, year int, wikidata_qid text, tmdb_id int, imdb_id text,
     poster_url text, youtube_id text, source text, source_url text,
@@ -337,22 +359,26 @@ truncate _places, _productions, _releases, _tmdb_people, _tmdb_credits, _people,
 UPSERTS = {
     "places": """
         insert into places (name, wikidata_qid, city, country, geom, "precision",
-                            commons_category, popularity, source, source_url)
+                            commons_category, popularity, source, source_url, aliases)
         select name, wikidata_qid, city, country,
                st_setsrid(st_makepoint(lon, lat), 4326)::geography, "precision",
-               commons_category, popularity, source, source_url
+               commons_category, popularity, source, source_url, coalesce(aliases, '{}')
         from _places
         on conflict (wikidata_qid) do update set
             name = excluded.name, city = excluded.city, country = excluded.country,
             geom = excluded.geom, "precision" = excluded."precision",
             commons_category = excluded.commons_category, popularity = excluded.popularity,
-            source_url = excluded.source_url
+            source_url = excluded.source_url,
+            aliases = case when excluded.aliases = '{}' then places.aliases
+                           else excluded.aliases end
         where (places.name, places.city, places.country, places.geom::text, places."precision",
-               places.commons_category, places.popularity, places.source_url)
+               places.commons_category, places.popularity, places.source_url,
+               places.aliases)
               is distinct from
               (excluded.name, excluded.city, excluded.country, excluded.geom::text,
                excluded."precision", excluded.commons_category, excluded.popularity,
-               excluded.source_url)
+               excluded.source_url,
+               case when excluded.aliases = '{}' then places.aliases else excluded.aliases end)
         returning xmax = 0""",
     "productions": """
         insert into productions (title, type, year, wikidata_qid, tmdb_id, imdb_id,
@@ -361,7 +387,8 @@ UPSERTS = {
                source_url, coalesce(aliases, '{}')
         from _productions
         on conflict (wikidata_qid) do update set
-            title = excluded.title, type = excluded.type, year = excluded.year,
+            title = excluded.title, type = excluded.type,
+            year = coalesce(excluded.year, productions.year),
             imdb_id = coalesce(excluded.imdb_id, productions.imdb_id),
             tmdb_id = coalesce(productions.tmdb_id, excluded.tmdb_id),
             poster_url = coalesce(excluded.poster_url, productions.poster_url),
@@ -374,7 +401,8 @@ UPSERTS = {
                productions.imdb_id, productions.tmdb_id, productions.poster_url,
                productions.youtube_id, productions.aliases)
               is distinct from
-              (excluded.title, excluded.type, excluded.year, excluded.source_url,
+              (excluded.title, excluded.type, coalesce(excluded.year, productions.year),
+               excluded.source_url,
                coalesce(excluded.imdb_id, productions.imdb_id),
                coalesce(productions.tmdb_id, excluded.tmdb_id),
                coalesce(excluded.poster_url, productions.poster_url),
@@ -479,6 +507,12 @@ UPSERTS = {
 }
 
 
+# The photo a spot's page opens with (api/covers.json); a photo keeps its place.
+UPSERTS["covers"] = """
+    update photos set cover = commons_id = any(%(covers)s)
+    where cover is distinct from (commons_id = any(%(covers)s)) and commons_id is not null
+    returning false"""
+
 # Article mentions of unknown places join the review queue once (0011).
 UPSERTS["review_queue"] = """
     insert into submissions (production_text, place_text, city, link, note, origin, status)
@@ -504,6 +538,7 @@ UPSERTS = {
         "production_people_tmdb",
         "shots",
         "photos",
+        "covers",
         "review_queue",
     )
 }
@@ -579,6 +614,7 @@ def load(conn, c: Catalog) -> dict[str, dict[str, int]]:
                 "popularity",
                 "source",
                 "source_url",
+                "aliases",
             ],
             (
                 (
@@ -593,6 +629,7 @@ def load(conn, c: Catalog) -> dict[str, dict[str, int]]:
                     p.popularity,
                     p.source,
                     p.source_url,
+                    p.aliases,
                 )
                 for p in c.places
             ),
@@ -686,8 +723,10 @@ def load(conn, c: Catalog) -> dict[str, dict[str, int]]:
             ),
         )
         counts = {}
+        covers = [x["commons_id"] for x in json.loads(COVERS.read_text()).values()]
         for table, sql in UPSERTS.items():
-            flags = [r[0] for r in cur.execute(sql).fetchall()]
+            args = {"covers": covers} if table == "covers" else None
+            flags = [r[0] for r in cur.execute(sql, args).fetchall()]
             counts[table] = {"added": sum(flags), "updated": len(flags) - sum(flags)}
     return counts
 

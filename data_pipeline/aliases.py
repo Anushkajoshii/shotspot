@@ -29,11 +29,36 @@ from data_pipeline.io import write_jsonl
 log = logging.getLogger(__name__)
 
 OUT = PROCESSED_DIR / "aliases" / "aliases.jsonl"
+PLACES_OUT = OUT.with_name("places.jsonl")
+# What people in Mumbai say, where Wikidata doesn't list it.
+NICKNAMES = {
+    "Chhatrapati Shivaji Maharaj Terminus": ["CST", "CSMT", "CSTM", "VT", "Victoria Terminus"],
+    "Bandra\u2013Worli Sea Link": ["Sea Link", "Bandra Sea Link", "Worli Sea Link"],
+    "Bandra Kurla Complex": ["BKC"],
+    "Marine Drive": ["Queen's Necklace"],
+    "Girgaum Chowpatty": ["Chowpatty", "Chowpatty Beach", "Girgaon Chowpatty"],
+    "Bandstand Promenade": ["Bandstand", "Bandra Bandstand"],
+    "Castella de Aguada": ["Bandra Fort"],
+    "Chhatrapati Shivaji Maharaj Vastu Sangrahalaya": ["Prince of Wales Museum", "CSMVS"],
+    "Film City": ["Goregaon Film City", "Dadasaheb Phalke Chitranagari", "Filmcity"],
+    "Jijamata Udyaan": ["Byculla Zoo", "Rani Bagh", "Mumbai Zoo"],
+    "Sanjay Gandhi National Park": ["SGNP", "Borivali National Park"],
+    "Bombay Stock Exchange": ["BSE"],
+    "Lokmanya Tilak Terminus": ["LTT", "Kurla Terminus"],
+    "Haji Ali Dargah": ["Haji Ali"],
+}
 API = "https://www.wikidata.org/w/api.php"
 LANGS = ("en", "hi", "mr", "gu", "ur", "ta", "te")
 PER_REQUEST = 50  # the API's limit for one call
 MAX_NAMES = 40
 MAX_LENGTH = 200
+
+
+def split_title(title: str) -> tuple[str, int | None]:
+    """'Bala (2019 film)' -> ('Bala', 2019): Wikipedia adds the brackets to tell
+    articles apart. Brackets that are part of a name stay."""
+    m = re.fullmatch(r"(.+?)\s*\((?:(\d{4})\s+)?(?:\w+ )?(?:film|series|TV series)\)", title, re.I)
+    return (m[1], int(m[2]) if m[2] else None) if m else (title, None)
 
 
 def article_name(title: str) -> str:
@@ -99,17 +124,26 @@ def filmed_titles() -> list[str]:
     return sorted(p.wikidata_qid for p in read_catalog().productions if p.wikidata_qid)
 
 
+def our_places() -> list[str]:
+    from data_pipeline.load import read_catalog
+
+    return sorted(p.wikidata_qid for p in read_catalog().places if p.wikidata_qid)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     argparse.ArgumentParser(description=__doc__.split("\n")[0]).parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     qids = filmed_titles()
     with PoliteClient(min_interval_s=1.0) as client:
         rows = list(fetch(client, qids))
+        places = list(fetch(client, our_places()))
     if qids and not rows:
         print("Wikidata gave no names; keeping the ones we have.")
         return 1
     n = write_jsonl(OUT, rows)
-    print(f"Names for {n} of {len(qids)} titles")
+    if places:  # an empty answer keeps the names we have
+        write_jsonl(PLACES_OUT, places)
+    print(f"Names for {n} of {len(qids)} titles and {len(places)} places")
     return 0
 
 

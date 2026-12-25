@@ -96,6 +96,19 @@ def verify_bundle(bundle_dir: Path) -> dict:
     return manifest
 
 
+COVERS = Path(__file__).with_name("covers.json")
+
+
+def with_covers(catalog: dict[str, dict]) -> dict[str, dict]:
+    """A spot's photo was simply the first on file: an inscription for the
+    Gateway of India, a map for a bridge. covers.json names a better one of its
+    own Commons photos, chosen by eye. The search itself doesn't use these."""
+    for key, cover in json.loads(COVERS.read_text()).items():
+        if key in catalog:
+            catalog[key] = {**catalog[key], "photo": cover["photo"]}
+    return catalog
+
+
 class Recogniser:
     def __init__(
         self,
@@ -132,7 +145,7 @@ class Recogniser:
         cls, bundle_dir: Path, gps_radius_m: float = 2000.0, threads: int = 0
     ) -> Recogniser:
         manifest = verify_bundle(bundle_dir)
-        catalog = json.loads((bundle_dir / "catalog.json").read_text())
+        catalog = with_covers(json.loads((bundle_dir / "catalog.json").read_text()))
         return cls(
             embed=onnx_embedder(bundle_dir / "model.onnx", threads=threads or None),
             index=Index.load(bundle_dir),

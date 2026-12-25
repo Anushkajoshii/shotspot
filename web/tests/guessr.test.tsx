@@ -76,7 +76,7 @@ describe("the game", () => {
       expect(screen.getByRole("button", { name: en.guess.guess }).hasAttribute("disabled")).toBe(true);
       fireEvent.click(screen.getByRole("button", { name: "tap map" }));
       fireEvent.click(screen.getByRole("button", { name: en.guess.guess }));
-      expect(screen.getByText(/1\.0 km away/)).toBeTruthy();
+      expect(screen.getByText(/1 km away/)).toBeTruthy();
       expect(screen.getByText(`It was ${rounds[i].name}`)).toBeTruthy();
       fireEvent.click(screen.getByRole("button", { name: /Next round|See your score/ }));
     }

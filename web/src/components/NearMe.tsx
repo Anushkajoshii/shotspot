@@ -78,7 +78,7 @@ export function NearMe({ text, lang }: { text: NearText; lang: Locale }) {
             disabled={state.kind === "busy"}
             className="rounded-xl bg-accent px-5 py-3 font-semibold text-accent-ink hover:bg-accent-strong disabled:opacity-60"
           >
-            📍 {state.kind === "busy" ? state.label : text.useLocation}
+            {state.kind === "busy" ? state.label : text.useLocation}
           </button>
           <div role="group" aria-label={text.radius} className="flex gap-1.5">
             {RADII.map((r) => (
@@ -98,7 +98,6 @@ export function NearMe({ text, lang }: { text: NearText; lang: Locale }) {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-muted">{text.orPick}</span>
           {CITY_CENTRES.map((c) => (
             <button
               key={c.name}
@@ -106,7 +105,7 @@ export function NearMe({ text, lang }: { text: NearText; lang: Locale }) {
               onClick={() => void search({ lat: c.lat, lon: c.lon, mine: false }, c.r)}
               className="rounded-full border border-line px-3 py-1 hover:border-accent"
             >
-              {c.name}
+              {text.orPick}
             </button>
           ))}
         </div>
