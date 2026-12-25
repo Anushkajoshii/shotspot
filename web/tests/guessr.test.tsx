@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import en from "@/i18n/dictionaries/en.json";
 import {
-  ALL_ROUNDS, gameNumber, indiaDate, metres, points, roundsFor, shareText,
+  ALL_ROUNDS, metres, points, shareText, surpriseDeck,
   filmDeck, hintCentre, HINT_RADIUS_M, livesLeft, nearest, photoDeck, rank, verdict, type Clue, type Spot,
 } from "@/lib/guessr";
 
@@ -23,9 +23,7 @@ vi.mock("next/dynamic", () => ({
     },
 }));
 
-const days = (n: number) => Array.from({ length: n }, (_, i) => new Date(Date.UTC(2026, 11, 12 + i)).toISOString().slice(0, 10));
-
-describe("daily rounds", () => {
+describe("photo rounds", () => {
   it("every round has a credited, freely licensed Commons photo", () => {
     expect(ALL_ROUNDS.length).toBeGreaterThan(100);
     for (const r of ALL_ROUNDS) {
@@ -33,28 +31,6 @@ describe("daily rounds", () => {
       expect(r.author.length).toBeGreaterThan(0);
       expect(r.licence).not.toMatch(/\bNC\b|\bND\b/);
     }
-  });
-
-  it("gives five rounds a day, the same for everyone, easiest first", () => {
-    const a = roundsFor("2026-12-20");
-    expect(a).toHaveLength(5);
-    expect(roundsFor("2026-12-20").map((r) => r.key)).toEqual(a.map((r) => r.key));
-    const order = { easy: 0, medium: 1, hard: 2 };
-    expect(a.map((r) => order[r.level])).toEqual([...a.map((r) => order[r.level])].sort());
-  });
-
-  it("repeats no spot in a whole pass through them (7 test days and far beyond)", () => {
-    const pass = Math.floor(ALL_ROUNDS.length / 5);
-    const keys = days(pass).flatMap((d) => roundsFor(d).map((r) => r.key));
-    expect(new Set(keys).size).toBe(keys.length);
-    expect(pass).toBeGreaterThanOrEqual(7);
-  });
-
-  it("starts a new day at midnight in India, not in London", () => {
-    expect(indiaDate(Date.UTC(2026, 11, 12, 18, 29))).toBe("2026-12-12");
-    expect(indiaDate(Date.UTC(2026, 11, 12, 18, 31))).toBe("2026-12-13");
-    expect(gameNumber("2026-12-12")).toBe(1);
-    expect(gameNumber("2026-12-19")).toBe(8);
   });
 });
 
@@ -69,43 +45,38 @@ describe("scoring", () => {
     expect(Math.round(metres({ lat: 18.9, lon: 72.8 }, { lat: 18.909, lon: 72.8 }))).toBe(1001);
   });
 
-  it("shares a score grid with the game number and no spot names", () => {
-    const text = shareText("2026-12-13", [1000, 500, 200, 50, 900], "https://x/en/guess");
-    expect(text).toBe("ShotGuessr #2 · 2,650/5000\n🟩🟨🟧🟥🟩\nhttps://x/en/guess");
+  it("shares a score grid with the mode, the most possible and no spot names", () => {
+    const text = shareText("Movies", [1000, 500, 200, 50, 900], "https://x/en/guess");
+    expect(text).toBe("ShotGuessr: Movies · 2,650/5,000\n🟩🟨🟧🟥🟩\nhttps://x/en/guess");
   });
 });
 
 describe("the game", () => {
-  it("plays five rounds and remembers today's score", async () => {
+  async function game(clues = films) {
     localStorage.clear();
     const { GuessGame } = await import("@/components/GuessGame");
-    const rounds = roundsFor("2026-12-12").map((r) => ({ ...r, lat: 18.909, lon: 72.8 }));
-    const { unmount } = render(<GuessGame date="2026-12-12" rounds={rounds} dict={en} spots={[]} films={films} lang="en" shareUrl="https://x/en/guess" />);
-    for (let i = 0; i < 5; i++) {
-      expect(screen.getByRole("button", { name: en.guess.guess }).hasAttribute("disabled")).toBe(true);
-      fireEvent.click(screen.getByRole("button", { name: "tap map" }));
-      fireEvent.click(screen.getByRole("button", { name: en.guess.guess }));
-      expect(screen.getByText(/· 1 km away/)).toBeTruthy();
-      expect(screen.getByText(`It was ${rounds[i].name}`)).toBeTruthy();
-      fireEvent.click(screen.getByRole("button", { name: /Next round|See your score/ }));
-    }
-    expect(screen.getByRole("heading", { name: "3,895 / 5,000" })).toBeTruthy();
-    unmount();
-    // Back later the same day: the score, not a new game.
-    await act(async () => {
-      render(<GuessGame date="2026-12-12" rounds={rounds} dict={en} spots={[]} films={films} lang="en" shareUrl="https://x/en/guess" />);
-    });
-    expect(screen.getByRole("button", { name: en.guess.share })).toBeTruthy();
+    render(<GuessGame dict={en} spots={[]} films={clues} lang="en" shareUrl="https://x" />);
+  }
+
+  it("opens with three things to play, and no daily game", async () => {
+    await game();
+    for (const name of [/^Play for places/, /^Play for movies/, /^Surprise me/]) expect(screen.getByRole("button", { name })).toBeTruthy();
+    expect(JSON.stringify(en.guess)).not.toMatch(/daily|endless|today|tomorrow/i);
   });
 
-  it("endless can be played again and again, and three bad rounds end it", async () => {
-    localStorage.clear();
-    const { GuessGame } = await import("@/components/GuessGame");
-    render(<GuessGame date="2026-12-12" rounds={roundsFor("2026-12-12")} dict={en} spots={[]} films={films} lang="en" shareUrl="https://x" />);
-    for (let game = 0; game < 2; game++) {
-      fireEvent.click(screen.getByRole("button", { name: game === 0 ? "Endless" : en.guess.again }));
+  it("without the database, movies are off and places still play", async () => {
+    await game([]);
+    expect(screen.getByRole("button", { name: /^Play for movies/ }).hasAttribute("disabled")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: /^Surprise me/ }));
+    expect(screen.getByRole("img", { name: "A Mumbai filming spot, round 1" })).toBeTruthy();
+  });
+
+  it("can be played again and again, and three bad rounds end it", async () => {
+    await game();
+    for (let turn = 0; turn < 2; turn++) {
+      fireEvent.click(screen.getByRole("button", { name: turn === 0 ? /^Play for places/ : en.guess.again }));
       let rounds = 0;
-      while (!screen.queryByText("Game over")) {
+      while (!screen.queryByText(/Game over|whole deck/)) {
         expect(++rounds).toBeLessThan(140);
         fireEvent.click(screen.getByRole("button", { name: "tap map" }));
         fireEvent.click(screen.getByRole("button", { name: en.guess.guess }));
@@ -117,10 +88,8 @@ describe("the game", () => {
   });
 
   it("a film shot at two places takes the nearer one, and a hint costs points", async () => {
-    localStorage.clear();
-    const { GuessGame } = await import("@/components/GuessGame");
-    render(<GuessGame date="2026-12-12" rounds={roundsFor("2026-12-12")} dict={en} spots={[]} films={films} lang="en" shareUrl="https://x" />);
-    fireEvent.click(screen.getByRole("button", { name: "Film clues" }));
+    await game();
+    fireEvent.click(screen.getByRole("button", { name: /^Play for movies/ }));
     expect(screen.getByText("Two Spots")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Hint/ }));
     fireEvent.click(screen.getByRole("button", { name: "tap map" }));
@@ -130,12 +99,21 @@ describe("the game", () => {
   });
 });
 
-describe("endless rules", () => {
+describe("decks and lives", () => {
   it("deals every photo once, and asks no film spot twice", () => {
     const deck = photoDeck(new Map());
     expect(new Set(deck.map((c) => c.key)).size).toBe(ALL_ROUNDS.length);
     const same = [1, 2, 3].map((n) => ({ ...films[0], key: `film-${n}`, spots: [at("Film City", 19.16)] }));
     expect(filmDeck([...same, ...films])).toHaveLength(2);
+  });
+
+  it("a surprise mixes places and movies from the start, with no spot twice", () => {
+    const movies = Array.from({ length: 30 }, (_, n) => ({ ...films[0], key: `film-${n}`, spots: [at(n ? `Spot ${n}` : ALL_ROUNDS[0].name, 19)] }));
+    const deck = surpriseDeck(new Map(), movies);
+    expect(deck.slice(0, 10).filter((c) => c.film)).toHaveLength(5);
+    const names = deck.flatMap((c) => c.spots.map((s) => s.name));
+    expect(names.filter((n) => n === ALL_ROUNDS[0].name)).toHaveLength(1);
+    expect(surpriseDeck(new Map(), [])).toHaveLength(ALL_ROUNDS.length);
   });
 
   it("a round under 400 costs one of three lives", () => {

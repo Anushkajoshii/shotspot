@@ -444,17 +444,16 @@
     "title": "ShotGuessr",
     "subtitle": "Find Mumbai's filming spots on the map.",
     "modes": {
-      "daily": "Daily",
-      "endless": "Endless",
-      "films": "Film clues"
+      "places": "Places",
+      "movies": "Movies",
+      "surprise": "Surprise me"
     },
     "about": {
-      "daily": "Game {n}. Five photos, the same for everyone today.",
-      "endless": "New photos until you lose three lives. Play as often as you like.",
-      "films": "We name a film, you find where it was shot. Three lives."
+      "places": "See a photo, find the place on the map.",
+      "movies": "Get a movie name, find where it was shot.",
+      "surprise": "A mix of places and movies. You never know what's next."
     },
-    "round": "Round {i} of {total}",
-    "roundOpen": "Round {i}",
+    "round": "Round {i}",
     "score": "Score",
     "outOf": "{p} / {max}",
     "best": "Best {p}",
@@ -490,13 +489,9 @@
     "photoBy": "Photo: {author}, {licence}",
     "source": "source",
     "how": "How scoring works",
-    "howText": "Each round is worth up to {max} points. Within 100 m gets full marks, then it drops with distance. In Endless and Film clues, a round under {line} points costs a life.",
+    "howText": "Each round is worth up to {max} points. Within 100 m gets full marks, then it drops with distance. A round under {line} points costs one of your three lives.",
     "howRow": "{distance} away",
-    "doneTitle": {
-      "daily": "Today's score",
-      "endless": "Game over",
-      "films": "Game over"
-    },
+    "doneTitle": "Game over",
     "allDone": "You cleared the whole deck!",
     "percent": "{p}% of all points · {n} rounds",
     "ranks": {
@@ -506,9 +501,6 @@
       "tourist": "First-time tourist"
     },
     "again": "Play again",
-    "playEndless": "Keep playing: Endless",
-    "playFilms": "Try Film clues",
-    "tomorrow": "Five new spots tomorrow.",
     "share": "Share score",
     "copied": "Copied",
     "openMap": "Explore the map",
@@ -517,7 +509,14 @@
     "closePhoto": "Close the photo",
     "mapLabel": "Map of Mumbai to place your guess",
     "metaTitle": "ShotGuessr: guess where in Mumbai it was shot",
-    "metaDescription": "A map game with Mumbai's filming spots: five photos a day, endless photos, or film names. Every round scored out of 1,000."
+    "metaDescription": "A map game with Mumbai's filming spots. Play for places, play for movies, or get a surprise mix. Every round is scored out of 1,000.",
+    "play": {
+      "places": "Play for places",
+      "movies": "Play for movies",
+      "surprise": "Surprise me"
+    },
+    "choose": "What do you want to play?",
+    "threeLives": "You have three lives. Play as many times as you like."
   },
   "frameFilm": {
     "label": "From a film or series? Which one?",

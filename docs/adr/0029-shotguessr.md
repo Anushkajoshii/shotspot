@@ -1,6 +1,7 @@
 # ADR-029: ShotGuessr, a daily game played in the browser
 
-**Status:** accepted, 12 December 2026.
+**Status:** accepted, 12 December 2026. The daily rounds ended on 26 December 2026
+([ADR-039](0039-full-screen-map-and-replayable-game.md)); the photo rounds are still used.
 
 ## Context
 

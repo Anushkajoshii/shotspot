@@ -12,13 +12,14 @@ single map of everything; the city page has a small one above a list.
    exact spots, bigger dots for more films, search by film or place, a card with
    the credited photo and the films, and **Surprise me**, which always picks a spot
    where something was shot. The list stays at `/explore/mumbai` (Browse).
-2. **Three ways to play** on the same map: Daily (five photos, the same for
-   everyone), Endless (photos until three lives are gone) and Film clues (we name
-   the film, the player finds the spot; any of its spots counts).
+2. **Three ways to play** on the same map: Places (from a photo), Movies (we name
+   the film, the player finds the spot; any of its spots counts) and Surprise me (a
+   mix of both). Each lasts until three lives are gone and can be replayed at once.
+   This replaced Daily and Endless on 26 December 2026: a once-a-day game made
+   little sense here, and the names should say what you play.
 3. **Every score has its scale.** Rounds are out of 1,000 with a bar, the running
    total is out of the points possible, and the rules are one tap away. Points now
-   halve about every 2.8 km (was 1.4 km). In endless games a round under 400 costs a
-   life. A hint draws a 3 km circle for 250 points.
+   halve about every 2.8 km (was 1.4 km). A round under 400 costs a life. A hint draws a 3 km circle for 250 points.
 4. **Always dark.** The two map pages use the night colours in both colour schemes.
    The map is OpenFreeMap's dark style, repainted in the browser.
 5. **All films, not 20.** `explore_city()` lists at most 20 films per place and Film
@@ -27,7 +28,7 @@ single map of everything; the city page has a small one above a list.
 
 ## Consequences
 - No new service, key, cost or database change. Best scores stay in the browser.
-- Film clues ask at most one film per spot in a game, so about 30 rounds.
+- Movies asks at most one film per spot in a game, so about 30 rounds.
 - Dots on a canvas can't be reached with a keyboard. The search box and the list
   reach every spot instead, and the map's label says so.
 - "Help wanted" is now called "Complete the map". The page is unchanged otherwise.
