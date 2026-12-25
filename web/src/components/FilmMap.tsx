@@ -118,7 +118,8 @@ export function FilmMap({ data, lang, dict }: { data: FilmMapData; lang: Locale;
   // Fly to the open spot, leaving room for the panel and the card.
   useEffect(() => {
     if (!map || !open) return;
-    const wide = map.getContainer().clientWidth >= 768;
+    // Same width as `lg:` on the card: below it the search panel and a side card would overlap.
+    const wide = map.getContainer().clientWidth >= 1024;
     map.flyTo({
       center: [open.lon, open.lat], zoom: Math.max(map.getZoom(), 13.5), duration: 1600,
       offset: wide ? [-40, 0] : [0, -map.getContainer().clientHeight * 0.12],
@@ -214,15 +215,15 @@ export function FilmMap({ data, lang, dict }: { data: FilmMapData; lang: Locale;
       </section>
 
       {open && (
-        <article key={open.id} aria-labelledby="spot-name" className="clue-in absolute inset-x-0 bottom-0 z-20 max-h-[52%] overflow-y-auto border-t border-line bg-bg shadow-2xl sm:inset-x-auto sm:bottom-10 sm:right-16 sm:max-h-[calc(100%-3.5rem)] sm:w-[22rem] sm:border">
+        <article key={open.id} aria-labelledby="spot-name" className="clue-in absolute inset-x-0 bottom-0 z-20 max-h-[52%] overflow-y-auto border-t border-line bg-bg shadow-2xl lg:inset-x-auto lg:bottom-10 lg:right-16 lg:max-h-[calc(100%-3.5rem)] lg:w-[22rem] lg:border">
           <button type="button" onClick={() => show(null)} aria-label={t.close} className="absolute right-2 top-2 z-10 h-10 w-10 bg-bg/90 text-lg hover:bg-surface-2">✕</button>
           {photo !== null && (
             <figure>
               {photo ? (
                 // eslint-disable-next-line @next/next/no-img-element -- credited Wikimedia Commons photo
-                <img src={photo.url} alt={open.name} width={960} height={640} referrerPolicy="no-referrer" className="h-36 w-full object-cover sm:h-52" />
+                <img src={photo.url} alt={open.name} width={960} height={640} referrerPolicy="no-referrer" className="h-36 w-full object-cover lg:h-52" />
               ) : (
-                <div className="h-36 animate-pulse bg-surface-2 sm:h-52" />
+                <div className="h-36 animate-pulse bg-surface-2 lg:h-52" />
               )}
               <figcaption className="h-6 truncate px-4 pt-1.5 text-[11px] text-muted">
                 {photo && (photo.source
