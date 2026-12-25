@@ -1,13 +1,9 @@
 import ROUNDS from "./guessr.json";
 
 /**
- * ShotGuessr (build plan M19, ADR-039): find Mumbai spots on the map, score by
- * distance. Three ways to play: five photos a day, endless photos, or endless
- * film names. This file holds the rules; components/GuessGame.tsx plays them.
- *
- * Daily: every player gets the same five on the same India date. The days walk
- * through one fixed shuffle of all spots, five at a time, so no spot repeats
- * until every other spot has been used (about 27 days with 137 spots).
+ * ShotGuessr (ADR-039): find Mumbai spots on the map, score by distance. Three
+ * ways to play: places (from a photo), movies (from a title), or a surprise mix.
+ * This file holds the rules; components/GuessGame.tsx plays them.
  */
 export interface Round {
   key: string;
@@ -23,56 +19,8 @@ export interface Round {
 }
 
 export const ALL_ROUNDS = ROUNDS as Round[];
-export const PER_DAY = 5;
 export const MAX_POINTS = 1000;
-const FIRST_DAY = Date.UTC(2026, 11, 12); // game no. 1
-const IST_MS = 5.5 * 3600 * 1000;
 const LEVEL_ORDER = { easy: 0, medium: 1, hard: 2 } as const;
-
-/** Today's date in India as YYYY-MM-DD. */
-export function indiaDate(now = Date.now()): string {
-  return new Date(now + IST_MS).toISOString().slice(0, 10);
-}
-
-/** Game number: 1 on the first day. */
-export function gameNumber(date: string): number {
-  return Math.floor((Date.parse(`${date}T00:00:00Z`) - FIRST_DAY) / 86_400_000) + 1;
-}
-
-/** A small seeded random generator (mulberry32): same seed, same numbers. */
-function seeded(seed: number) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-/** One shuffle per pass through all spots, so every pass has a new order. */
-function shuffled(rounds: Round[], pass: number): Round[] {
-  const out = [...rounds];
-  const rand = seeded(0x5107 + pass * 7919);
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(rand() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
-}
-
-/** The five rounds for a date, easiest first. */
-export function roundsFor(date: string, rounds: Round[] = ALL_ROUNDS): Round[] {
-  const perPass = Math.floor(rounds.length / PER_DAY);
-  if (perPass === 0) return [];
-  const n = Math.max(gameNumber(date) - 1, 0);
-  const pass = Math.floor(n / perPass);
-  const start = (n % perPass) * PER_DAY;
-  return shuffled(rounds, pass)
-    .slice(start, start + PER_DAY)
-    .sort((a, b) => LEVEL_ORDER[a.level] - LEVEL_ORDER[b.level]);
-}
 
 /** Metres between two points on the ground (haversine). */
 export function metres(a: { lat: number; lon: number }, b: { lat: number; lon: number }): number {
@@ -101,12 +49,13 @@ export function square(p: number): string {
   return p >= 800 ? "🟩" : p >= 400 ? "🟨" : p >= 100 ? "🟧" : "🟥";
 }
 
-export function shareText(date: string, scores: number[], url: string): string {
+export function shareText(mode: string, scores: number[], url: string): string {
   const total = scores.reduce((s, x) => s + x, 0);
-  return `ShotGuessr #${gameNumber(date)} · ${total.toLocaleString("en-IN")}/${PER_DAY * MAX_POINTS}\n${scores.map(square).join("")}\n${url}`;
+  const num = (n: number) => n.toLocaleString("en-IN");
+  return `ShotGuessr: ${mode} · ${num(total)}/${num(scores.length * MAX_POINTS)}\n${scores.slice(-20).map(square).join("")}\n${url}`;
 }
 
-// ---- Clues and endless games ------------------------------------------------
+// ---- Clues and decks --------------------------------------------------------
 
 export interface Spot { id: number | null; name: string; lat: number; lon: number; films: string[] }
 
@@ -118,9 +67,9 @@ export interface Clue {
   film?: { title: string; year: number | null; poster: string | null };
 }
 
-export type Mode = "daily" | "endless" | "films";
+export type Mode = "places" | "movies" | "surprise";
 export const LIVES = 3;
-/** A round under this many points costs a life in an endless game. */
+/** A round under this many points costs a life. */
 export const LIFE_LINE = 400;
 
 /** A photo round as a clue, with what was filmed there if the site knows it. */
@@ -166,7 +115,20 @@ export function filmDeck(clues: Clue[], rand: () => number = Math.random): Clue[
   });
 }
 
-/** Lives left in an endless game. */
+/** Photos and films mixed, one of each per pair in either order, no spot twice. */
+export function surpriseDeck(known: Map<string, Spot>, films: Clue[], rand: () => number = Math.random): Clue[] {
+  const movies = filmDeck(films, rand);
+  const taken = new Set(movies.flatMap((c) => c.spots.map((s) => s.name)));
+  const photos = photoDeck(known, rand).filter((c) => !taken.has(c.spots[0].name));
+  const out: Clue[] = [];
+  for (let i = 0; i < Math.max(movies.length, photos.length); i++) {
+    const pair = [photos[i], movies[i]].filter((c) => c !== undefined);
+    out.push(...(rand() < 0.5 ? pair : pair.reverse()));
+  }
+  return out;
+}
+
+/** Lives left in a game. */
 export const livesLeft = (scores: number[]) => Math.max(LIVES - scores.filter((s) => s < LIFE_LINE).length, 0);
 
 export type Verdict = "spot" | "close" | "near" | "far" | "lost";

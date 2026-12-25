@@ -1,12 +1,12 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { Locale } from "@/i18n/config";
 import {
-  filmDeck, gameNumber, HINT_COST, HINT_RADIUS_M, hintCentre, LIFE_LINE, LIVES, livesLeft, MAX_POINTS, nearest,
-  photoClue, photoDeck, points, rank, shareText, square, verdict, type Clue, type Mode, type Round, type Spot,
+  filmDeck, HINT_COST, HINT_RADIUS_M, hintCentre, LIFE_LINE, LIVES, livesLeft, MAX_POINTS, nearest,
+  photoDeck, points, rank, shareText, surpriseDeck, verdict, type Clue, type Mode, type Spot,
 } from "@/lib/guessr";
 import { formatDistance, placePath } from "@/lib/explore";
 import { fill } from "@/lib/fill";
@@ -18,13 +18,13 @@ const GuessMap = dynamic(() => import("./GuessMap").then((m) => m.GuessMap), {
 });
 
 type LatLon = { lat: number; lon: number };
-interface Played { date: string; scores: number[]; distances: number[] }
 interface Game { mode: Mode; deck: Clue[]; scores: number[]; distances: number[] }
+/** Stands in while the visitor is still choosing. */
+const NO_GAME: Game = { mode: "places", deck: [], scores: [], distances: [] };
 interface Reveal { spot: Spot; distance: number; score: number }
 
-const DAILY_KEY = "shotspot.guessr.v1";
 const BEST_KEY = "shotspot.guessr.best.v1";
-const MODES: Mode[] = ["daily", "endless", "films"];
+const MODES: Mode[] = ["places", "movies", "surprise"];
 const num = (n: number) => n.toLocaleString("en-IN");
 const sum = (xs: number[]) => xs.reduce((s, x) => s + x, 0);
 
@@ -42,15 +42,6 @@ function write(key: string, value: unknown) {
   } catch {
     // storage full or blocked: the game still works, it just won't remember
   }
-}
-
-function today(date: string, rounds: number): Played {
-  const p = read(DAILY_KEY) as Played | null;
-  const ok = (x: unknown) => Array.isArray(x) && x.every((n) => typeof n === "number" && Number.isFinite(n) && n >= 0);
-  if (p && p.date === date && ok(p.scores) && ok(p.distances) && p.scores.length === p.distances.length) {
-    return { date, scores: p.scores.slice(0, rounds), distances: p.distances.slice(0, rounds) };
-  }
-  return { date, scores: [], distances: [] };
 }
 
 function bestOf(mode: Mode): number {
@@ -74,11 +65,9 @@ function Bar({ value, max }: { value: number; max: number }) {
 
 /**
  * ShotGuessr. Played in the browser only: nothing about a guess leaves the
- * phone (today's score and the best scores are kept in localStorage).
+ * phone (best scores are kept in localStorage).
  */
-export function GuessGame({ date, rounds, spots, films, lang, dict, shareUrl }: {
-  date: string;
-  rounds: Round[];
+export function GuessGame({ spots, films, lang, dict, shareUrl }: {
   spots: Spot[];
   films: Clue[];
   lang: Locale;
@@ -87,8 +76,7 @@ export function GuessGame({ date, rounds, spots, films, lang, dict, shareUrl }: 
 }) {
   const t = dict.guess;
   const known = useMemo(() => new Map(spots.map((s) => [s.name, s])), [spots]);
-  const daily = useMemo(() => rounds.map((r) => photoClue(r, known)), [rounds, known]);
-  const [game, setGame] = useState<Game>({ mode: "daily", deck: daily, scores: [], distances: [] });
+  const [game, setGame] = useState<Game | null>(null); // null: still choosing what to play
   const [guess, setGuess] = useState<LatLon | null>(null);
   const [hinted, setHinted] = useState(false);
   const [reveal, setReveal] = useState<Reveal | null>(null);
@@ -109,45 +97,28 @@ export function GuessGame({ date, rounds, spots, films, lang, dict, shareUrl }: 
     setCopied(false);
     setRecord(false);
     setBest(bestOf(mode));
-    if (mode === "daily") {
-      const p = today(date, daily.length);
-      setGame({ mode, deck: daily, scores: p.scores, distances: p.distances });
-    } else {
-      setGame({ mode, deck: mode === "films" ? filmDeck(films) : photoDeck(known), scores: [], distances: [] });
-    }
+    const deck = mode === "places" ? photoDeck(known) : mode === "movies" ? filmDeck(films) : surpriseDeck(known, films);
+    setGame({ mode, deck, scores: [], distances: [] });
   }
 
-  // Read today's progress after the first render, so server and browser match.
-  useEffect(() => {
-    const load = () => {
-      const p = today(date, daily.length);
-      setGame((g) => (g.mode === "daily" ? { mode: "daily", deck: daily, scores: p.scores, distances: p.distances } : g));
-    };
-    load();
-  }, [date, daily]);
-
-  const { mode, deck, scores, distances } = game;
-  const endless = mode !== "daily";
+  const { mode, deck, scores, distances } = game ?? NO_GAME;
   const i = scores.length - (reveal ? 1 : 0);
   const clue: Clue | undefined = deck[i];
   const lives = livesLeft(scores);
   const total = sum(scores);
-  // Daily is always out of 5,000; an endless game is out of the rounds played so far.
-  const max = (endless ? scores.length : deck.length) * MAX_POINTS;
-  const last = scores.length >= deck.length || (endless && lives === 0);
+  const max = scores.length * MAX_POINTS; // the most the rounds played so far could give
+  const last = game !== null && (scores.length >= deck.length || lives === 0);
   const over = last && !reveal;
   const hint = useMemo(() => (hinted && clue ? { ...hintCentre(clue), radius: HINT_RADIUS_M } : null), [hinted, clue]);
 
   function submit() {
-    if (!guess || reveal || !clue) return;
+    if (!game || !guess || reveal || !clue) return;
     const { spot, distance } = nearest(guess, clue);
     const score = points(distance, hinted);
     const next = { ...game, scores: [...scores, score], distances: [...distances, Math.round(distance)] };
     setGame(next);
     setReveal({ spot, distance, score });
-    if (mode === "daily") {
-      write(DAILY_KEY, { date, scores: next.scores, distances: next.distances });
-    } else if (sum(next.scores) > bestOf(mode)) {
+    if (sum(next.scores) > bestOf(mode)) {
       write(BEST_KEY, { ...((read(BEST_KEY) as object | null) ?? {}), [mode]: sum(next.scores) });
       setRecord(true);
       setBest(sum(next.scores));
@@ -155,9 +126,7 @@ export function GuessGame({ date, rounds, spots, films, lang, dict, shareUrl }: 
   }
 
   async function share() {
-    const text = mode === "daily"
-      ? shareText(date, scores, shareUrl)
-      : `ShotGuessr ${t.modes[mode]} · ${num(total)}/${num(max)}\n${scores.slice(-20).map(square).join("")}\n${shareUrl}`;
+    const text = shareText(t.modes[mode], scores, shareUrl);
     try {
       if (navigator.share) await navigator.share({ text });
       else {
@@ -169,12 +138,12 @@ export function GuessGame({ date, rounds, spots, films, lang, dict, shareUrl }: 
     }
   }
 
-  if (!daily.length) return null;
+  const noFilms = films.length === 0;
 
   const tabs = (
     <div role="group" aria-label={t.title} className="grid grid-cols-3 border border-line">
       {MODES.map((m) => (
-        <button key={m} type="button" aria-pressed={mode === m} onClick={() => start(m)} disabled={m === "films" && films.length === 0}
+        <button key={m} type="button" aria-pressed={mode === m} onClick={() => start(m)} disabled={m === "movies" && noFilms}
           className={`min-h-11 px-1 text-[12px] font-semibold uppercase tracking-[0.08em] disabled:opacity-40 ${mode === m ? "bg-accent text-accent-ink" : "bg-surface hover:bg-surface-2"}`}>
           {t.modes[m]}
         </button>
@@ -203,7 +172,7 @@ export function GuessGame({ date, rounds, spots, films, lang, dict, shareUrl }: 
       <section aria-labelledby="done-title" className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6">
           {tabs}
-          <p className="kicker mt-8">{endless && lives > 0 ? t.allDone : t.doneTitle[mode]}</p>
+          <p className="kicker mt-8">{t.modes[mode]} · {lives > 0 ? t.allDone : t.doneTitle}</p>
           <h1 id="done-title" className="mt-2 font-display text-5xl font-semibold tracking-tight tabular-nums sm:text-6xl">
             {num(total)} <span className="text-3xl text-muted sm:text-4xl">/ {num(max)}</span>
           </h1>
@@ -211,15 +180,16 @@ export function GuessGame({ date, rounds, spots, films, lang, dict, shareUrl }: 
           <p className="mt-4 font-display text-2xl font-semibold italic text-accent">{t.ranks[title]}</p>
           <p className="mt-1 text-sm text-muted">
             {fill(t.percent, { p: max ? Math.round((100 * total) / max) : 0, n: scores.length })}
-            {endless && <> · {record ? t.newBest : fill(t.best, { p: num(best) })}</>}
+            {" · "}{record ? t.newBest : fill(t.best, { p: num(best) })}
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <button type="button" onClick={() => start(endless ? mode : "endless")} className={primary}>{endless ? t.again : t.playEndless}</button>
-            {mode !== "films" && films.length > 0 && <button type="button" onClick={() => start("films")} className={secondary}>{t.playFilms}</button>}
+            <button type="button" onClick={() => start(mode)} className={primary}>{t.again}</button>
+            {MODES.filter((m) => m !== mode && !(m === "movies" && noFilms)).map((m) => (
+              <button key={m} type="button" onClick={() => start(m)} className={secondary}>{t.play[m]}</button>
+            ))}
             <button type="button" onClick={share} className={secondary}>{copied ? t.copied : t.share}</button>
             <ListLink href={`/${lang}/map`} className={secondary}>{t.openMap}</ListLink>
           </div>
-          {!endless && <p className="mt-4 text-sm text-muted">{t.tomorrow}</p>}
           <ol className="mt-8 divide-y divide-line border-t border-line">
             {deck.slice(0, scores.length).map((c, k) => (
               <li key={c.key} className="py-3">
@@ -240,6 +210,33 @@ export function GuessGame({ date, rounds, spots, films, lang, dict, shareUrl }: 
     );
   }
 
+  if (!game) {
+    return (
+      <>
+        <section aria-labelledby="choose-title" className="z-10 shrink-0 bg-bg p-4 lg:absolute lg:left-4 lg:top-4 lg:w-[24rem] lg:border lg:border-line lg:p-5 lg:shadow-2xl">
+          <p className="kicker">{t.title}</p>
+          <h1 id="choose-title" className="mt-1 font-display text-2xl font-semibold lg:text-3xl">{t.choose}</h1>
+          <div className="mt-4 grid gap-3">
+            {MODES.map((m) => (
+              <button key={m} type="button" onClick={() => start(m)} disabled={m === "movies" && noFilms}
+                className={`group flex items-center justify-between gap-4 border p-4 text-left transition-colors disabled:opacity-40 ${m === "surprise" ? "border-accent bg-accent text-accent-ink hover:bg-accent-strong" : "border-line bg-surface hover:border-text"}`}>
+                <span>
+                  <span className="block font-display text-xl font-semibold">{t.play[m]}</span>
+                  <span className={`mt-0.5 block text-sm ${m === "surprise" ? "" : "text-muted"}`}>{t.about[m]}</span>
+                </span>
+                <span aria-hidden className="text-xl transition-transform group-hover:translate-x-1">→</span>
+              </button>
+            ))}
+          </div>
+          <p className="mt-4 text-sm text-muted">{t.threeLives}</p>
+        </section>
+        <div className="relative min-h-0 flex-1 lg:absolute lg:inset-0" inert>
+          <GuessMap guess={null} truth={null} hint={null} onPick={() => {}} label={t.mapLabel} />
+        </div>
+      </>
+    );
+  }
+
   if (!clue) return null;
   const { photo, film } = clue;
 
@@ -248,18 +245,16 @@ export function GuessGame({ date, rounds, spots, films, lang, dict, shareUrl }: 
       <section aria-label={t.title} className="z-10 flex shrink-0 flex-col gap-2 bg-bg p-3 lg:absolute lg:left-4 lg:top-4 lg:max-h-[calc(100%-2rem)] lg:w-[24rem] lg:gap-3 lg:overflow-y-auto lg:border lg:border-line lg:p-4 lg:shadow-2xl">
         <h1 className="sr-only">{t.title}: {t.subtitle}</h1>
         {tabs}
-        <p className="hidden text-sm text-muted lg:block">{fill(t.about[mode], { n: gameNumber(date) })}</p>
+        <p className="hidden text-sm text-muted lg:block">{t.about[mode]}</p>
         <div className="flex items-end justify-between gap-3">
           <p className="text-sm font-semibold">
-            {endless ? fill(t.roundOpen, { i: i + 1 }) : fill(t.round, { i: i + 1, total: deck.length })}
+            {fill(t.round, { i: i + 1 })}
             {photo && <span className="font-normal text-muted"> · {t.levels[photo.level]}</span>}
-            {endless && (
-              <span role="img" aria-label={fill(t.lives, { n: lives, max: LIVES })} className="ml-2 inline-flex gap-1 align-middle">
-                {Array.from({ length: LIVES }, (_, k) => (
-                  <span key={k} className={`h-2.5 w-2.5 rounded-full border border-accent ${k < lives ? "bg-accent" : ""}`} />
-                ))}
-              </span>
-            )}
+            <span role="img" aria-label={fill(t.lives, { n: lives, max: LIVES })} className="ml-2 inline-flex gap-1 align-middle">
+              {Array.from({ length: LIVES }, (_, k) => (
+                <span key={k} className={`h-2.5 w-2.5 rounded-full border border-accent ${k < lives ? "bg-accent" : ""}`} />
+              ))}
+            </span>
           </p>
           <p className="text-right leading-none">
             <span className="sr-only">{t.score} </span>
@@ -267,14 +262,6 @@ export function GuessGame({ date, rounds, spots, films, lang, dict, shareUrl }: 
             {max > 0 && <span className="text-sm text-muted tabular-nums"> / {num(max)}</span>}
           </p>
         </div>
-        {!endless && (
-          <div className="flex gap-1" aria-hidden>
-            {deck.map((c, k) => {
-              const s = scores[k];
-              return <span key={c.key} className={`h-1.5 flex-1 rounded-full ${s === undefined ? (k === i ? "bg-text" : "bg-surface-2") : s >= 700 ? "bg-teal" : s >= 400 ? "bg-[#e5b45b]" : "bg-accent"}`} />;
-            })}
-          </div>
-        )}
         {photo ? (
           <figure key={clue.key} className="clue-in overflow-hidden border border-line bg-surface">
             <button type="button" onClick={() => setLarge(true)} aria-label={t.zoomPhoto} className="block w-full cursor-zoom-in">
@@ -326,7 +313,7 @@ export function GuessGame({ date, rounds, spots, films, lang, dict, shareUrl }: 
               {!film && reveal.spot.films.length > 0 && (
                 <p className="line-clamp-1 text-sm text-muted">{fill(t.filmedHere, { films: reveal.spot.films.join(", ") })}</p>
               )}
-              {endless && reveal.score < LIFE_LINE && <p className="text-sm font-semibold text-accent">{fill(t.lifeLost, { n: LIFE_LINE })}</p>}
+              {reveal.score < LIFE_LINE && <p className="text-sm font-semibold text-accent">{fill(t.lifeLost, { n: LIFE_LINE })}</p>}
             </div>
           ) : (
             <p className="text-sm text-muted">{hinted ? `${t.hinted}. ` : ""}{guess ? t.moveOk : t.tapMap}</p>
