@@ -9,6 +9,8 @@ import type {
   ProductionDetail,
   TrailStop,
 } from "./explore";
+import { HOME_CITY, posterUrl } from "./explore";
+import { filmMap, type FilmLinks, type FilmMapData } from "./filmMap";
 
 /**
  * Read-only calls to ShotSpot's public database functions (db/migrations).
@@ -119,7 +121,7 @@ export const getModelStats = (days = 30) => forPage<ModelStats[]>("model_stats",
  * Every row of a public table, for the sitemap. Supabase returns at most
  * 1000 rows per request, so this reads page by page (capped at 20 pages).
  */
-export async function listAll<T>(table: "places" | "productions", select: string): Promise<T[]> {
+export async function listAll<T>(table: "places" | "productions" | "shots", select: string): Promise<T[]> {
   if (!supabaseConfigured()) return [];
   const out: T[] = [];
   try {
@@ -139,6 +141,17 @@ export async function listAll<T>(table: "places" | "productions", select: string
     console.error(`${table} list unavailable:`, err instanceof Error ? err.name : "unknown");
   }
   return out;
+}
+
+/** The full-screen map and the game: every Mumbai place with all of its films. */
+export async function getFilmMap(): Promise<FilmMapData | null> {
+  const [places, shots, titles] = await Promise.all([
+    getCityPlaces(HOME_CITY),
+    // Row-level security returns live shots only; the filter states it too.
+    listAll<FilmLinks["shots"][number]>("shots", "place_id,production_id&status=eq.live"),
+    listAll<FilmLinks["titles"][number]>("productions", "id,title,type,year,poster_url"),
+  ]);
+  return places?.length ? filmMap(places, (u) => posterUrl(u, "w154"), { shots, titles }) : null;
 }
 
 /**

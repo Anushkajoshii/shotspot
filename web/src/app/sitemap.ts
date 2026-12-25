@@ -24,6 +24,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ]);
   const pages: Entry[] = [
     { path: "", changeFrequency: "daily", priority: 1 },
+    { path: "/map", changeFrequency: "weekly", priority: 0.9 },
     { path: "/explore", changeFrequency: "weekly", priority: 0.8 },
     { path: "/near", changeFrequency: "weekly", priority: 0.7 },
     { path: "/camera", changeFrequency: "yearly", priority: 0.4 },

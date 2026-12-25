@@ -1,7 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import en from "@/i18n/dictionaries/en.json";
-import { ALL_ROUNDS, gameNumber, indiaDate, metres, points, roundsFor, shareText } from "@/lib/guessr";
+import {
+  ALL_ROUNDS, gameNumber, indiaDate, metres, points, roundsFor, shareText,
+  filmDeck, hintCentre, HINT_RADIUS_M, livesLeft, nearest, photoDeck, rank, verdict, type Clue, type Spot,
+} from "@/lib/guessr";
+
+const at = (name: string, lat: number, lon = 72.8): Spot => ({ id: 1, name, lat, lon, films: [] });
+const films: Clue[] = [
+  { key: "film-1", spots: [at("Far", 19.3), at("Near", 18.909)], film: { title: "Two Spots", year: 2001, poster: null } },
+];
 
 vi.mock("next/dynamic", () => ({
   // The real map needs WebGL; a button that "taps" 1 km north of the answer stands in.
@@ -53,9 +61,10 @@ describe("daily rounds", () => {
 describe("scoring", () => {
   it("gives full points on the spot and fewer the further away", () => {
     expect(points(10)).toBe(1000);
-    expect(points(1386)).toBeGreaterThan(495);
-    expect(points(1386)).toBeLessThan(505);
-    expect(points(20_000)).toBe(0);
+    expect([points(1000), points(3000), points(10_000)]).toEqual([779, 472, 82]);
+    expect(points(60_000)).toBe(0);
+    expect(points(10, true)).toBe(750); // a hint costs 250
+    expect(points(9000, true)).toBe(0); // and never takes a score below zero
     expect(points(Number.NaN)).toBe(0);
     expect(Math.round(metres({ lat: 18.9, lon: 72.8 }, { lat: 18.909, lon: 72.8 }))).toBe(1001);
   });
@@ -71,21 +80,79 @@ describe("the game", () => {
     localStorage.clear();
     const { GuessGame } = await import("@/components/GuessGame");
     const rounds = roundsFor("2026-12-12").map((r) => ({ ...r, lat: 18.909, lon: 72.8 }));
-    const { unmount } = render(<GuessGame date="2026-12-12" rounds={rounds} dict={en} shareUrl="https://x/en/guess" />);
+    const { unmount } = render(<GuessGame date="2026-12-12" rounds={rounds} dict={en} spots={[]} films={films} lang="en" shareUrl="https://x/en/guess" />);
     for (let i = 0; i < 5; i++) {
       expect(screen.getByRole("button", { name: en.guess.guess }).hasAttribute("disabled")).toBe(true);
       fireEvent.click(screen.getByRole("button", { name: "tap map" }));
       fireEvent.click(screen.getByRole("button", { name: en.guess.guess }));
-      expect(screen.getByText(/1 km away/)).toBeTruthy();
+      expect(screen.getByText(/· 1 km away/)).toBeTruthy();
       expect(screen.getByText(`It was ${rounds[i].name}`)).toBeTruthy();
       fireEvent.click(screen.getByRole("button", { name: /Next round|See your score/ }));
     }
-    expect(screen.getByText(/of 5,000/)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "3,895 / 5,000" })).toBeTruthy();
     unmount();
     // Back later the same day: the score, not a new game.
     await act(async () => {
-      render(<GuessGame date="2026-12-12" rounds={rounds} dict={en} shareUrl="https://x/en/guess" />);
+      render(<GuessGame date="2026-12-12" rounds={rounds} dict={en} spots={[]} films={films} lang="en" shareUrl="https://x/en/guess" />);
     });
     expect(screen.getByRole("button", { name: en.guess.share })).toBeTruthy();
+  });
+
+  it("endless can be played again and again, and three bad rounds end it", async () => {
+    localStorage.clear();
+    const { GuessGame } = await import("@/components/GuessGame");
+    render(<GuessGame date="2026-12-12" rounds={roundsFor("2026-12-12")} dict={en} spots={[]} films={films} lang="en" shareUrl="https://x" />);
+    for (let game = 0; game < 2; game++) {
+      fireEvent.click(screen.getByRole("button", { name: game === 0 ? "Endless" : en.guess.again }));
+      let rounds = 0;
+      while (!screen.queryByText("Game over")) {
+        expect(++rounds).toBeLessThan(140);
+        fireEvent.click(screen.getByRole("button", { name: "tap map" }));
+        fireEvent.click(screen.getByRole("button", { name: en.guess.guess }));
+        fireEvent.click(screen.getByRole("button", { name: /Next round|See your score/ }));
+      }
+      expect(rounds).toBeGreaterThanOrEqual(3);
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(new RegExp(`/ ${(rounds * 1000).toLocaleString("en-IN")}$`));
+    }
+  });
+
+  it("a film shot at two places takes the nearer one, and a hint costs points", async () => {
+    localStorage.clear();
+    const { GuessGame } = await import("@/components/GuessGame");
+    render(<GuessGame date="2026-12-12" rounds={roundsFor("2026-12-12")} dict={en} spots={[]} films={films} lang="en" shareUrl="https://x" />);
+    fireEvent.click(screen.getByRole("button", { name: "Film clues" }));
+    expect(screen.getByText("Two Spots")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Hint/ }));
+    fireEvent.click(screen.getByRole("button", { name: "tap map" }));
+    fireEvent.click(screen.getByRole("button", { name: en.guess.guess }));
+    expect(screen.getByText("It was shot at Near")).toBeTruthy();
+    expect(screen.getAllByText("529")).toHaveLength(2); // the round and the running total: // 779 for 1 km, less 250
+  });
+});
+
+describe("endless rules", () => {
+  it("deals every photo once, and asks no film spot twice", () => {
+    const deck = photoDeck(new Map());
+    expect(new Set(deck.map((c) => c.key)).size).toBe(ALL_ROUNDS.length);
+    const same = [1, 2, 3].map((n) => ({ ...films[0], key: `film-${n}`, spots: [at("Film City", 19.16)] }));
+    expect(filmDeck([...same, ...films])).toHaveLength(2);
+  });
+
+  it("a round under 400 costs one of three lives", () => {
+    expect([livesLeft([]), livesLeft([399, 400]), livesLeft([0, 1, 2]), livesLeft([0, 0, 0, 0])]).toEqual([3, 2, 0, 0]);
+  });
+
+  it("the hint circle always holds the spot, never at its centre", () => {
+    for (const c of photoDeck(new Map())) {
+      const off = metres(hintCentre(c), c.spots[0]);
+      expect(off).toBeLessThan(HINT_RADIUS_M);
+      expect(off).toBeGreaterThan(HINT_RADIUS_M / 5);
+    }
+  });
+
+  it("names the result", () => {
+    expect([50, 800, 3000, 9000, 30_000].map(verdict)).toEqual(["spot", "close", "near", "far", "lost"]);
+    expect([rank(4500, 5000), rank(3500, 5000), rank(2200, 5000), rank(0, 0)]).toEqual(["director", "scout", "local", "tourist"]);
+    expect(nearest({ lat: 18.9, lon: 72.8 }, films[0]).spot.name).toBe("Near");
   });
 });

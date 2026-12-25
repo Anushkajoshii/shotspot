@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/work">): P
   return pageMeta(lang, "/work", dict.work.metaTitle, dict.work.metaDescription);
 }
 
-/** "Help wanted": the gaps, so visitors can fill them (build plan M15). */
+/** "Complete the map": the gaps, so visitors can fill them (build plan M15). */
 export default async function Work({ params }: PageProps<"/[lang]/work">) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();

@@ -23,7 +23,7 @@ and text search finds only files whose names mention the spot.
 2. **Earlier finds stay.** The search used to rewrite its list from scratch;
    it now keeps earlier rows, so a photo a released bundle uses never loses its
    licence record because a search stopped returning it.
-3. **Show the gaps.** `/work` ("Help wanted", migration 0023 `work_list`) lists
+3. **Show the gaps.** `/work` ("Complete the map", first called "Help wanted", migration 0023 `work_list`) lists
    spots with fewer than 10 photos, fewest first, and titles linked to Mumbai
    but to no spot in it. A thin spot's page asks for a photo. Both point to the
    existing ways to help: tick "Help improve ShotSpot" on a search (ADR-021),

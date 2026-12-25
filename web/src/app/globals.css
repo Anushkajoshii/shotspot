@@ -143,3 +143,56 @@ body {
 /* MapLibre controls should follow the theme. */
 .maplibregl-ctrl-group { background: var(--surface) !important; border: 1px solid var(--border); }
 .maplibregl-ctrl-attrib { font-size: 11px; }
+
+/* The full-screen map pages are always the night edition. Unlayered and after
+   :root, so it wins in both colour schemes. */
+.night {
+  --bg: #17130f;
+  --surface: #211d18;
+  --surface-2: #332d26;
+  --text: #f2ece1;
+  --muted: #b8ae9f;
+  --border: rgb(242 236 225 / 0.18);
+  --accent: #f08a6c;
+  --accent-strong: #ffa88d;
+  --accent-ink: #1a0b06;
+  --accent-soft: rgb(240 138 108 / 0.12);
+  --teal: #4fd1c1;
+  --danger: #ff6b5e;
+  color-scheme: dark;
+}
+.night .maplibregl-ctrl.maplibregl-ctrl-group { background: #211d18; }
+.night .maplibregl-ctrl-group button + button { border-top-color: rgb(242 236 225 / 0.18); }
+.night .maplibregl-ctrl-group .maplibregl-ctrl-icon { filter: invert(1); }
+.night .maplibregl-ctrl.maplibregl-ctrl-attrib { background: rgb(33 29 24 / 0.85); color: #b8ae9f; }
+.night .maplibregl-ctrl.maplibregl-ctrl-attrib a { color: #f2ece1; }
+.night .maplibregl-ctrl .maplibregl-ctrl-attrib-button { filter: invert(1); }
+
+.guess-pin {
+  width: 26px;
+  height: 26px;
+  border: 3px solid #17130e;
+  border-radius: 50% 50% 50% 0;
+  background: #f2ece1;
+  rotate: -45deg;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.5);
+}
+.truth-pin {
+  width: 20px;
+  height: 20px;
+  border: 3px solid #17130e;
+  border-radius: 50%;
+  background: #f08a6c;
+  box-shadow: 0 0 0 3px #f08a6c;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .truth-pin { animation: ring 1.4s ease-out 3; }
+  .score-bar { animation: grow 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); transform-origin: left; }
+  .clue-in { animation: clue 0.35s ease-out; }
+}
+@keyframes ring {
+  0% { box-shadow: 0 0 0 0 rgb(240 138 108 / 0.8); }
+  100% { box-shadow: 0 0 0 30px rgb(240 138 108 / 0); }
+}
+@keyframes grow { from { transform: scaleX(0); } }
+@keyframes clue { from { opacity: 0; translate: 0 8px; } }
