@@ -293,3 +293,20 @@ def test_a_film_the_website_has_under_another_name_is_offered_once(db, ours):
     item = next(i for i in review.pending(db) if i.id == sub)
     titles, _ = review.offered(db, item, catalog.every_title)
     assert [(t.title, t.id is not None) for t in titles] == [("Doctor Munna", True)]
+
+
+@needs_db
+def test_wikipedias_brackets_dont_hide_a_film(db, ours):
+    """'King (2026 film)' in an article is 'King' on the website."""
+    _, catalog = ours
+    db.execute(
+        "insert into productions (title, year, type, source) values "
+        "('Test King', 2002, 'film', 'test'), ('Test King', 2026, 'film', 'test')"
+    )
+    sub = db.execute(
+        "insert into submissions (production_text, place_text, city, origin) values "
+        "('Test King (2002 film)', 'Ellora Studios', 'Mumbai', 'article') returning id"
+    ).fetchone()[0]
+    item = next(i for i in review.pending(db) if i.id == sub)
+    titles, _ = review.offered(db, item, catalog.every_title)
+    assert [(t.title, t.year) for t in titles] == [("Test King", 2002), ("Test King", 2026)]
