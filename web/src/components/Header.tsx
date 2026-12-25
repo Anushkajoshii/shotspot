@@ -18,7 +18,7 @@ export function Header({ lang, dict }: { lang: Locale; dict: Dictionary; path?: 
         </Link>
         <nav className="flex items-center text-[11px] font-semibold uppercase tracking-[0.06em] whitespace-nowrap sm:gap-1 sm:text-[12px] sm:tracking-[0.12em]" aria-label="Main">
           <Link href={`/${lang}/near`} className={link}>{dict.nav.near}</Link>
-          <Link href={`/${lang}/explore`} className={link}>{dict.nav.explore}</Link>
+          <Link href={`/${lang}/map`} className={link}>{dict.nav.map}</Link>
           <Link href={`/${lang}/explore#ask`} className={link}>{dict.nav.ask}</Link>
           <Link href={`/${lang}/guess`} className={link}>{dict.nav.play}</Link>
           <AccountLink lang={lang} signIn={dict.signin.account} mine={dict.signin.mine} />

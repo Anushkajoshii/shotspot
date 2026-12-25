@@ -63,7 +63,7 @@ flowchart LR
 2. **Decide.** How similar the best photo is, how far ahead the best place is, and how many photos agree become a calibrated probability. Below the threshold the answer is "not a known spot".
 3. **Measured, not shipped.** Keypoint re-ranking and an int8 model were built and tested; neither earned its place yet ([ADR-017](docs/adr/0017-keypoint-reranking-not-shipped-yet.md), [ADR-007](docs/adr/0007-onnx-int8-on-free-cpu.md)).
 
-Every major choice has an [Architecture Decision Record](docs/adr/) (38 of them).
+Every major choice has an [Architecture Decision Record](docs/adr/) (39 of them).
 
 ## Features
 
@@ -71,7 +71,8 @@ Every major choice has an [Architecture Decision Record](docs/adr/) (38 of them)
 |---|---|
 | **Recognise a photo** (yours, or one of four held-out samples): spot, map, directions and productions, or "not a known spot" | ✅ Live |
 | **New on ShotSpot**: home feed of everything added in the last 14 days | ✅ Live |
-| **ShotGuessr**: a daily game, five Mumbai photos to place on the map | ✅ Live |
+| **[The filming map](https://shotspot-by-aj.vercel.app/en/map)**: every spot on one full-screen map, with search and **Surprise me** | ✅ Live |
+| **[ShotGuessr](https://shotspot-by-aj.vercel.app/en/guess)**: a map game with a daily round, endless photos and film clues | ✅ Live |
 | **Day trips**: a walk through the filming spots near you, for the time you have | ✅ Live |
 | **[Model card](https://shotspot-by-aj.vercel.app/en/model)**: test results and live numbers, updated from real searches | ✅ Live |
 | **Explore** a city, a production or a star's filming trail | ✅ Live |
@@ -95,7 +96,7 @@ Each test photo is searched as a new visitor's photo would be: every photo by th
 
 **Stack:** PyTorch and `pytorch-metric-learning`, FAISS, ONNX Runtime, FastAPI on Render (free plan, no card), Supabase (Postgres, PostGIS, row-level security), Next.js on Cloudflare Workers with Vercel as a second host, MLflow + DVC, GitHub Actions.
 
-**Tested:** 435 Python tests and 168 web tests (`pytest --collect-only -q`, `npm test`); every database migration is applied to PostGIS in CI, and every PR is scanned for secrets and vulnerable dependencies.
+**Tested:** 435 Python tests and 181 web tests (`pytest --collect-only -q`, `npm test`); every database migration is applied to PostGIS in CI, and every PR is scanned for secrets and vulnerable dependencies.
 
 ## Privacy and responsible use
 

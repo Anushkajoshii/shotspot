@@ -11,10 +11,11 @@
     "near": "Near me",
     "ask": "Ask",
     "model": "How well it works",
-    "work": "Help wanted",
+    "work": "Complete the map",
     "play": "Play",
     "trips": "Day trips",
-    "terms": "Terms"
+    "terms": "Terms",
+    "map": "Map"
   },
   "hero": {
     "eyebrow": "Mumbai, spot by spot",
@@ -416,9 +417,9 @@
     "more": "How it was measured"
   },
   "work": {
-    "kicker": "Help wanted",
-    "title": "What ShotSpot still needs",
-    "subtitle": "The model knows a spot well once it has seen 10 or more photos of it. These are the gaps, fewest photos first. Anyone can help, no account needed.",
+    "kicker": "Complete the map",
+    "title": "Know one of these?",
+    "subtitle": "The model knows a spot well once it has seen 10 or more photos of it. These have the fewest, so one good photo makes a real difference. No account needed.",
     "thinTitle": "Spots that need photos",
     "thinNote": "Taken a photo at one of these? Search it on the home page and tick “Help improve ShotSpot”. It joins the spot once keypoints confirm it.",
     "photos": "{n} photos",
@@ -428,7 +429,7 @@
     "filmsNote": "These titles are known to be shot in Mumbai, but not yet at which spot. Know where a scene was filmed? Tell us, with a source.",
     "addSpot": "Add the spot",
     "unavailable": "The work list is taking a break. Please try again in a little while.",
-    "metaTitle": "Help wanted: what ShotSpot still needs",
+    "metaTitle": "Complete the map: spots and films to fill in",
     "metaDescription": "Mumbai filming spots that need photos, and films shot in Mumbai whose exact spots aren't known yet."
   },
   "wanted": {
@@ -440,34 +441,83 @@
     "bodyNone": "The model hasn’t seen a photo of this spot yet, so it can’t recognise it. Taken one here? Search it on the home page and tick “Help improve ShotSpot”."
   },
   "guess": {
-    "kicker": "ShotGuessr · No. {n}",
-    "title": "Where in Mumbai is this?",
-    "subtitle": "Five filming spots a day, the same for everyone. Tap the map where you think the photo was taken. The closer, the more points.",
+    "title": "ShotGuessr",
+    "subtitle": "Find Mumbai's filming spots on the map.",
+    "modes": {
+      "daily": "Daily",
+      "endless": "Endless",
+      "films": "Film clues"
+    },
+    "about": {
+      "daily": "Game {n}. Five photos, the same for everyone today.",
+      "endless": "New photos until you lose three lives. Play as often as you like.",
+      "films": "We name a film, you find where it was shot. Three lives."
+    },
     "round": "Round {i} of {total}",
+    "roundOpen": "Round {i}",
+    "score": "Score",
+    "outOf": "{p} / {max}",
+    "best": "Best {p}",
+    "newBest": "New best!",
+    "lives": "{n} of {max} lives left",
     "levels": {
       "easy": "Easy",
       "medium": "Medium",
       "hard": "Hard"
     },
+    "whereShot": "Where was this shot?",
     "tapMap": "Tap the map to place your guess",
-    "guess": "Guess",
+    "moveOk": "Tap again to move it, or lock it in",
+    "guess": "Lock in guess",
+    "hint": "Hint (−{n} points)",
+    "hinted": "It's inside the circle",
+    "hintUsed": "hint −{n}",
     "next": "Next round",
     "finish": "See your score",
     "away": "{distance} away",
-    "onSpot": "Right on the spot!",
-    "points": "{p} points",
+    "verdicts": {
+      "spot": "Bullseye!",
+      "close": "So close!",
+      "near": "Right part of town",
+      "far": "Wrong side of town",
+      "lost": "Way off"
+    },
+    "lifeLost": "Under {n} points: one life lost",
     "answer": "It was {name}",
+    "answerFilm": "It was shot at {name}",
+    "filmedHere": "Filmed here: {films}",
+    "openSpot": "See this spot",
     "photoBy": "Photo: {author}, {licence}",
     "source": "source",
-    "doneTitle": "Today’s score",
-    "total": "{total} of {max}",
-    "share": "Share",
+    "how": "How scoring works",
+    "howText": "Each round is worth up to {max} points. Within 100 m gets full marks, then it drops with distance. In Endless and Film clues, a round under {line} points costs a life.",
+    "howRow": "{distance} away",
+    "doneTitle": {
+      "daily": "Today's score",
+      "endless": "Game over",
+      "films": "Game over"
+    },
+    "allDone": "You cleared the whole deck!",
+    "percent": "{p}% of all points · {n} rounds",
+    "ranks": {
+      "director": "Location director",
+      "scout": "Location scout",
+      "local": "Mumbai local",
+      "tourist": "First-time tourist"
+    },
+    "again": "Play again",
+    "playEndless": "Keep playing: Endless",
+    "playFilms": "Try Film clues",
+    "tomorrow": "Five new spots tomorrow.",
+    "share": "Share score",
     "copied": "Copied",
-    "again": "Come back tomorrow for five new spots.",
+    "openMap": "Explore the map",
     "photoAlt": "A Mumbai filming spot, round {i}",
+    "zoomPhoto": "Enlarge the photo",
+    "closePhoto": "Close the photo",
     "mapLabel": "Map of Mumbai to place your guess",
-    "metaTitle": "ShotGuessr: guess where in Mumbai",
-    "metaDescription": "A daily game: five photos of Mumbai filming spots, guess each on the map."
+    "metaTitle": "ShotGuessr: guess where in Mumbai it was shot",
+    "metaDescription": "A map game with Mumbai's filming spots: five photos a day, endless photos, or film names. Every round scored out of 1,000."
   },
   "frameFilm": {
     "label": "From a film or series? Which one?",
@@ -556,5 +606,32 @@
     ],
     "contactHeading": "Contact, grievances and takedowns",
     "contactBody": "For questions about these terms, a grievance about your data, or a takedown request:"
+  },
+  "map": {
+    "title": "The filming map",
+    "counts": "{places} Mumbai places · {spots} with films · {films} titles",
+    "search": "Search a film or a place",
+    "noResults": "Nothing by that name yet",
+    "surprise": "Surprise me",
+    "again": "Another surprise",
+    "play": "Play",
+    "browse": "Browse",
+    "ask": "Ask",
+    "all": "Show all places",
+    "filming": "Only filming spots",
+    "mapLabel": "Map of Mumbai's filming spots. Use the search box or the browse list to reach each spot without the map.",
+    "place": "Place",
+    "citywide": "Shot in Mumbai, exact spot not known yet",
+    "filmedHere": "Filmed here",
+    "nothing": "A Mumbai landmark. No film listed here yet.",
+    "fullPage": "Open full page",
+    "close": "Close",
+    "more": "+{n} more",
+    "loading": "Loading…",
+    "legendFilms": "Bigger dot, more films",
+    "legendOther": "Landmark",
+    "unavailable": "The map's places are taking a break. Please try again in a little while.",
+    "metaTitle": "The filming map of Mumbai",
+    "metaDescription": "Every Mumbai filming spot ShotSpot knows on one map. Search a film, tap a dot, or let Surprise me pick."
   }
 }
