@@ -4,7 +4,6 @@
 
 **Upload a photo, reel screenshot or film frame from Mumbai. ShotSpot finds the exact spot, and the films, series and videos shot there.**
 
-[![CI](https://github.com/Anushkajoshii/shotspot/actions/workflows/ci.yml/badge.svg)](https://github.com/Anushkajoshii/shotspot/actions/workflows/ci.yml)
 [![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-261230.svg)](https://github.com/astral-sh/ruff)
@@ -27,7 +26,7 @@
 
 You see a street in a Bollywood song and wonder: *where in Mumbai is that, and can I go there?* Filming-location sites make you search by film name. ShotSpot works the other way round: **show it a picture and it tells you the spot**, even from a colour-graded, letterboxed film frame, and it says **"not a known spot"** instead of guessing.
 
-**One city, in depth.** ShotSpot knows **Mumbai only**: 238 places, 4,052 verified reference photos, and a test set of 276 photos whose spots keypoints confirmed. Nine cities known thinly gave 40% right first time; one city known in depth gives 91% ([ADR-022](docs/adr/0022-one-city-in-depth.md), [ADR-024](docs/adr/0024-mumbai-only.md)). A photo from anywhere else gets "not a known spot", never a wrong Mumbai answer.
+**One city, in depth.** ShotSpot knows **Mumbai only**: 251 places (231 it can recognise from a photo), 320 films, series and videos, 4,052 verified reference photos, and a test set of 276 photos whose spots keypoints confirmed. Nine cities known thinly gave 40% right first time; one city known in depth gives 91% ([ADR-022](docs/adr/0022-one-city-in-depth.md), [ADR-024](docs/adr/0024-mumbai-only.md)). A photo from anywhere else gets "not a known spot", never a wrong Mumbai answer.
 
 ## How it works
 
@@ -96,7 +95,7 @@ Each test photo is searched as a new visitor's photo would be: every photo by th
 
 **Stack:** PyTorch and `pytorch-metric-learning`, FAISS, ONNX Runtime, FastAPI on Render (free plan, no card), Supabase (Postgres, PostGIS, row-level security), Next.js on Cloudflare Workers with Vercel as a second host, MLflow + DVC, GitHub Actions.
 
-**Tested:** 434 Python tests and 168 web tests (`pytest --collect-only -q`, `npm test`); every database migration is applied to PostGIS in CI, and every PR is scanned for secrets and vulnerable dependencies.
+**Tested:** 435 Python tests and 168 web tests (`pytest --collect-only -q`, `npm test`); every database migration is applied to PostGIS in CI, and every PR is scanned for secrets and vulnerable dependencies.
 
 ## Privacy and responsible use
 
@@ -115,9 +114,9 @@ See [ADR-010](docs/adr/0010-privacy-by-default.md), [ADR-011](docs/adr/0011-link
 - **Thin spots are weaker.** About a third of Mumbai's spots have fewer than 5 reference photos; the [coverage map](https://shotspot-by-aj.vercel.app/en/explore/mumbai) shows which. Visitor photos fill them in over time ([ADR-023](docs/adr/0023-self-labelling-loop.md)).
 - **Neighbours can be confused:** 9 of its 10 wrong answers on test name a spot within 1 km, such as CSMT and the Municipal Corporation Building across the road ([failure gallery](docs/failures.md)).
 - **Film frames are harder than photos.** Colour grading, letterboxing and tight framing hide the place.
-- **Open data rarely names the exact spot** an Indian film was shot at: most films are known only as "shot in Mumbai", and 18 spots list a film so far.
+- **Open data rarely names the exact spot** an Indian film was shot at: most films are known only as "shot in Mumbai", and 33 exact spots list a film so far (120 films). Article finds go live only after a person approves them.
 - **Studio sets, CGI and tight close-ups** can't be matched to a real place.
-- **Free tiers:** the first search after a quiet spell takes a few seconds longer.
+- **Free tiers:** the first search after a quiet spell can take up to two minutes while the server wakes up.
 - **Live numbers** are still mostly the author's own testing.
 
 ## Run it locally
