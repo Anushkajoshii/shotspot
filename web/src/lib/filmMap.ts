@@ -73,12 +73,31 @@ export function searchMap(data: FilmMapData, typed: string, max = 8): Hit[] {
   return hits.sort((a, b) => b.s - a.s || a.hit.name.localeCompare(b.hit.name)).slice(0, max).map((h) => h.hit);
 }
 
-/** A random filming spot, never the one just shown. */
-export function surprise(places: MapPlace[], last: number | null, rand: () => number = Math.random): MapPlace | null {
-  const others = places.filter((p) => p.id !== last);
-  const filmed = others.filter((p) => p.films.length > 0);
-  const pool = filmed.length ? filmed : others;
-  return pool[Math.floor(rand() * pool.length)] ?? null;
+/** What Surprise me found: a place, or a movie and the place it was shot at. */
+export interface Surprise { place: MapPlace; film: number | null }
+
+/**
+ * A random filming spot, told as a place or as one of its movies, half and half.
+ * The place is drawn first, so Film City's 50-odd films don't win every time.
+ * `seen` lists the places already shown: the latest half of the pool is skipped.
+ */
+export function surprise(places: MapPlace[], seen: number[] = [], rand: () => number = Math.random): Surprise | null {
+  const filmed = places.filter((p) => p.films.length > 0);
+  const skip = Math.floor(filmed.length / 2);
+  const recent = new Set(skip ? seen.slice(-skip) : []);
+  const pool = filmed.filter((p) => !recent.has(p.id));
+  const place = pool[Math.floor(rand() * pool.length)];
+  if (!place) return null;
+  return { place, film: rand() < 0.5 ? place.films[Math.floor(rand() * place.films.length)] : null };
+}
+
+/** How far the camera pulls out, where it drifts and how close it lands: new each time. */
+export function flight(rand: () => number = Math.random): { out: number; drift: [number, number]; close: number } {
+  return {
+    out: 8.6 + rand() * 1.6,
+    drift: [(rand() - 0.5) * 0.24, (rand() - 0.5) * 0.24],
+    close: 14 + rand() * 2.2,
+  };
 }
 
 /** What the game needs: each spot by name, and one clue per film with an exact spot. */

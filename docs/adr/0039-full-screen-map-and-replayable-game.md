@@ -10,13 +10,14 @@ single map of everything; the city page has a small one above a list.
 ## Decision
 1. **One full-screen map, `/map`**, in the header in place of Explore. All 247
    exact spots, bigger dots for more films, search by film or place, a card with
-   the credited photo and the films, and **Surprise me**, which always picks a spot
-   where something was shot. The list stays at `/explore/mumbai` (Browse).
-2. **Three ways to play** on the same map: Places (from a photo), Movies (we name
-   the film, the player finds the spot; any of its spots counts) and Surprise me (a
-   mix of both). Each lasts until three lives are gone and can be replayed at once.
+   the credited photo and the films, and **Surprise me**: the camera pulls out over
+   the city, dives to a random filming spot, then a card tells its story, as a place
+   (what was shot there) or as a movie (where it was shot). The list stays at `/explore/mumbai` (Browse).
+2. **Two ways to play** on the same map: Places (from a photo) and Movies (we name
+   the film, the player finds the spot; any of its spots counts). Each lasts until three lives are gone and can be replayed at once.
    This replaced Daily and Endless on 26 December 2026: a once-a-day game made
    little sense here, and the names should say what you play.
+   Surprise me sits beside them but opens the map: it shows, it doesn't quiz.
 3. **Every score has its scale.** Rounds are out of 1,000 with a bar, the running
    total is out of the points possible, and the rules are one tap away. Points now
    halve about every 2.8 km (was 1.4 km). A round under 400 costs a life. A hint draws a 3 km circle for 250 points.

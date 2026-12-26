@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { CityPlace, ProductionRef } from "@/lib/explore";
-import { filmMap, gameData, searchMap, surprise } from "@/lib/filmMap";
+import { filmMap, flight, gameData, searchMap, surprise } from "@/lib/filmMap";
 import { repaint } from "@/lib/nightMap";
 
 const film = (id: number, title: string, year: number | null = 2000): ProductionRef => ({ id, title, type: "film", year, poster_url: null });
@@ -39,9 +39,30 @@ describe("the filming map", () => {
     for (const q of ["", "   ", "<script>", "zzz"]) expect(searchMap(data, q)).toEqual([]);
   });
 
-  it("surprise picks a filming spot and never repeats the open one", () => {
-    for (let i = 0; i < 50; i++) expect(surprise(data.places, 11)?.id).toBe(12);
-    expect(surprise([], null)).toBeNull();
+  it("surprise tells of a place or a movie shot there, and doesn't repeat itself", () => {
+    const kinds = new Set<string>();
+    const seen: number[] = [];
+    for (let i = 0; i < 200; i++) {
+      const s = surprise(data.places, seen)!;
+      expect(s.place.id).not.toBe(seen.at(-1));
+      expect(s.place.films.length).toBeGreaterThan(0);
+      if (s.film !== null) expect(s.place.films).toContain(s.film);
+      kinds.add(s.film === null ? "place" : "movie");
+      seen.push(s.place.id);
+    }
+    expect([...kinds].sort()).toEqual(["movie", "place"]);
+    expect(surprise([])).toBeNull();
+    expect(surprise([data.places[0]], [11])?.place.id).toBe(11); // the only one there is
+  });
+
+  it("each flight pulls out over the city, then lands close, within the map's limits", () => {
+    for (const r of [0, 0.5, 0.999]) {
+      const f = flight(() => r);
+      expect(f.out).toBeGreaterThan(8);
+      expect(f.out).toBeLessThan(10.5);
+      expect(f.close).toBeGreaterThanOrEqual(14);
+      expect(f.close).toBeLessThan(17);
+    }
   });
 
   it("gives the game one clue per film with every right spot", () => {

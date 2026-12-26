@@ -2,7 +2,7 @@ import ROUNDS from "./guessr.json";
 
 /**
  * ShotGuessr (ADR-039): find Mumbai spots on the map, score by distance. Three
- * ways to play: places (from a photo), movies (from a title), or a surprise mix.
+ * ways to play: places (from a photo) or movies (from a title).
  * This file holds the rules; components/GuessGame.tsx plays them.
  */
 export interface Round {
@@ -67,7 +67,7 @@ export interface Clue {
   film?: { title: string; year: number | null; poster: string | null };
 }
 
-export type Mode = "places" | "movies" | "surprise";
+export type Mode = "places" | "movies";
 export const LIVES = 3;
 /** A round under this many points costs a life. */
 export const LIFE_LINE = 400;
@@ -113,19 +113,6 @@ export function filmDeck(clues: Clue[], rand: () => number = Math.random): Clue[
     for (const s of c.spots) used.add(s.name);
     return true;
   });
-}
-
-/** Photos and films mixed, one of each per pair in either order, no spot twice. */
-export function surpriseDeck(known: Map<string, Spot>, films: Clue[], rand: () => number = Math.random): Clue[] {
-  const movies = filmDeck(films, rand);
-  const taken = new Set(movies.flatMap((c) => c.spots.map((s) => s.name)));
-  const photos = photoDeck(known, rand).filter((c) => !taken.has(c.spots[0].name));
-  const out: Clue[] = [];
-  for (let i = 0; i < Math.max(movies.length, photos.length); i++) {
-    const pair = [photos[i], movies[i]].filter((c) => c !== undefined);
-    out.push(...(rand() < 0.5 ? pair : pair.reverse()));
-  }
-  return out;
 }
 
 /** Lives left in a game. */

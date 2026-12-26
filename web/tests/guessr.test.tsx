@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import en from "@/i18n/dictionaries/en.json";
 import {
-  ALL_ROUNDS, metres, points, shareText, surpriseDeck,
+  ALL_ROUNDS, metres, points, shareText,
   filmDeck, hintCentre, HINT_RADIUS_M, livesLeft, nearest, photoDeck, rank, verdict, type Clue, type Spot,
 } from "@/lib/guessr";
 
@@ -60,14 +60,16 @@ describe("the game", () => {
 
   it("opens with three things to play, and no daily game", async () => {
     await game();
-    for (const name of [/^Play for places/, /^Play for movies/, /^Surprise me/]) expect(screen.getByRole("button", { name })).toBeTruthy();
+    for (const name of [/^Play for places/, /^Play for movies/]) expect(screen.getByRole("button", { name })).toBeTruthy();
+    // Not a quiz: it opens the map, which flies to a random place or movie.
+    expect(screen.getByRole("link", { name: /^Surprise me/ }).getAttribute("href")).toBe("/en/map#surprise");
     expect(JSON.stringify(en.guess)).not.toMatch(/daily|endless|today|tomorrow/i);
   });
 
   it("without the database, movies are off and places still play", async () => {
     await game([]);
     expect(screen.getByRole("button", { name: /^Play for movies/ }).hasAttribute("disabled")).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: /^Surprise me/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Play for places/ }));
     expect(screen.getByRole("img", { name: "A Mumbai filming spot, round 1" })).toBeTruthy();
   });
 
@@ -105,15 +107,6 @@ describe("decks and lives", () => {
     expect(new Set(deck.map((c) => c.key)).size).toBe(ALL_ROUNDS.length);
     const same = [1, 2, 3].map((n) => ({ ...films[0], key: `film-${n}`, spots: [at("Film City", 19.16)] }));
     expect(filmDeck([...same, ...films])).toHaveLength(2);
-  });
-
-  it("a surprise mixes places and movies from the start, with no spot twice", () => {
-    const movies = Array.from({ length: 30 }, (_, n) => ({ ...films[0], key: `film-${n}`, spots: [at(n ? `Spot ${n}` : ALL_ROUNDS[0].name, 19)] }));
-    const deck = surpriseDeck(new Map(), movies);
-    expect(deck.slice(0, 10).filter((c) => c.film)).toHaveLength(5);
-    const names = deck.flatMap((c) => c.spots.map((s) => s.name));
-    expect(names.filter((n) => n === ALL_ROUNDS[0].name)).toHaveLength(1);
-    expect(surpriseDeck(new Map(), [])).toHaveLength(ALL_ROUNDS.length);
   });
 
   it("a round under 400 costs one of three lives", () => {

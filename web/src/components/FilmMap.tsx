@@ -5,7 +5,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { Locale } from "@/i18n/config";
 import { cityPath, HOME_CITY, placePath, titlePath } from "@/lib/explore";
-import { searchMap, surprise, type FilmMapData, type Hit, type MapPlace } from "@/lib/filmMap";
+import { flight, searchMap, surprise, type FilmMapData, type Hit, type MapFilm, type MapPlace } from "@/lib/filmMap";
 import { fill } from "@/lib/fill";
 import { ListLink } from "./ListLink";
 import { MUMBAI, nightStyle, WORKER_URL } from "@/lib/nightMap";
@@ -14,12 +14,20 @@ interface CardPhoto { url: string; author: string; licence: string; source: stri
 
 const chip = "min-h-10 border border-line bg-surface px-2 text-center text-[12px] font-semibold uppercase tracking-[0.08em] hover:border-text";
 
+/** Keeps the spot clear of the card: a side card from `lg:` up, a bottom sheet below. */
+function room(m: import("maplibre-gl").Map): { offset: [number, number] } {
+  const { clientWidth, clientHeight } = m.getContainer();
+  return { offset: clientWidth >= 1024 ? [-40, 0] : [0, -clientHeight * 0.12] };
+}
+
 /** Every Mumbai spot on one full-screen map: search it, tap it, or be surprised. */
 export function FilmMap({ data, lang, dict }: { data: FilmMapData; lang: Locale; dict: Dictionary }) {
   const t = dict.map;
   const el = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<import("maplibre-gl").Map | null>(null);
   const [open, setOpen] = useState<MapPlace | null>(null);
+  const [film, setFilm] = useState<MapFilm | null>(null); // the movie this card is about, if it's about one
+  const [flying, setFlying] = useState<number | null>(null); // the place a surprise is on its way to
   const [photos, setPhotos] = useState<Record<number, CardPhoto | null>>({});
   const [typed, setTyped] = useState("");
   const [onlyFilms, setOnlyFilms] = useState(false);
@@ -29,13 +37,50 @@ export function FilmMap({ data, lang, dict }: { data: FilmMapData; lang: Locale;
   const hits = useMemo(() => searchMap(data, typed), [data, typed]);
   const filmed = useMemo(() => data.places.filter((p) => p.films.length > 0).length, [data]);
 
-  const show = useCallback((p: MapPlace | null) => {
+  const trip = useRef(0); // goes up whenever the visitor does something new, so an older flight stops there
+  const landed = useRef<MapPlace | null>(null); // a surprise has already flown here
+  const seen = useRef<number[]>([]);
+
+  const show = useCallback((p: MapPlace | null, f: MapFilm | null = null) => {
+    trip.current++;
+    landed.current = null;
+    setFlying(null);
     setOpen(p);
+    setFilm(f);
     setLit(p ? [p.id] : []);
     // The address keeps the open spot, so it can be shared and survives a reload.
-    history.replaceState(history.state, "", p ? `#${p.id}` : location.pathname);
+    history.replaceState(history.state, "", p ? `#${p.id}${f ? `-${f.id}` : ""}` : location.pathname);
   }, []);
   const tap = useRef(show);
+
+  /** Pull out over the city, dive to a random spot, and only then say what it is. */
+  const lucky = useCallback((m: import("maplibre-gl").Map | null) => {
+    const found = surprise(data.places, seen.current);
+    if (!m || !found) return;
+    const { place, film: id } = found;
+    seen.current.push(place.id);
+    setTyped("");
+    setOnlyFilms(false);
+    show(null);
+    setFlying(place.id);
+    const mine = trip.current;
+    const { out, drift, close } = flight();
+    const at = m.getCenter();
+    const { offset } = room(m);
+    m.stop(); // ends an older flight before this one listens for its own end
+    m.once("moveend", () => {
+      if (trip.current !== mine) return;
+      setLit([place.id]);
+      m.once("moveend", () => {
+        if (trip.current !== mine) return;
+        show(place, id === null ? null : (films.get(id) ?? null));
+        landed.current = place;
+      });
+      m.flyTo({ center: [place.lon, place.lat], zoom: close, duration: 2600, offset });
+    });
+    m.easeTo({ center: [(at.lng + MUMBAI[0]) / 2 + drift[0], (at.lat + MUMBAI[1]) / 2 + drift[1]], zoom: Math.min(out, m.getZoom() - 0.5), duration: 1300 });
+  }, [data, films, show]);
+  const surpriseMe = useRef(lucky);
 
   useEffect(() => {
     let cancelled = false;
@@ -51,7 +96,8 @@ export function FilmMap({ data, lang, dict }: { data: FilmMapData; lang: Locale;
       made = m;
       m.touchZoomRotate.disableRotation();
       m.addControl(new lib.NavigationControl({ showCompass: false }), "bottom-right");
-      m.on("load", () => {
+      // Not "load": that waits for every tile, and the dots need only the style.
+      m.once("style.load", () => {
         if (cancelled) return;
         m.addSource("places", {
           type: "geojson",
@@ -99,15 +145,17 @@ export function FilmMap({ data, lang, dict }: { data: FilmMapData; lang: Locale;
           m.getCanvas().style.cursor = m.queryRenderedFeatures(e.point, { layers: ["dots"] }).length ? "pointer" : "";
         });
         setMap(m);
-        const first = byId.get(Number(location.hash.slice(1)));
-        if (first) tap.current(first);
+        if (location.hash === "#surprise") return surpriseMe.current(m);
+        const [placeId, filmId] = location.hash.slice(1).split("-").map(Number);
+        const first = byId.get(placeId);
+        if (first) tap.current(first, first.films.includes(filmId) ? (films.get(filmId) ?? null) : null);
       });
     })();
     return () => {
       cancelled = true;
       made?.remove();
     };
-  }, [data, byId]);
+  }, [data, byId, films]);
 
   useEffect(() => {
     if (!map) return;
@@ -117,29 +165,34 @@ export function FilmMap({ data, lang, dict }: { data: FilmMapData; lang: Locale;
 
   // Fly to the open spot, leaving room for the panel and the card.
   useEffect(() => {
-    if (!map || !open) return;
-    // Same width as `lg:` on the card: below it the search panel and a side card would overlap.
-    const wide = map.getContainer().clientWidth >= 1024;
+    if (!map || !open || landed.current === open) return;
     map.flyTo({
-      center: [open.lon, open.lat], zoom: Math.max(map.getZoom(), 13.5), duration: 1600,
-      offset: wide ? [-40, 0] : [0, -map.getContainer().clientHeight * 0.12],
+      center: [open.lon, open.lat], zoom: Math.max(map.getZoom(), 13.5), duration: 1600, ...room(map),
     });
   }, [map, open]);
 
+  // A surprise's photo is fetched during the flight, so it's there on landing.
+  const wanted = open?.id ?? flying;
   useEffect(() => {
-    if (!open || open.id in photos) return;
+    if (wanted === null || wanted in photos) return;
     let stale = false;
-    fetch(`/api/place?id=${open.id}`)
+    fetch(`/api/place?id=${wanted}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d: { photo: CardPhoto | null } | null) => d?.photo ?? null)
       .catch(() => null)
       .then((photo) => {
-        if (!stale) setPhotos((old) => ({ ...old, [open.id]: photo }));
+        if (stale) return;
+        if (photo) {
+          const img = new Image();
+          img.referrerPolicy = "no-referrer";
+          img.src = photo.url;
+        }
+        setPhotos((old) => ({ ...old, [wanted]: photo }));
       });
     return () => {
       stale = true;
     };
-  }, [open, photos]);
+  }, [wanted, photos]);
 
   function choose(h: Hit) {
     setTyped("");
@@ -154,14 +207,9 @@ export function FilmMap({ data, lang, dict }: { data: FilmMapData; lang: Locale;
     map?.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: 120, maxZoom: 14, duration: 1200 });
   }
 
-  function lucky() {
-    setTyped("");
-    const p = surprise(data.places, open?.id ?? null);
-    if (p) show(p);
-  }
-
   const photo = open ? photos[open.id] : undefined;
-  const here = open ? open.films.flatMap((id) => films.get(id) ?? []) : [];
+  const here = open ? open.films.flatMap((id) => films.get(id) ?? []).filter((f) => f.id !== film?.id) : [];
+  const elsewhere = film ? data.places.filter((p) => p.id !== open?.id && p.films.includes(film.id)) : [];
 
   return (
     <>
@@ -201,7 +249,7 @@ export function FilmMap({ data, lang, dict }: { data: FilmMapData; lang: Locale;
           )}
         </form>
         <div className="mt-2 grid grid-cols-4 gap-2">
-          <button type="button" onClick={lucky} className="col-span-2 min-h-10 bg-accent px-2 text-[12px] font-semibold uppercase tracking-[0.08em] text-accent-ink hover:bg-accent-strong">{t.surprise}</button>
+          <button type="button" onClick={() => lucky(map)} disabled={!map} aria-live="polite" className="col-span-2 min-h-10 bg-accent px-2 text-[12px] font-semibold uppercase tracking-[0.08em] text-accent-ink hover:bg-accent-strong disabled:opacity-60">{flying !== null ? t.flying : t.surprise}</button>
           <ListLink href={`/${lang}/guess`} className={`${chip} flex items-center justify-center`}>{t.play}</ListLink>
           <ListLink href={cityPath(lang, HOME_CITY)} className={`${chip} flex items-center justify-center leading-tight`}>{t.browse}</ListLink>
         </div>
@@ -215,13 +263,13 @@ export function FilmMap({ data, lang, dict }: { data: FilmMapData; lang: Locale;
       </section>
 
       {open && (
-        <article key={open.id} aria-labelledby="spot-name" className="clue-in absolute inset-x-0 bottom-0 z-20 max-h-[52%] overflow-y-auto border-t border-line bg-bg shadow-2xl lg:inset-x-auto lg:bottom-10 lg:right-16 lg:max-h-[calc(100%-3.5rem)] lg:w-[22rem] lg:border">
+        <article key={`${open.id}-${film?.id}`} aria-labelledby="spot-name" className="clue-in absolute inset-x-0 bottom-0 z-20 max-h-[52%] overflow-y-auto border-t border-line bg-bg shadow-2xl lg:inset-x-auto lg:bottom-10 lg:right-16 lg:max-h-[calc(100%-3.5rem)] lg:w-[22rem] lg:border">
           <button type="button" onClick={() => show(null)} aria-label={t.close} className="absolute right-2 top-2 z-10 h-10 w-10 bg-bg/90 text-lg hover:bg-surface-2">✕</button>
           {photo !== null && (
             <figure>
               {photo ? (
                 // eslint-disable-next-line @next/next/no-img-element -- credited Wikimedia Commons photo
-                <img src={photo.url} alt={open.name} width={960} height={640} referrerPolicy="no-referrer" className="h-36 w-full object-cover lg:h-52" />
+                <img src={photo.url} alt={open.name} width={960} height={640} referrerPolicy="no-referrer" className="h-36 w-full bg-surface-2 object-cover lg:h-52" />
               ) : (
                 <div className="h-36 animate-pulse bg-surface-2 lg:h-52" />
               )}
@@ -233,10 +281,39 @@ export function FilmMap({ data, lang, dict }: { data: FilmMapData; lang: Locale;
             </figure>
           )}
           <div className="p-4 pt-2">
-            <h2 id="spot-name" className="pr-10 font-display text-2xl font-semibold leading-tight">{open.name}</h2>
+            {film ? (
+              <>
+                <div className="flex gap-4">
+                  {film.poster && (
+                    // eslint-disable-next-line @next/next/no-img-element -- TMDB poster, credited in the footer
+                    <img src={film.poster} alt="" width={154} height={231} referrerPolicy="no-referrer" className="h-36 w-24 shrink-0 object-cover" />
+                  )}
+                  <div className="min-w-0">
+                    <p className="kicker">{film.type === "film" ? t.aFilm : film.type === "series" ? t.aSeries : t.aVideo}{film.year ? ` · ${film.year}` : ""}</p>
+                    <h2 id="spot-name" className="mt-1 font-display text-2xl font-semibold leading-tight">{film.title}</h2>
+                    <button type="button" onClick={() => show(open)} className="mt-2 text-left font-semibold text-accent underline-offset-4 hover:underline">{fill(t.shotAt, { place: open.name })}</button>
+                  </div>
+                </div>
+                {elsewhere.length > 0 && (
+                  <>
+                    <p className="kicker mt-4">{t.alsoAt}</p>
+                    <ul className="mt-2 flex flex-wrap gap-2">
+                      {elsewhere.map((p) => (
+                        <li key={p.id}><button type="button" onClick={() => show(p, film)} className="min-h-9 border border-line bg-surface px-3 text-left text-sm hover:border-text">{p.name}</button></li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </>
+            ) : (
+              <>
+                <p className="kicker">{t.aPlace}</p>
+                <h2 id="spot-name" className="mt-1 pr-10 font-display text-2xl font-semibold leading-tight">{open.name}</h2>
+              </>
+            )}
             {here.length > 0 ? (
               <>
-                <p className="kicker mt-3">{t.filmedHere} · {here.length}</p>
+                <p className="kicker mt-4">{film ? t.alsoHere : t.filmedHere} · {here.length}</p>
                 <ul className="mt-2 flex gap-3 overflow-x-auto pb-2">
                   {here.slice(0, 12).map((f) => (
                     <li key={f.id} className="w-24 shrink-0">
@@ -255,12 +332,12 @@ export function FilmMap({ data, lang, dict }: { data: FilmMapData; lang: Locale;
                   {here.length > 12 && <li className="flex w-20 shrink-0 items-center text-sm text-muted">{fill(t.more, { n: here.length - 12 })}</li>}
                 </ul>
               </>
-            ) : (
+            ) : !film && (
               <p className="mt-2 text-sm text-muted">{t.nothing}</p>
             )}
             <div className="mt-3 flex gap-2">
-              <ListLink href={placePath(lang, open.id, open.name)} className={`${chip} flex flex-1 items-center justify-center`}>{t.fullPage}</ListLink>
-              <button type="button" onClick={lucky} className={`${chip} flex-1`}>{t.again}</button>
+              <ListLink href={film ? titlePath(lang, film.id, film.title) : placePath(lang, open.id, open.name)} className={`${chip} flex flex-1 items-center justify-center`}>{film ? t.aboutFilm : t.fullPage}</ListLink>
+              <button type="button" onClick={() => lucky(map)} className={`${chip} flex-1`}>{t.again}</button>
             </div>
           </div>
         </article>
