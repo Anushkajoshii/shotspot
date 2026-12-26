@@ -6,7 +6,7 @@ import type { Dictionary } from "@/i18n/dictionaries";
 import type { Locale } from "@/i18n/config";
 import {
   filmDeck, HINT_COST, HINT_RADIUS_M, hintCentre, LIFE_LINE, LIVES, livesLeft, MAX_POINTS, nearest,
-  photoDeck, points, rank, shareText, surpriseDeck, verdict, type Clue, type Mode, type Spot,
+  photoDeck, points, rank, shareText, verdict, type Clue, type Mode, type Spot,
 } from "@/lib/guessr";
 import { formatDistance, placePath } from "@/lib/explore";
 import { fill } from "@/lib/fill";
@@ -24,7 +24,7 @@ const NO_GAME: Game = { mode: "places", deck: [], scores: [], distances: [] };
 interface Reveal { spot: Spot; distance: number; score: number }
 
 const BEST_KEY = "shotspot.guessr.best.v1";
-const MODES: Mode[] = ["places", "movies", "surprise"];
+const MODES: Mode[] = ["places", "movies"];
 const num = (n: number) => n.toLocaleString("en-IN");
 const sum = (xs: number[]) => xs.reduce((s, x) => s + x, 0);
 
@@ -97,7 +97,7 @@ export function GuessGame({ spots, films, lang, dict, shareUrl }: {
     setCopied(false);
     setRecord(false);
     setBest(bestOf(mode));
-    const deck = mode === "places" ? photoDeck(known) : mode === "movies" ? filmDeck(films) : surpriseDeck(known, films);
+    const deck = mode === "places" ? photoDeck(known) : filmDeck(films);
     setGame({ mode, deck, scores: [], distances: [] });
   }
 
@@ -139,6 +139,7 @@ export function GuessGame({ spots, films, lang, dict, shareUrl }: {
   }
 
   const noFilms = films.length === 0;
+  const surprise = `/${lang}/map#surprise`; // not a round: the map flies to something and tells its story
 
   const tabs = (
     <div role="group" aria-label={t.title} className="grid grid-cols-3 border border-line">
@@ -148,6 +149,7 @@ export function GuessGame({ spots, films, lang, dict, shareUrl }: {
           {t.modes[m]}
         </button>
       ))}
+      <ListLink href={surprise} className="flex min-h-11 items-center justify-center bg-surface px-1 text-center text-[12px] font-semibold uppercase tracking-[0.08em] hover:bg-surface-2">{t.modes.surprise}</ListLink>
     </div>
   );
 
@@ -187,6 +189,7 @@ export function GuessGame({ spots, films, lang, dict, shareUrl }: {
             {MODES.filter((m) => m !== mode && !(m === "movies" && noFilms)).map((m) => (
               <button key={m} type="button" onClick={() => start(m)} className={secondary}>{t.play[m]}</button>
             ))}
+            <ListLink href={surprise} className={secondary}>{t.play.surprise}</ListLink>
             <button type="button" onClick={share} className={secondary}>{copied ? t.copied : t.share}</button>
             <ListLink href={`/${lang}/map`} className={secondary}>{t.openMap}</ListLink>
           </div>
@@ -219,14 +222,21 @@ export function GuessGame({ spots, films, lang, dict, shareUrl }: {
           <div className="mt-4 grid gap-3">
             {MODES.map((m) => (
               <button key={m} type="button" onClick={() => start(m)} disabled={m === "movies" && noFilms}
-                className={`group flex items-center justify-between gap-4 border p-4 text-left transition-colors disabled:opacity-40 ${m === "surprise" ? "border-accent bg-accent text-accent-ink hover:bg-accent-strong" : "border-line bg-surface hover:border-text"}`}>
+                className="group flex items-center justify-between gap-4 border border-line bg-surface p-4 text-left transition-colors hover:border-text disabled:opacity-40">
                 <span>
                   <span className="block font-display text-xl font-semibold">{t.play[m]}</span>
-                  <span className={`mt-0.5 block text-sm ${m === "surprise" ? "" : "text-muted"}`}>{t.about[m]}</span>
+                  <span className="mt-0.5 block text-sm text-muted">{t.about[m]}</span>
                 </span>
                 <span aria-hidden className="text-xl transition-transform group-hover:translate-x-1">→</span>
               </button>
             ))}
+            <ListLink href={surprise} className="group flex items-center justify-between gap-4 border border-accent bg-accent p-4 text-left text-accent-ink transition-colors hover:bg-accent-strong">
+              <span>
+                <span className="block font-display text-xl font-semibold">{t.play.surprise}</span>
+                <span className="mt-0.5 block text-sm">{t.about.surprise}</span>
+              </span>
+              <span aria-hidden className="text-xl transition-transform group-hover:translate-x-1">→</span>
+            </ListLink>
           </div>
           <p className="mt-4 text-sm text-muted">{t.threeLives}</p>
         </section>

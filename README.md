@@ -71,8 +71,8 @@ Every major choice has an [Architecture Decision Record](docs/adr/) (39 of them)
 |---|---|
 | **Recognise a photo** (yours, or one of four held-out samples): spot, map, directions and productions, or "not a known spot" | ✅ Live |
 | **New on ShotSpot**: home feed of everything added in the last 14 days | ✅ Live |
-| **[The filming map](https://shotspot-by-aj.vercel.app/en/map)**: every spot on one full-screen map, with search and **Surprise me** | ✅ Live |
-| **[ShotGuessr](https://shotspot-by-aj.vercel.app/en/guess)**: a map game: play for places, play for movies, or get a surprise mix | ✅ Live |
+| **[The filming map](https://shotspot-by-aj.vercel.app/en/map)**: every spot on one full-screen map, with search and **Surprise me**, which flies you to a random place or movie | ✅ Live |
+| **[ShotGuessr](https://shotspot-by-aj.vercel.app/en/guess)**: a map game: play for places or play for movies | ✅ Live |
 | **Day trips**: a walk through the filming spots near you, for the time you have | ✅ Live |
 | **[Model card](https://shotspot-by-aj.vercel.app/en/model)**: test results and live numbers, updated from real searches | ✅ Live |
 | **Explore** a city, a production or a star's filming trail | ✅ Live |

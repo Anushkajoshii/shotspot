@@ -42,4 +42,4 @@ Short notes on the big choices behind ShotSpot: what we chose and why.
 | [036](0036-cloudflare-workers-for-the-website.md) | The website also builds for Cloudflare Workers: free, commercial use allowed |
 | [037](0037-friends-test-fixes.md) | Blank photos, thin images and big uploads refused; Ask knows other names, off-topic questions and wrong places |
 | [038](0038-resume-check-fixes.md) | Ask knows places by everyday names; clean film titles and years; hand-picked cover photos |
-| [039](0039-full-screen-map-and-replayable-game.md) | One full-screen map with Surprise me; a game to replay, with every score out of its total |
+| [039](0039-full-screen-map-and-replayable-game.md) | One full-screen map with Surprise me, a flight to a random place or movie; a game to replay, with every score out of its total |
